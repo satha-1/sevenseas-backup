@@ -36,6 +36,12 @@ export interface Site {
   createdAt: string; 
   updatedAt: string;
   lots: Lot[];
+   landExtent?: number
+  nonSaleable?: number
+  totalLandPurchasingValue?: number
+  ownership?: number
+  avgSalePricePerPerch?: number
+  discountPercentage?: number
 }
 
 export type Cost = {

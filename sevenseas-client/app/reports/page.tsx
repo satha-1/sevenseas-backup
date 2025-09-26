@@ -635,8 +635,8 @@ const ProjectInitializationReport = ({ site }: { site: AdvancedSite }) => {
               <ScrollArea className="h-[400px]">
                 {Object.entries(
                   site.developmentCost.reduce((acc: any, cost: Cost) => {
-                    if (!acc[cost.category]) acc[cost.category] = []
-                    acc[cost.category].push(cost)
+                    if (!acc[cost.type]) acc[cost.type] = []
+                    acc[cost.type].push(cost)
                     return acc
                   }, {})
                 ).map(([category, costs]) => (
