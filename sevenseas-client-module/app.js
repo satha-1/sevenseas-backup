@@ -1,0 +1,22 @@
+const express = require('express');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const morgan = require('morgan');
+const { env } = require('./config/env');
+
+const clientRoute = require('./routes/clientRoutes');
+
+const app = express();
+app.use(express.json());
+app.use(cookieParser());
+
+if (env === 'development') {
+  app.use(morgan('dev'));
+}
+
+app.use(cors());
+app.use('/api/clients', clientRoute);
+
+app.use(require('./middleware/error'));
+
+module.exports = app;

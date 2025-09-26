@@ -1,0 +1,38 @@
+const mongoose = require('mongoose');
+
+const PaymentSchema = new mongoose.Schema(
+  {
+    paymentType: {
+      type: String,
+      required: true,
+    },
+    installmentId: {
+      type: String,
+      required: true
+    },
+    paymentMethod: {
+      type: String,
+      required: true,
+      enum: ['cheque', 'cash', 'online_transfer', 'cash_deposit', 'other']
+    },
+    paymentAmount: {
+      type: Number,
+      required: true
+    },
+    date: {
+      type: Date,
+      required: true
+    },
+    notes: {
+      type: String,
+      default: null
+    },
+    filePath: {
+      type: String,
+      default: null
+    }
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Payment', PaymentSchema);

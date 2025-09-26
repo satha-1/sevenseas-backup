@@ -1,0 +1,66 @@
+const express = require('express');
+const router = express.Router();
+const Agreement = require('../models/Agreement');
+const {
+    getAgreements,
+    getAgreementById,
+    createAgreement,
+    deleteAgreement,
+    updateAgreement,
+    markInstallmentPaid,
+    getAgreementsByBuyer,
+    getUpcomingPayments,
+    getAgreementStats
+} = require('../controllers/agreementController');
+const { protect, authorize } = require('../middleware/auth');
+const advancedResults = require('../middleware/advancedResults');
+
+router.route('/')
+    .get(
+        advancedResults(Agreement),
+        getAgreements
+    )
+    .post(
+        protect,
+        createAgreement
+    );
+
+router.route('/stats')
+    .get(
+        protect,
+        getAgreementStats
+    );
+
+router.route('/upcoming-payments')
+    .get(
+        protect,
+        getUpcomingPayments
+    );
+
+router.route('/buyer/:buyerId')
+    .get(
+        protect,
+        getAgreementsByBuyer
+    );
+
+router.route('/:id')
+    .get(
+        protect,
+        getAgreementById
+    )
+    .put(
+        protect,
+        updateAgreement
+    )
+    .delete(
+        protect,
+        deleteAgreement
+    );
+
+router.route('/:id/installments/:installmentIndex')
+    .patch(
+        protect,
+        markInstallmentPaid
+    );
+
+module.exports = router;
