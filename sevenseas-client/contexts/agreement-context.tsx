@@ -9,6 +9,7 @@ import {
   agreementsCache,
 } from "@/hooks/use-agreements"
 import type { Agreement, AgreementStatus } from "@/types/Agreement"
+import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 interface AgreementContextType {
   // Data and loading states
@@ -70,7 +71,7 @@ export function AgreementProvider({ children, options = {} }: AgreementProviderP
   const getAgreementsByBuyer = (buyerId: string) => agreements.filter((a) => a.buyerId._id === buyerId)
 
   const getSignedAgreementsByCurrentUser = () => {
-    const storedUser = localStorage.getItem("sevenseas_user")
+    const storedUser = safeLocalStorage.getItem("sevenseas_user")
     const user = storedUser ? JSON.parse(storedUser) : null
     const userId = user?.id
 

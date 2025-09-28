@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { ProtectedRoute } from "@/components/protected-route"
+import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -36,7 +37,7 @@ export default function SettingsPage() {
       await new Promise((resolve) => setTimeout(resolve, 1000))
 
       // Save settings to localStorage
-      localStorage.setItem(
+      safeLocalStorage.setItem(
         `sevenseas_settings_${user?.id}`,
         JSON.stringify({
           theme,

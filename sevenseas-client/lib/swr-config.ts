@@ -1,5 +1,6 @@
 import type { SWRConfiguration } from "swr"
 import axios, { type AxiosError } from "axios"
+import { safeLocalStorage } from "./safeLocalStorage"
 
 // Global SWR configuration
 export const swrConfig: SWRConfiguration = {
@@ -31,7 +32,7 @@ export const swrConfig: SWRConfiguration = {
   onError: (error, key) => {
     if (error.response?.status === 401) {
       if (typeof window !== "undefined") {
-        localStorage.removeItem("sevenseas_token")
+        safeLocalStorage.removeItem("sevenseas_token")
         window.location.href = "/login"
       }
     }
@@ -97,7 +98,7 @@ export const deed_api = axios.create({
 
 // Request interceptor for auth for all the endpoints
 api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sevenseas_token") : null
+  const token = typeof window !== "undefined" ? safeLocalStorage.getItem("sevenseas_token") : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -105,7 +106,7 @@ api.interceptors.request.use((config) => {
 })
 
 payment_api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sevenseas_token") : null
+  const token = typeof window !== "undefined" ? safeLocalStorage.getItem("sevenseas_token") : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -113,7 +114,7 @@ payment_api.interceptors.request.use((config) => {
 })
 
 agreement_api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sevenseas_token") : null
+  const token = typeof window !== "undefined" ? safeLocalStorage.getItem("sevenseas_token") : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -121,7 +122,7 @@ agreement_api.interceptors.request.use((config) => {
 })
 
 site_api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sevenseas_token") : null
+  const token = typeof window !== "undefined" ? safeLocalStorage.getItem("sevenseas_token") : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -129,7 +130,7 @@ site_api.interceptors.request.use((config) => {
 })
 
 commission_api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sevenseas_token") : null
+  const token = typeof window !== "undefined" ? safeLocalStorage.getItem("sevenseas_token") : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -137,7 +138,7 @@ commission_api.interceptors.request.use((config) => {
 })
 
 deed_api.interceptors.request.use((config) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sevenseas_token") : null
+  const token = typeof window !== "undefined" ? safeLocalStorage.getItem("sevenseas_token") : null
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }

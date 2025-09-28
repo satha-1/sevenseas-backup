@@ -3,6 +3,7 @@ import useSWR, { mutate as globalMutate, useSWRConfig } from "swr"
 import type { Agreement } from "@/types/Agreement"
 import { agreement_api as api, agreement_fetcher as fetcher } from "@/lib/swr-config"
 import { useCallback, useEffect } from "react"
+import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 // Cache key factory for consistency
 const CACHE_KEYS = {
@@ -85,7 +86,7 @@ export function useAgreements(options?: {
 
   const createAgreement = useCallback(
     async (agreementData: Omit<Agreement, "id">) => {
-      const storedUser = localStorage.getItem("sevenseas_user")
+      const storedUser = safeLocalStorage.getItem("sevenseas_user")
       const user = storedUser ? JSON.parse(storedUser) : null
       const userId = user?.id || null
       agreementData.createdBy = user.id
@@ -164,7 +165,7 @@ export function useAgreements(options?: {
 
 // Modified hook for fetching signed agreements by current user (client-side filtering)
 export function useSignedAgreementsByCurrentUser() {
-  const storedUser = localStorage.getItem("sevenseas_user");
+  const storedUser = safeLocalStorage.getItem("sevenseas_user");
   const user = storedUser ? JSON.parse(storedUser) : null;
   const userId = user?.id;
 

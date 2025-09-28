@@ -4,6 +4,7 @@ import useSWR, { mutate as globalMutate, useSWRConfig } from "swr"
 import type { Deed, DeedListResponse, DeedResponse, DeedUpdateData } from "@/types/Deed"
 import { deed_api as api, deed_fetcher as fetcher } from "@/lib/swr-config"
 import { useCallback, useState } from "react"
+import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 // Cache key factory for consistency
 const CACHE_KEYS = {
@@ -189,7 +190,7 @@ export function useCreateDeed() {
   const [isMutating, setIsMutating] = useState(false)
 
   const createDeed = useCallback(async (deedData: Partial<Deed>) => {
-    const storedUser = localStorage.getItem("sevenseas_user")
+    const storedUser = safeLocalStorage.getItem("sevenseas_user")
     const user = storedUser ? JSON.parse(storedUser) : null
     const userId = user?.id || null
 

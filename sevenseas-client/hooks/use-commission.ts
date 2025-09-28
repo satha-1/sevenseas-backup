@@ -1,6 +1,7 @@
 import useSWR from 'swr';
 import { commission_fetcher as fetcher } from '@/lib/swr-config';
 import type { Commission } from '@/types/Commission';
+import { safeLocalStorage } from '@/lib/safeLocalStorage';
 
 interface CommissionSummaryResponse {
   success: boolean;
@@ -23,7 +24,7 @@ interface UseCommissionOptions {
   refreshInterval?: number;
 }
 
-const storedUser = localStorage.getItem("sevenseas_user")
+const storedUser = safeLocalStorage.getItem("sevenseas_user")
 const user = storedUser ? JSON.parse(storedUser) : null
 const storedUserId = user?.id || null
 
