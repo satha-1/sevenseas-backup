@@ -1,58 +1,33 @@
-# render.yaml - SevenSeas ERP Full Deployment (Free Plan)
+# render.yaml - SevenSeas ERP Full Deployment (Free Plan, Docker Frontend)
 
 services:
   # -----------------------------
-  # FRONTEND (Next.js)
+  # FRONTEND (Next.js SSR via Docker)
   # -----------------------------
   - type: web
     name: sevenseas-client
     branch: main
-    runtime: node
     plan: free
-    buildCommand: "npm install && npm run build"
-    startCommand: "npm run start"
+    docker:
+      dockerfilePath: ./sevenseas-client/Dockerfile
     envVars:
-      # NEXT_PUBLIC URLs (will auto-inject from backend services if available)
+      # Backend URLs (can override in Render dashboard after deployment)
       - key: NEXT_PUBLIC_AGREEMENT_URL
-        fromService:
-          name: sevenseas-agreements-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-agreements-module.onrender.com"
       - key: NEXT_PUBLIC_CLIENT_URL
-        fromService:
-          name: sevenseas-client-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-client-module.onrender.com"
       - key: NEXT_PUBLIC_COMMISSION_URL
-        fromService:
-          name: sevenseas-commission-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-commission-module.onrender.com"
       - key: NEXT_PUBLIC_DEED_URL
-        fromService:
-          name: sevenseas-deed-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-deed-module.onrender.com"
       - key: NEXT_PUBLIC_PAYMENT_URL
-        fromService:
-          name: sevenseas-payment-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-payment-module.onrender.com"
       - key: NEXT_PUBLIC_SERVER_URL
-        fromService:
-          name: sevenseas-server-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-server-module.onrender.com"
       - key: NEXT_PUBLIC_SITE_URL
-        fromService:
-          name: sevenseas-site-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-site-module.onrender.com"
       - key: NEXT_PUBLIC_API_URL
-        fromService:
-          name: sevenseas-server-module
-          type: web
-          property: hostport
+        value: "http://sevenseas-server-module.onrender.com"
 
   # -----------------------------
   # BACKEND MICROSERVICES (Node.js)
@@ -61,6 +36,7 @@ services:
     name: sevenseas-agreements-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
@@ -69,6 +45,7 @@ services:
     name: sevenseas-client-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
@@ -77,6 +54,7 @@ services:
     name: sevenseas-commission-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
@@ -85,6 +63,7 @@ services:
     name: sevenseas-deed-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
@@ -93,6 +72,7 @@ services:
     name: sevenseas-payment-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
@@ -101,6 +81,7 @@ services:
     name: sevenseas-server-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
@@ -109,6 +90,7 @@ services:
     name: sevenseas-site-module
     branch: main
     runtime: node
+    nodeVersion: 20
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
