@@ -7,7 +7,7 @@ services:
   # FRONTEND
   # -----------------------------
   - type: web
-    name: sevenseas-frontend
+    name: sevenseas-client
     branch: feature/report
     runtime: node
     plan: free
