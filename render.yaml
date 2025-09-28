@@ -67,6 +67,7 @@ services:
     branch: main
     env: node
     plan: free
+    root: sevenseas-agreements-module
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
@@ -82,6 +83,7 @@ services:
     branch: main
     env: node
     plan: free
+    root: sevenseas-client-module
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
@@ -97,6 +99,7 @@ services:
     branch: main
     env: node
     plan: free
+    root: sevenseas-commission-module
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
@@ -112,6 +115,7 @@ services:
     branch: main
     env: node
     plan: free
+    root: sevenseas-deed-module
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
@@ -127,6 +131,7 @@ services:
     branch: main
     env: node
     plan: free
+    root: sevenseas-payment-module
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
@@ -138,10 +143,11 @@ services:
         sync: false
 
   - type: web
-    name: sevenseas-server-module
+    name: sevenseas-server
     branch: main
     env: node
     plan: free
+    root: sevenseas-server
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
@@ -157,6 +163,7 @@ services:
     branch: main
     env: node
     plan: free
+    root: sevenseas-site-module
     buildCommand: "npm install"
     startCommand: "npm run start"
     envVars:
