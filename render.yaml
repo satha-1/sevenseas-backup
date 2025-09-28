@@ -1,7 +1,168 @@
 services:
+  # -----------------------------
+  # FRONTEND (Next.js)
+  # -----------------------------
   - type: web
-    name: sevenseas
+    name: sevenseas-client
+    branch: main
     env: node
     plan: free
-    buildCommand: npm install && npm run build
-    startCommand: npm start
+    buildCommand: "npm install && npm run build"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+      # NEXT_PUBLIC vars (Render will auto-inject service host/ports)
+      - key: NEXT_PUBLIC_AGREEMENT_URL
+        fromService:
+          name: sevenseas-agreements-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_CLIENT_URL
+        fromService:
+          name: sevenseas-client-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_COMMISSION_URL
+        fromService:
+          name: sevenseas-commission-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_DEED_URL
+        fromService:
+          name: sevenseas-deed-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_PAYMENT_URL
+        fromService:
+          name: sevenseas-payment-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_SERVER_URL
+        fromService:
+          name: sevenseas-server-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_SITE_URL
+        fromService:
+          name: sevenseas-site-module
+          type: web
+          property: hostport
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          name: sevenseas-server-module
+          type: web
+          property: hostport
+
+  # -----------------------------
+  # BACKEND MICROSERVICES (Node.js)
+  # -----------------------------
+  - type: web
+    name: sevenseas-agreements-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+  - type: web
+    name: sevenseas-client-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+  - type: web
+    name: sevenseas-commission-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+  - type: web
+    name: sevenseas-deed-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+  - type: web
+    name: sevenseas-payment-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+  - type: web
+    name: sevenseas-server-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+  - type: web
+    name: sevenseas-site-module
+    branch: main
+    env: node
+    plan: free
+    buildCommand: "npm install"
+    startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
