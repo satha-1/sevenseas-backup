@@ -55,7 +55,7 @@ services:
           property: hostport
       - key: NEXT_PUBLIC_API_URL
         fromService:
-          name: sevenseas-server
+          name: sevenseas-server-module
           type: web
           property: hostport
 
@@ -138,7 +138,7 @@ services:
         sync: false
 
   - type: web
-    name: sevenseas-server
+    name: sevenseas-server-module
     branch: main
     env: node
     plan: free
@@ -153,7 +153,7 @@ services:
         sync: false
 
   - type: web
-    name: sevenseas-site
+    name: sevenseas-site-module
     branch: main
     env: node
     plan: free
