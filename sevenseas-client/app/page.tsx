@@ -6,6 +6,7 @@ import { MobileNav } from "@/components/mobile-nav"
 import { CommissionAnalytics } from "@/components/commission-analytics"
 import { Layers, Bell } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import "@/lib/patchLocalStorage";
 
 export default function HomePage() {
   const { user, isLoading } = useAuth()
