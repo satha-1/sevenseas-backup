@@ -1,3 +1,5 @@
+# render.yaml - SevenSeas ERP Full Deployment (Free Plan)
+
 services:
   # -----------------------------
   # FRONTEND (Next.js)
@@ -5,19 +7,12 @@ services:
   - type: web
     name: sevenseas-client
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install && npm run build"
     startCommand: "npm run start"
     envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
-
-      # NEXT_PUBLIC vars (Render will auto-inject service host/ports)
+      # NEXT_PUBLIC URLs (will auto-inject from backend services if available)
       - key: NEXT_PUBLIC_AGREEMENT_URL
         fromService:
           name: sevenseas-agreements-module
@@ -65,104 +60,55 @@ services:
   - type: web
     name: sevenseas-agreements-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
 
   - type: web
     name: sevenseas-client-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
 
   - type: web
     name: sevenseas-commission-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
 
   - type: web
     name: sevenseas-deed-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
 
   - type: web
     name: sevenseas-payment-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
 
   - type: web
     name: sevenseas-server-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
 
   - type: web
     name: sevenseas-site-module
     branch: main
-    env: node
+    runtime: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_EXPIRE
-        sync: false
