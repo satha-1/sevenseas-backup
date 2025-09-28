@@ -1,30 +1,63 @@
 services:
   # -----------------------------
-  # FRONTEND (Next.js SSR via Docker)
+  # FRONTEND (Next.js)
   # -----------------------------
   - type: web
     name: sevenseas-client
     branch: main
+    env: node
     plan: free
-    docker:
-      dockerfilePath: ./sevenseas-client/Dockerfile
+    buildCommand: "npm install && npm run build"
+    startCommand: "npm run start"
     envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
+
+      # NEXT_PUBLIC vars (Render will auto-inject service host/ports)
       - key: NEXT_PUBLIC_AGREEMENT_URL
-        value: "http://sevenseas-agreements-module.onrender.com"
+        fromService:
+          name: sevenseas-agreements-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_CLIENT_URL
-        value: "http://sevenseas-client-module.onrender.com"
+        fromService:
+          name: sevenseas-client-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_COMMISSION_URL
-        value: "http://sevenseas-commission-module.onrender.com"
+        fromService:
+          name: sevenseas-commission-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_DEED_URL
-        value: "http://sevenseas-deed-module.onrender.com"
+        fromService:
+          name: sevenseas-deed-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_PAYMENT_URL
-        value: "http://sevenseas-payment-module.onrender.com"
+        fromService:
+          name: sevenseas-payment-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_SERVER_URL
-        value: "http://sevenseas-server-module.onrender.com"
+        fromService:
+          name: sevenseas-server-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_SITE_URL
-        value: "http://sevenseas-site-module.onrender.com"
+        fromService:
+          name: sevenseas-site-module
+          type: web
+          property: hostport
       - key: NEXT_PUBLIC_API_URL
-        value: "http://sevenseas-server-module.onrender.com"
+        fromService:
+          name: sevenseas-server-module
+          type: web
+          property: hostport
 
   # -----------------------------
   # BACKEND MICROSERVICES (Node.js)
@@ -32,62 +65,104 @@ services:
   - type: web
     name: sevenseas-agreements-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
 
   - type: web
     name: sevenseas-client-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
 
   - type: web
     name: sevenseas-commission-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
 
   - type: web
     name: sevenseas-deed-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
 
   - type: web
     name: sevenseas-payment-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
 
   - type: web
     name: sevenseas-server-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
 
   - type: web
     name: sevenseas-site-module
     branch: main
-    runtime: node
-    nodeVersion: 20
+    env: node
     plan: free
     buildCommand: "npm install"
     startCommand: "npm run start"
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        sync: false
