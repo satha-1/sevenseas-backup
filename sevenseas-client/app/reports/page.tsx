@@ -21,6 +21,8 @@ import { useSites } from "@/hooks/use-sites"
 import { useSiteCosts } from "@/hooks/use-costs"
 import type { AdvancedSite, Cost } from "@/types/Site"
 import type { SiteCost } from "@/types/Cost"
+import html2pdf from "html2pdf.js"
+import { Area } from "recharts"
 
 interface EditableSiteData {
   landExtent: number
@@ -967,6 +969,7 @@ export default function ReportsPage() {
   const [selectedSite, setSelectedSite] = useState<AdvancedSite | null>(null)
   const [selectedFeasibilitySite, setSelectedFeasibilitySite] = useState<AdvancedSite | null>(null)
   const [filteredSites, setFilteredSites] = useState<AdvancedSite[]>([])
+  const [activeTab, setActiveTab] = useState<"initialization" | "feasibility">("initialization");
 
   // Fetch costs for the selected feasibility site
   const { costs, isLoading: isLoadingCosts } = useSiteCosts({
@@ -1019,24 +1022,264 @@ export default function ReportsPage() {
     [sites, selectedFeasibilitySite?.id],
   )
 
-  const handleExportReport = () => {
-    if (!selectedSite && !selectedFeasibilitySite) {
-      toast({
-        id: "no-site-selected",
-        variant: "destructive",
-        title: "No Site Selected",
-        description: "Please select a site to export the report.",
-      })
-      return
+  const buildCostData = (site: any) => {
+  const costData: Record<string, number> = {};
+  const categoryTotals: Record<string, number> = {};
+
+  site.developmentCost?.forEach((item: any) => {
+    // Map each type to a placeholder
+    switch(item.type) {
+      // COST OF PURCHASE & LEGAL
+      case "Deed Fee":
+        costData.DeedFee = item.amount;
+        break;
+      case "Stamps Fee":
+        costData.Stamps = item.amount;
+        break;
+      case "Title Insurance":
+        costData.TitleInsurance = item.amount;
+        break;
+      case "Introducers Commission Fee":
+        costData.IntroducerCommission = item.amount;
+        break;
+
+      // DEVELOPMENT COST
+      case "Construction of Culvert / Drains / Walls / Structures Cost":
+        costData.DevCulvert = item.amount;
+        break;
+      case "Construction of Roadways Cost":
+        costData.DevRoad = item.amount;
+        break;
+      case "Construction of a Hut / Site Utility Items":
+        costData.DevHut = item.amount;
+        break;
+      case "Boundary Stones & Demarcation Poles / Fencing Cost":
+        costData.DevBoundary = item.amount;
+        break;
+      case "Project Maintenance, Piling Lowlands / Labor Cost":
+        costData.DevMaintenance = item.amount;
+        break;
+      case "Grass Planting Cost":
+        costData.DevGrass = item.amount;
+        break;
+      case "Survey Charges Fee":
+        costData.DevSurvey = item.amount;
+        break;
+      case "Project Board and Lot Board Installation Cost":
+        costData.DevBoardInstallation = item.amount;
+        break;
+
+      // UTILITIES
+      case "Providing Water Cost":
+        costData.UtilWater = item.amount;
+        break;
+      case "Providing Electricity":
+        costData.UtilElectricity = item.amount;
+        break;
+      case "Utility Maintenance":
+        costData.UtilMaintenance = item.amount;
+        break;
+
+      // TRAVELLING
+      case "Head / AGM R/E / Manager Travelling Cost":
+      case "Entertainment / Sundry Exp Cost":
+        costData.Travelling = (costData.Travelling || 0) + item.amount;
+        break;
+
+      // COST OF SALES / ADVERTISING
+      case "Banners Cost":
+        costData.AdsBanners = item.amount;
+        break;
+      case "Banners Approval Cost":
+        costData.AdsBannersApproval = item.amount;
+        break;
+      case "Hand Bills / Distributions Costs":
+        costData.AdsHandBills = item.amount;
+        break;
+      case "Sales Opening Day Costs":
+        costData.AdsOpeningDay = item.amount;
+        break;
+      case "Lot Boards Costs":
+        costData.AdsLotBoards = item.amount;
+        break;
+      case "Entertainment & Promotion Cost":
+        costData.AdsPromotion = item.amount;
+        break;
+      case "Hoardings Cost":
+        costData.AdsHoardings = item.amount;
+        break;
+      case "Facebook / Ikman / Newspaper / TV Advertising Cost":
+        costData.AdsAdvertising = item.amount;
+        break;
+      case "Mobile Unit / Approvals Cost":
+        costData.AdsMobile = item.amount;
+        break;
+
+      // COST OF ADMIN
+      case "Office Rent Cost":
+        costData.AdminOfficeRent = item.amount;
+        break;
+      case "Sales Commissions Cost":
+        costData.AdminSales = item.amount;
+        break;
+      case "Sales Manager Commissions":
+        costData.AdminManagerCommissions = item.amount;
+        break;
+      case "Office Staff Cost":
+        costData.AdminSalary = item.amount;
+        break;
+
+      // APPROVAL AND SURVEY COST
+      case "Incidental Cost / Donation / Compensation":
+        costData.ApprovalIncidental = item.amount;
+        break;
+
+      // TAXES (if any)
+      case "L/A Tax":
+        costData.TaxLA = item.amount;
+        break;
+      case "VAT":
+        costData.VAT = item.amount;
+        break;
+      case "SSCL":
+        costData.SSCL = item.amount;
+        break;
+
+      default:
+        break;
     }
 
-    const siteToExport = selectedSite || selectedFeasibilitySite
+    // Sum totals by category
+    if (!categoryTotals[item.category]) categoryTotals[item.category] = 0;
+    categoryTotals[item.category] += item.amount || 0;
+  });
+
+  // Add totals for subtotal rows
+  costData.LandCostTotal = categoryTotals["COST OF PURCHASE"] || 0;
+  costData.DevTotal = categoryTotals["DEVELOPMENT COST"] || 0;
+  costData.UtilTotal = categoryTotals["UTILITIES"] || 0;
+  costData.TravellingTotal = categoryTotals["TRAVELLING"] || 0;
+  costData.AdsTotal = categoryTotals["COST OF SALES / ADVERTISING"] || 0;
+  costData.AdminTotal = categoryTotals["COST OF ADMIN"] || 0;
+  costData.GrandTotal = categoryTotals["TAXES (if any)"]
+
+  return costData;
+  };
+
+  const handleExportReport = () => {
+  const siteToExport = activeTab === "initialization" ? selectedSite : selectedFeasibilitySite;
+  
+  if (!siteToExport) {
     toast({
-      id: "export-started",
-      title: "Export Started",
-      description: `Exporting report for ${siteToExport?.name}...`,
-    })
+      id: "no-site-selected",
+      variant: "destructive",
+      title: "No Site Selected",
+      description: "Please select a site from the left panel to export the report.",
+    });
+    return;
   }
+
+  const fullSiteData = sites.find((s) => s.id === siteToExport.id);
+  //const costData = buildCostData(fullSiteData);
+
+  if (!fullSiteData) {
+    toast({
+      id: "site-not-found",
+      variant: "destructive",
+      title: "Site Data Not Found",
+    });
+    return;
+  }
+  
+  const costData = buildCostData(fullSiteData);
+
+  // Timestamp in YYYYMMDD_HHMM format
+  const timestamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\..+/, ""); // e.g., 20250929T115932 -> 20250929T115932
+
+  // Dynamic filename
+  const reportType = activeTab === "initialization" ? "Initialization Report" : "Feasibility Report";
+  const filename = `${siteToExport.name} ${reportType} ${timestamp}.pdf`;
+
+  const data = {
+    ReportTitle: activeTab === "initialization" ? "Project Initialization" : "Project Feasibility",
+    ProjectName: siteToExport.name,
+    ProjectLocation: siteToExport.city,
+    ProjectCategory: siteToExport.id || "Residential",
+    TotalLandExtent: siteToExport.landExtent || 0,
+    NonSalableArea: calculateProjectValues(siteToExport).nonSaleableExtent,
+    Reservations: calculateProjectValues(siteToExport).commonReserveArea,
+    SalableArea: calculateProjectValues(siteToExport).sellableExtent,
+    ProjectPeriod: "12 months", // Placeholder, replace with actual data if available
+    PurchasePrice: siteToExport.totalLandPurchasingValue || 0,
+    DeedFee: buildCostData(fullSiteData).DeedFee || 0,
+    Stamps: buildCostData(fullSiteData).Stamps || 0,
+    IntroducerCommission: buildCostData(fullSiteData).IntroducerCommission || 0,
+    DevCulvert: buildCostData(fullSiteData).DevCulvert || 0,
+    DevGrass: buildCostData(fullSiteData).DevGrass || 0,
+    DevSurvey: buildCostData(fullSiteData).DevSurvey || 0,
+    UtilWater: buildCostData(fullSiteData).UtilWater || 0,
+    UtilElectricity: buildCostData(fullSiteData).UtilElectricity || 0,
+    Travelling: buildCostData(fullSiteData).Travelling || 0,
+    AdsBanners: buildCostData(fullSiteData).AdsBanners || 0,
+    AdsHoardings: buildCostData(fullSiteData).AdsHoardings || 0,
+    AdminSales: buildCostData(fullSiteData).AdminSalesComm || 0,
+    AdminSalary: buildCostData(fullSiteData).AdminSalaries || 0,
+    TaxLA: buildCostData(fullSiteData).TaxLAT || 0,
+    VAT: buildCostData(fullSiteData).VAT || 0,
+    SSCL: buildCostData(fullSiteData).SSCL || 0,
+
+    //Totals 
+    LandCostTotal: costData.LandCostTotal,
+    DevTotal: costData.DevTotal,
+    UtilTotal: costData.UtilTotal,
+    TravellingTotal: costData.TravellingTotal,
+    AdsTotal: costData.AdsTotal,
+    AdminTotal: costData.AdminTotal,
+    GrandTotal: costData.GrandTotal,
+
+    //Sales and Profitability
+    TotalSaleValue: calculateProjectValues(siteToExport).sellingPriceTotal,
+    Discount: siteToExport.discountPercentage || 0,
+    TotalSales: calculateProjectValues(siteToExport).afterDiscountSaleIncome,
+    NetProfit: calculateProjectValues(siteToExport).totalNetProfit,
+    GPRatio: calculateProjectValues(siteToExport).profitMargin,
+    NPRatio: calculateProjectValues(siteToExport).returnOnInvestment,
+
+    //Footer
+    ReportDate: new Date().toLocaleDateString(),
+    //ReportID: `REP-${Math.floor(100000 + Math.random() * 900000)}`, // Random 6-digit ID
+    //ReportID: `REP-${siteToExport.id}-${timestamp}-${Math.floor(Math.random() * 1000)}`,
+    ReportID: `REP-${siteToExport.id.toString().slice(0, 4)}-${new Date()
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\..+/, "")}-${Math.floor(Math.random() * 1000)}`,
+    // Dynamic note
+    ImportantNote: activeTab === "initialization"
+    ? "Note: This initialization report is prepared for internal use only."
+    : "Note: This feasibility report is prepared for internal use only."
+  };
+
+  const htmlContent = generateReportHTML(reportTemplate, data);
+
+  const element = document.createElement("div");
+  element.innerHTML = htmlContent;
+  document.body.appendChild(element);
+
+  html2pdf()
+    .set({
+      margin: 0.5,
+      filename,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: "in", format: "a4", orientation: "portrait" },
+    })
+    .from(element)
+    .save()
+    .finally(() => document.body.removeChild(element));
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -1084,7 +1327,12 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <Tabs defaultValue="initialization" className="mb-6">
+            <Tabs 
+             value={activeTab}
+              onValueChange={(val) => setActiveTab(val as "initialization" | "feasibility")}
+              defaultValue="initialization"
+              className="mb-6"
+            >
               <TabsList>
                 <TabsTrigger value="initialization">Project Initialization</TabsTrigger>
                 <TabsTrigger value="feasibility">Project Feasibility</TabsTrigger>
@@ -1225,8 +1473,257 @@ export default function ReportsPage() {
               </TabsContent>
             </Tabs>
           </div>
+          {/* Hidden div for PDF export */}
+            <div style={{ display: "none" }}>
+            <div id="report-init">Hello World</div>
+            <div id="report-feasibility">Hello Sri Lanka</div>
+            </div>
         </main>
       </div>
     </div>
   )
 }
+
+const reportTemplate = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sevenseas Real Estate - Feasibility Report</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+      line-height: 1.4;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      border: 1px solid #ccc;
+      padding: 15px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #4a7c39;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+    }
+    .logo-container { display: flex; align-items: center; }
+    .logo { width: 60px; height: 60px; margin-right: 10px; }
+    .company-name { color: #4a7c39; }
+    .company-name h1 { margin: 0; font-size: 22px; font-weight: normal; }
+    .company-name p { margin: 0; font-size: 13px; }
+    .slogan {
+      background-color: #4a7c39; color: white;
+      padding: 8px 14px; border-radius: 5px; text-align: center;
+    }
+    .slogan p { margin: 0; font-size: 13px; }
+    .title {
+      text-align: center; border: 1px solid #333;
+      padding: 6px; margin: 20px 0; font-weight: bold; font-size: 18px;
+    }
+    .section-title {
+      background-color: #c2e0b2; text-align: center;
+      padding: 6px; margin: 15px 0; font-weight: bold;
+    }
+    table {
+      width: 100%; border-collapse: collapse; margin-bottom: 15px;
+    }
+    table, th, td { border: 1px solid #999; }
+    th, td {
+      padding: 6px; font-size: 13px;
+    }
+    th { background: #f2f6f2; text-align: center; }
+    td.num { text-align: right; font-family: "Consolas", monospace; }
+    .category-row {
+      background-color: #e6f2e6;
+      font-weight: bold;
+      text-align: left;
+    }
+    .subtotal-row {
+      background-color: #f9f9f9;
+      font-weight: bold;
+    }
+    .footer {
+      margin-top: 25px; font-size: 12px;
+    }
+    .contact-bar {
+      background-color: #4a7c39; color: white;
+      padding: 10px; text-align: center;
+      border-radius: 5px; margin: 15px 0; font-size: 12px;
+    }
+    .disclaimer {
+      font-size: 10px; margin-top: 5px;
+      border-top: 1px solid #ccc; padding-top: 5px;
+      display: flex; justify-content: space-between;
+    }
+    .date-section {
+      text-align: right; margin: 20px 0; font-size: 12px;
+    }
+    .important-note {
+      font-size: 12px; font-style: italic; margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="logo-container">
+        <img src="logo.png" alt="Logo" class="logo">
+        <div class="company-name">
+          <h1>sevenseas</h1>
+          <p>Residence (Pvt) Ltd</p>
+        </div>
+      </div>
+      <div class="slogan">
+        <p>Sevenseas Real Estate</p>
+        <p><em>Feasibility Report</em></p>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div class="title">Feasibility Report - {{ProjectName}}</div>
+
+    <!-- Project Details -->
+    <div class="section-title">Project Details</div>
+    <table>
+      <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
+      <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
+      <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
+      <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}}</td></tr>
+      <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}}</td></tr>
+      <tr><td><strong>Reservations</strong></td><td>{{Reservations}}</td></tr>
+      <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}}</td></tr>
+      <tr><td><strong>Period</strong></td><td>{{ProjectPeriod}}</td></tr>
+    </table>
+
+    <!-- Cost Breakdown -->
+    <div class="section-title">Cost Breakdown</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Category / Item</th>
+          <th>Amount (LKR)</th>
+          <th>% of Total</th>
+          <th>Cumulative</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Purchase -->
+        <tr class="category-row"><td colspan="4">COST OF PURCHASE & LEGAL</td></tr>
+        <tr><td>Purchase Price</td><td class="num">{{PurchasePrice}}</td><td class="num">65%</td><td></td></tr>
+        <tr><td>Deed Fee</td><td class="num">{{DeedFee}}</td><td></td><td></td></tr>
+        <tr><td>Stamps</td><td class="num">{{Stamps}}</td><td></td><td></td></tr>
+        <tr><td>Introducer Commission</td><td class="num">{{IntroducerCommission}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Land Cost</td><td class="num">{{LandCostTotal}}</td><td class="num">65%</td><td class="num">{{LandCostTotal}}</td></tr>
+
+        <!-- Development -->
+        <tr class="category-row"><td colspan="4">DEVELOPMENT COST</td></tr>
+        <tr><td>Construction of Drains/Walls</td><td class="num">{{DevCulvert}}</td><td></td><td></td></tr>
+        <tr><td>Grass Planting</td><td class="num">{{DevGrass}}</td><td></td><td></td></tr>
+        <tr><td>Survey Charges</td><td class="num">{{DevSurvey}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Development</td><td class="num">{{DevTotal}}</td><td class="num">17%</td><td class="num">{{DevCumulative}}</td></tr>
+
+        <!-- Utilities -->
+        <tr class="category-row"><td colspan="4">UTILITIES</td></tr>
+        <tr><td>Providing Water</td><td class="num">{{UtilWater}}</td><td></td><td></td></tr>
+        <tr><td>Providing Electricity</td><td class="num">{{UtilElectricity}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Utilities</td><td class="num">{{UtilTotal}}</td><td class="num">19%</td><td class="num">{{UtilCumulative}}</td></tr>
+
+        <!-- Travelling -->
+        <tr class="category-row"><td colspan="4">TRAVELLING</td></tr>
+        <tr><td>Travelling Expenses</td><td class="num">{{Travelling}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Travelling</td><td class="num">{{Travelling}}</td><td class="num">2.7%</td><td class="num">{{TravelCumulative}}</td></tr>
+
+        <!-- Advertising -->
+        <tr class="category-row"><td colspan="4">COST OF SALES / ADVERTISING</td></tr>
+        <tr><td>Banners</td><td class="num">{{AdsBanners}}</td><td></td><td></td></tr>
+        <tr><td>Hoardings</td><td class="num">{{AdsHoardings}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Advertising</td><td class="num">{{AdsTotal}}</td><td class="num">9%</td><td class="num">{{AdsCumulative}}</td></tr>
+
+        <!-- Admin -->
+        <tr class="category-row"><td colspan="4">COST OF ADMIN</td></tr>
+        <tr><td>Sales Commissions</td><td class="num">{{AdminSales}}</td><td></td><td></td></tr>
+        <tr><td>Project Officer Salary</td><td class="num">{{AdminSalary}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Admin</td><td class="num">{{AdminTotal}}</td><td class="num">19%</td><td class="num">{{AdminCumulative}}</td></tr>
+
+        <!-- Taxes -->
+        <tr class="category-row"><td colspan="4">TAXES</td></tr>
+        <tr><td>L/A Tax (1%)</td><td class="num">{{TaxLA}}</td><td class="num">1%</td><td></td></tr>
+        <tr><td>VAT (18%)</td><td class="num">{{VAT}}</td><td></td><td></td></tr>
+        <tr><td>SSCL (2.5%)</td><td class="num">{{SSCL}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td><strong>Grand Total</strong></td><td class="num">{{GrandTotal}}</td><td class="num">80%</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <!-- Sales & Profitability -->
+    <div class="section-title">Sales & Profitability</div>
+    <table>
+      <tr><td>Total Sale Value</td><td>{{TotalSaleValue}}</td></tr>
+      <tr><td>Discount (15%)</td><td>{{Discount}}</td></tr>
+      <tr><td>Total Sales Proceeds</td><td>{{TotalSales}}</td></tr>
+      <tr><td>Net Profit</td><td>{{NetProfit}}</td></tr>
+      <tr><td>GP Ratio</td><td>{{GPRatio}}</td></tr>
+      <tr><td>NP Ratio</td><td>{{NPRatio}}</td></tr>
+    </table>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="date-section">
+        <p>{{ReportDate}}</p>
+        <p><small>Date of Issue</small></p>
+      </div>
+      <div class="important-note">
+        <p>{{ImportantNote}}</p>
+      </div>
+      <div class="contact-bar">
+        No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara.<br>
+        Contact : 0777 577 299 | 0117 134 455 | sevenseas7777@icloud.com
+      </div>
+      <div class="disclaimer">
+        <div>This is a computer-generated report and does not require a signature</div>
+        <div>Report ID: {{ReportID}}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+function generateReportHTML(template: string, data: Record<string, string | number>) {
+  let html = template;
+  for (const key in data) {
+    const regex = new RegExp(`{{${key}}}`, "g");
+    html = html.replace(regex, `${data[key]}`);
+  }
+  return html;
+}
+
+// function generateReportHTML(template: string, data: Record<string, any>) {
+//   let html = template;
+
+//   // Replace all placeholders with actual values
+//   Object.entries(data).forEach(([key, value]) => {
+//     const regex = new RegExp(`{{${key}}}`, "g");
+
+//     if (value === null || value === undefined || value === "") {
+//       // If value is empty, remove the entire <tr> that contains this placeholder
+//       html = html.replace(
+//         new RegExp(`<tr[^>]*>.*?{{${key}}}.*?</tr>`, "gs"),
+//         ""
+//       );
+//     } else {
+//       html = html.replace(regex, value);
+//     }
+//   });
+
+//   return html;
+//   }
+
