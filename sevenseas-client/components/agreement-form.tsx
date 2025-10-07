@@ -28,67 +28,17 @@ import {
 } from "lucide-react"
 import type { InstallmentWithError as Installment } from "@/types/Agreement"
 import { useDiscounts } from "@/hooks/use-discounts"
-import { QuotationProvider, useQuotationForLots } from "@/contexts/quotation-context"
+import { useQuotationForLots } from "@/contexts/quotation-context"
 
 
 
-// Comprehensive interface for all possible initial data scenarios
-interface InitialData {
-  // Customer Information
-  customerName?: string
-  selectedUser?: {
-    _id: string
-    fullName: string
-    title: ClientTitle
-    firstName: string
-    lastName: string
-    initials: string
-    email: string
-    mobile: string
-    birthdate?: string
-  } | null
-  saveUserDetails?: boolean
-  userFormData?: {
-    title: ClientTitle
-    firstName: string
-    lastName: string
-    initials: string
-    email: string
-    mobile: string
-    birthdate: string
-  }
-  
-  // Payment Information
-  advancePayment?: number
-  downPayment?: number
-  paymentType?: "full" | "plan" | "custom"
-  
-  // Down Payment Installments
-  showDownPaymentInstallments?: boolean
-  downPaymentInstallments?: Installment[]
-  
-  // Payment Plan Configuration
-  planStartDate?: Date | string
-  planMonths?: number
-  
-  // Custom Payment Configuration
-  customPaymentPeriods?: {
-    amount: number
-    months: number
-    id: string
-  }[]
-  remainderMonths?: number
-  
-  // Pre-calculated installments (for editing existing agreements)
-  installments?: Installment[]
-}
+
 
 interface AgreementFormProps {
   selectedLots: Lot[]
   siteId: string
   projectName: string
   teamId: string
-  initialData?: InitialData
   onClose: () => void
   onSubmit: (agreementData: any) => void
 }
@@ -118,15 +68,14 @@ function safeParseDate(date: string | Date | undefined, fallback: Date): Date {
   }
 }
 
-function AgreementFormContent({ selectedLots, siteId, projectName, teamId, initialData, onSubmit, onClose }: AgreementFormProps) {
+function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSubmit, onClose }: AgreementFormProps) {
   // Quotation context integration
   const { quotationData, hasQuotation, saveData, clearData } = useQuotationForLots(selectedLots, siteId)
   
   // Track if quotation data was loaded when form initially opened (not during typing)
-  const [wasQuotationLoaded] = useState<boolean>(!!quotationData && !initialData)
+  const [wasQuotationLoaded] = useState<boolean>(!!quotationData)
   
-  // Merge initialData with quotationData, giving priority to initialData
-  const effectiveInitialData = initialData || quotationData
+
   
   const { users, getUsersByName, addUser } = useUsers()
   // const router = useRouter()
@@ -146,12 +95,12 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, initi
   const canCreateUser = hasPermission("create_user")
   const canViewUsers = hasPermission("view_users")
 
-  const [customerName, setCustomerName] = useState(effectiveInitialData?.customerName || "")
-  const [advancePayment, setAdvancePayment] = useState<number>(effectiveInitialData?.advancePayment || 0)
-  const [downPayment, setDownPayment] = useState<number>(effectiveInitialData?.downPayment || 0)
-  const [paymentType, setPaymentType] = useState<"full" | "plan" | "custom">(effectiveInitialData?.paymentType || "plan")
+  const [customerName, setCustomerName] = useState(quotationData?.customerName || "")
+  const [advancePayment, setAdvancePayment] = useState<number>(quotationData?.advancePayment || 0)
+  const [downPayment, setDownPayment] = useState<number>(quotationData?.downPayment || 0)
+  const [paymentType, setPaymentType] = useState<"full" | "plan" | "custom">(quotationData?.paymentType || "plan")
   const [installments, setInstallments] = useState<Installment[]>(
-    effectiveInitialData?.installments?.map(installment => ({
+    quotationData?.installments?.map(installment => ({
       ...installment,
       date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
     })) || []
@@ -167,33 +116,33 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, initi
   }>({})
 
   const [planStartDate, setPlanStartDate] = useState<Date>(
-    safeParseDate(effectiveInitialData?.planStartDate, addDays(new Date(), 30))
+    safeParseDate(quotationData?.planStartDate, addDays(new Date(), 30))
   )
-  const [planMonths, setPlanMonths] = useState<number>(effectiveInitialData?.planMonths || 12)
+  const [planMonths, setPlanMonths] = useState<number>(quotationData?.planMonths || 12)
 
   const [userSuggestions, setUserSuggestions] = useState<any[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
-  const [selectedUser, setSelectedUser] = useState<any | null>(effectiveInitialData?.selectedUser || null)
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(effectiveInitialData?.selectedUser?._id || null)
-  const [saveUserDetails, setSaveUserDetails] = useState(effectiveInitialData?.saveUserDetails || false)
+  const [selectedUser, setSelectedUser] = useState<any | null>(quotationData?.selectedUser || null)
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(quotationData?.selectedUser?._id || null)
+  const [saveUserDetails, setSaveUserDetails] = useState(quotationData?.saveUserDetails || false)
   const [userFormData, setUserFormData] = useState({
-    title: (effectiveInitialData?.userFormData?.title || effectiveInitialData?.selectedUser?.title || "Mr") as ClientTitle,
-    firstName: effectiveInitialData?.userFormData?.firstName || effectiveInitialData?.selectedUser?.firstName || "",
-    lastName: effectiveInitialData?.userFormData?.lastName || effectiveInitialData?.selectedUser?.lastName || "",
-    initials: effectiveInitialData?.userFormData?.initials || effectiveInitialData?.selectedUser?.initials || "",
-    email: effectiveInitialData?.userFormData?.email || effectiveInitialData?.selectedUser?.email || "",
-    mobile: effectiveInitialData?.userFormData?.mobile || effectiveInitialData?.selectedUser?.mobile || "",
-    birthdate: effectiveInitialData?.userFormData?.birthdate || effectiveInitialData?.selectedUser?.birthdate || "",
+    title: (quotationData?.userFormData?.title || quotationData?.selectedUser?.title || "Mr") as ClientTitle,
+    firstName: quotationData?.userFormData?.firstName || quotationData?.selectedUser?.firstName || "",
+    lastName: quotationData?.userFormData?.lastName || quotationData?.selectedUser?.lastName || "",
+    initials: quotationData?.userFormData?.initials || quotationData?.selectedUser?.initials || "",
+    email: quotationData?.userFormData?.email || quotationData?.selectedUser?.email || "",
+    mobile: quotationData?.userFormData?.mobile || quotationData?.selectedUser?.mobile || "",
+    birthdate: quotationData?.userFormData?.birthdate || quotationData?.selectedUser?.birthdate || "",
   })
 
   const [downPaymentInstallments, setDownPaymentInstallments] = useState<Installment[]>(
-    effectiveInitialData?.downPaymentInstallments?.map(installment => ({
+    quotationData?.downPaymentInstallments?.map(installment => ({
       ...installment,
       date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
     })) || []
   )
   const [showDownPaymentInstallments, setShowDownPaymentInstallments] = useState(
-    effectiveInitialData?.showDownPaymentInstallments || false
+    quotationData?.showDownPaymentInstallments || false
   )
   const [newDownPaymentInstallment, setNewDownPaymentInstallment] = useState<{
     date: Date
@@ -209,12 +158,12 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, initi
       months: number
       id: string
     }[]
-  >(effectiveInitialData?.customPaymentPeriods || [])
+  >(quotationData?.customPaymentPeriods || [])
   const [newCustomPeriod, setNewCustomPeriod] = useState({
     amount: 0,
     months: 1,
   })
-  const [remainderMonths, setRemainderMonths] = useState(effectiveInitialData?.remainderMonths || 1)
+  const [remainderMonths, setRemainderMonths] = useState(quotationData?.remainderMonths || 1)
 
   const suggestionRef = useRef<HTMLDivElement>(null)
   const isMobile = useMediaQuery("(max-width: 640px)")
@@ -654,19 +603,19 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, initi
     }
   }, [finalAmount, paymentType, planStartDate, planMonths, customPaymentPeriods, remainderMonths, generateInstallments])
 
-  // Initialize form when effectiveInitialData changes or on mount
+  // Initialize form when quotationData changes or on mount
   useEffect(() => {
-    if (effectiveInitialData && !hasInitialized) {
-      // Set customer name display based on initial data
-      if (effectiveInitialData.selectedUser) {
-        setCustomerName(effectiveInitialData.selectedUser.fullName)
-      } else if (effectiveInitialData.customerName) {
-        setCustomerName(effectiveInitialData.customerName)
+    if (quotationData && !hasInitialized) {
+      // Set customer name display based on quotation data
+      if (quotationData.selectedUser) {
+        setCustomerName(quotationData.selectedUser.fullName)
+      } else if (quotationData.customerName) {
+        setCustomerName(quotationData.customerName)
       }
       
       // If we have pre-calculated installments, use them with proper date conversion
-      if (effectiveInitialData.installments && effectiveInitialData.installments.length > 0) {
-        const convertedInstallments = effectiveInitialData.installments.map(installment => ({
+      if (quotationData.installments && quotationData.installments.length > 0) {
+        const convertedInstallments = quotationData.installments.map(installment => ({
           ...installment,
           date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
         }))
@@ -677,7 +626,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, initi
       
       setHasInitialized(true)
     }
-  }, [effectiveInitialData, hasInitialized])
+  }, [quotationData, hasInitialized])
 
   const discountsLoading = siteDiscountsLoading || globalDiscountsLoading
 
