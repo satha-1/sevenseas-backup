@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/components/ui/use-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { UserRole } from "@/types/User"
+import { safeLocalStorage } from "@/lib/safeLocalStorage";
 
 // Extended user type with additional profile fields
 type ExtendedUser = {
@@ -49,7 +50,7 @@ export default function ProfilePage() {
   // Initialize profile data from user context
   useEffect(() => {
     if (user) {
-      const extendedUserData = localStorage.getItem(`sevenseas_extended_user_${user.id}`)
+      const extendedUserData = safeLocalStorage.getItem(`sevenseas_extended_user_${user.id}`)
       let extendedUser: ExtendedUser = { ...user }
 
       if (extendedUserData) {
@@ -140,7 +141,7 @@ export default function ProfilePage() {
       }
 
       // Save extended user data to localStorage
-      localStorage.setItem(
+      safeLocalStorage.setItem(
         `sevenseas_extended_user_${user.id}`,
         JSON.stringify({
           address: updatedUser.address,
@@ -153,7 +154,7 @@ export default function ProfilePage() {
       )
 
       // Update the main user object in localStorage
-      const currentUserData = localStorage.getItem("sevenseas_user")
+      const currentUserData = safeLocalStorage.getItem("sevenseas_user")
       if (currentUserData) {
         const currentUser = JSON.parse(currentUserData)
         const updatedMainUser = {
@@ -161,7 +162,7 @@ export default function ProfilePage() {
           name: updatedUser.name,
           avatar: updatedUser.avatar,
         }
-        localStorage.setItem("sevenseas_user", JSON.stringify(updatedMainUser))
+        safeLocalStorage.setItem("sevenseas_user", JSON.stringify(updatedMainUser))
       }
 
       // Show success message

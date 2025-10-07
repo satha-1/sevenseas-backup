@@ -1,61 +1,23 @@
-# render.yaml - sevenseas monorepo deployment (frontend + 7 microservices)
-previews:
-  generation: automatic
-
 services:
   # -----------------------------
-  # FRONTEND
+  # FRONTEND (Next.js)
   # -----------------------------
   - type: web
     name: sevenseas-client
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    env:
-      # secrets
+    buildCommand: "npm install --legacy-peer-deps && npm run build"
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
         sync: false
       - key: JWT_EXPIRE
         sync: false
-      # microservice URLs (internal hostport)
-      - key: SERVICE_AGREEMENTS_URL
-        fromService:
-          name: sevenseas-agreements-module
-          type: web
-          property: hostport
-      - key: SERVICE_CLIENT_URL
-        fromService:
-          name: sevenseas-client-module
-          type: web
-          property: hostport
-      - key: SERVICE_COMMISSION_URL
-        fromService:
-          name: sevenseas-commission-module
-          type: web
-          property: hostport
-      - key: SERVICE_DEED_URL
-        fromService:
-          name: sevenseas-deed-module
-          type: web
-          property: hostport
-      - key: SERVICE_PAYMENT_URL
-        fromService:
-          name: sevenseas-payment-module
-          type: web
-          property: hostport
-      - key: SERVICE_SERVER_URL
-        fromService:
-          name: sevenseas-server-module
-          type: web
-          property: hostport
-      - key: SERVICE_SITE_URL
-        fromService:
-          name: sevenseas-site-module
-          type: web
-          property: hostport
-      # NEXT_PUBLIC env vars for client-side code
+
+      # NEXT_PUBLIC vars (Render will auto-inject service host/ports)
       - key: NEXT_PUBLIC_AGREEMENT_URL
         fromService:
           name: sevenseas-agreements-module
@@ -96,24 +58,18 @@ services:
           name: sevenseas-server-module
           type: web
           property: hostport
-    source: sevenseas-client
-    buildCommand: "npm install && npm run build"
-    startCommand: "npm start"
-    port: 3000
 
   # -----------------------------
-  # MICROSERVICES
+  # BACKEND MICROSERVICES (Node.js)
   # -----------------------------
   - type: web
     name: sevenseas-agreements-module
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-agreements-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5003
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -123,14 +79,12 @@ services:
 
   - type: web
     name: sevenseas-client-module
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-client-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5007
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -140,14 +94,12 @@ services:
 
   - type: web
     name: sevenseas-commission-module
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-commission-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5005
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -157,14 +109,12 @@ services:
 
   - type: web
     name: sevenseas-deed-module
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-deed-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5006
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -174,14 +124,12 @@ services:
 
   - type: web
     name: sevenseas-payment-module
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-payment-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5002
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -190,15 +138,13 @@ services:
         sync: false
 
   - type: web
-    name: sevenseas-server-module
-    branch: feature/report
-    runtime: node
+    name: sevenseas-server
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-server-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5001
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -208,14 +154,12 @@ services:
 
   - type: web
     name: sevenseas-site-module
-    branch: feature/report
-    runtime: node
+    branch: main
+    env: node
     plan: free
-    source: sevenseas-site-module
     buildCommand: "npm install"
-    startCommand: "npm start"
-    port: 5004
-    env:
+    startCommand: "npm run start"
+    envVars:
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET

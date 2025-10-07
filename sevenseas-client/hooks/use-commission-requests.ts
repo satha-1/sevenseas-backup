@@ -4,10 +4,11 @@ import useSWR, { mutate as globalMutate, useSWRConfig } from "swr"
 import type { CommissionRequest } from "@/types/CommissionRequest"
 import { commission_api as api, commission_fetcher as fetcher } from "@/lib/swr-config"
 import { useCallback } from "react"
+import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 const getUserId = (): string | null => {
   if (typeof window !== "undefined") {
-    const userData = localStorage.getItem("sevenseas_user")
+    const userData = safeLocalStorage.getItem("sevenseas_user")
     if (userData) {
       try {
         const parsedUser = JSON.parse(userData)

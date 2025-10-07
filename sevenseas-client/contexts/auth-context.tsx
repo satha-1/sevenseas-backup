@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from "react"
 import axios from 'axios'
 import { useRouter } from "next/navigation"
 import { User, Permission, UserRole } from "@/types/User"
+import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -184,8 +185,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const initializeAuth = async () => {
-      const storedToken = localStorage.getItem('sevenseas_token')
-      const storedUser = localStorage.getItem('sevenseas_user')
+      const storedToken = safeLocalStorage.getItem('sevenseas_token')
+      const storedUser = safeLocalStorage.getItem('sevenseas_user')
 
       if (storedToken && storedUser) {
         try {
@@ -199,7 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           const { user: freshUserData } = response.data
           setUser(freshUserData)
-          localStorage.setItem('sevenseas_user', JSON.stringify(freshUserData))
+          safeLocalStorage.setItem('sevenseas_user', JSON.stringify(freshUserData))
         } catch (error) {
           console.error('Session validation failed:', error)
           logout()
@@ -222,8 +223,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { token, user } = response.data
         
         // Store token and user
-        localStorage.setItem('sevenseas_token', token)
-        localStorage.setItem('sevenseas_user', JSON.stringify(user))
+        safeLocalStorage.setItem('sevenseas_token', token)
+        safeLocalStorage.setItem('sevenseas_user', JSON.stringify(user))
         
         setToken(token)
         setUser(user)
@@ -240,8 +241,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Logout function
   const logout = () => {
-    localStorage.removeItem('sevenseas_token')
-    localStorage.removeItem('sevenseas_user')
+    safeLocalStorage.removeItem('sevenseas_token')
+    safeLocalStorage.removeItem('sevenseas_user')
     setToken(null)
     setUser(null)
     router.push('/login')
@@ -256,7 +257,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const updatedUser = response.data
       
       setUser(updatedUser)
-      localStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
+      safeLocalStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
     } catch (error) {
       console.error('Failed to update user:', error)
     }
@@ -294,7 +295,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const updatedUser = response.data
       
       setUser(updatedUser)
-      localStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
+      safeLocalStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
     } catch (error) {
       console.error('Failed to refresh user data:', error)
     }

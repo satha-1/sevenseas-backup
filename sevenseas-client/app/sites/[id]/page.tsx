@@ -293,7 +293,7 @@ function LotList({
             onClick={isSelectable ? () => onLotSelect(lot) : undefined}
           >
             <CardContent className="p-4">
-              <h4 className="font-medium">Lot {lot.lotNumber}</h4>
+              <h4 className="font-medium"> {lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</h4>
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <div>
                   <p className="text-sm text-muted-foreground">Size</p>
@@ -543,6 +543,7 @@ export default function SiteDetailsPage() {
                 <DialogDescription>Create a new Quotation for the selected lots in {safeSite.name}</DialogDescription>
               </DialogHeader>
               <AgreementForm
+               
                 selectedLots={selectedLotsDetails}
                 siteId={safeSite.id}
                 teamId={safeSite.teamId}
