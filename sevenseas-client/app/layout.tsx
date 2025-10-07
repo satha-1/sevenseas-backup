@@ -38,7 +38,7 @@ export default function RootLayout({
                 <AgreementProvider>
                   <div className="flex h-screen overflow-hidden">
                     <MainNav />
-                    <div className="flex flex-1 flex-col overflow-hidden">
+                    <div className="flex flex-1 flex-col overflow-auto">
                       <RoleGuard>
                         <SWRProvider>{children}</SWRProvider>
                       </RoleGuard>
