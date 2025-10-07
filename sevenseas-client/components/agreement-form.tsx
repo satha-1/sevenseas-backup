@@ -28,6 +28,11 @@ import {
 } from "lucide-react"
 import type { InstallmentWithError as Installment } from "@/types/Agreement"
 import { useDiscounts } from "@/hooks/use-discounts"
+import { useQuotationForLots } from "@/contexts/quotation-context"
+
+
+
+
 
 interface AgreementFormProps {
   selectedLots: Lot[]
@@ -52,7 +57,26 @@ function formatNumber(value: string) {
   return num.toLocaleString()
 }
 
+// Helper function to safely convert date strings/objects
+function safeParseDate(date: string | Date | undefined, fallback: Date): Date {
+  if (!date) return fallback
+  if (date instanceof Date) return date
+  try {
+    return parseISO(date)
+  } catch {
+    return fallback
+  }
+}
+
 function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSubmit, onClose }: AgreementFormProps) {
+  // Quotation context integration
+  const { quotationData, hasQuotation, saveData, clearData } = useQuotationForLots(selectedLots, siteId)
+  
+  // Track if quotation data was loaded when form initially opened (not during typing)
+  const [wasQuotationLoaded] = useState<boolean>(!!quotationData)
+  
+
+  
   const { users, getUsersByName, addUser } = useUsers()
   // const router = useRouter()
   const { hasPermission } = useAuth()
@@ -71,11 +95,16 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
   const canCreateUser = hasPermission("create_user")
   const canViewUsers = hasPermission("view_users")
 
-  const [customerName, setCustomerName] = useState("")
-  const [advancePayment, setAdvancePayment] = useState<number>(0)
-  const [downPayment, setDownPayment] = useState<number>(0)
-  const [paymentType, setPaymentType] = useState<"full" | "plan" | "custom">("plan")
-  const [installments, setInstallments] = useState<Installment[]>([])
+  const [customerName, setCustomerName] = useState(quotationData?.customerName || "")
+  const [advancePayment, setAdvancePayment] = useState<number>(quotationData?.advancePayment || 0)
+  const [downPayment, setDownPayment] = useState<number>(quotationData?.downPayment || 0)
+  const [paymentType, setPaymentType] = useState<"full" | "plan" | "custom">(quotationData?.paymentType || "plan")
+  const [installments, setInstallments] = useState<Installment[]>(
+    quotationData?.installments?.map(installment => ({
+      ...installment,
+      date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
+    })) || []
+  )
   const [isFormValid, setIsFormValid] = useState(false)
   const [formErrors, setFormErrors] = useState<{
     customerName?: string
@@ -86,26 +115,35 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     planMonths?: string
   }>({})
 
-  const [planStartDate, setPlanStartDate] = useState<Date>(addDays(new Date(), 30))
-  const [planMonths, setPlanMonths] = useState<number>(12)
+  const [planStartDate, setPlanStartDate] = useState<Date>(
+    safeParseDate(quotationData?.planStartDate, addDays(new Date(), 30))
+  )
+  const [planMonths, setPlanMonths] = useState<number>(quotationData?.planMonths || 12)
 
   const [userSuggestions, setUserSuggestions] = useState<any[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
-  const [selectedUser, setSelectedUser] = useState<any | null>(null)
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
-  const [saveUserDetails, setSaveUserDetails] = useState(false)
+  const [selectedUser, setSelectedUser] = useState<any | null>(quotationData?.selectedUser || null)
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(quotationData?.selectedUser?._id || null)
+  const [saveUserDetails, setSaveUserDetails] = useState(quotationData?.saveUserDetails || false)
   const [userFormData, setUserFormData] = useState({
-    title: "Mr" as ClientTitle,
-    firstName: "",
-    lastName: "",
-    initials: "",
-    email: "",
-    mobile: "",
-    birthdate: "",
+    title: (quotationData?.userFormData?.title || quotationData?.selectedUser?.title || "Mr") as ClientTitle,
+    firstName: quotationData?.userFormData?.firstName || quotationData?.selectedUser?.firstName || "",
+    lastName: quotationData?.userFormData?.lastName || quotationData?.selectedUser?.lastName || "",
+    initials: quotationData?.userFormData?.initials || quotationData?.selectedUser?.initials || "",
+    email: quotationData?.userFormData?.email || quotationData?.selectedUser?.email || "",
+    mobile: quotationData?.userFormData?.mobile || quotationData?.selectedUser?.mobile || "",
+    birthdate: quotationData?.userFormData?.birthdate || quotationData?.selectedUser?.birthdate || "",
   })
 
-  const [downPaymentInstallments, setDownPaymentInstallments] = useState<Installment[]>([])
-  const [showDownPaymentInstallments, setShowDownPaymentInstallments] = useState(false)
+  const [downPaymentInstallments, setDownPaymentInstallments] = useState<Installment[]>(
+    quotationData?.downPaymentInstallments?.map(installment => ({
+      ...installment,
+      date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
+    })) || []
+  )
+  const [showDownPaymentInstallments, setShowDownPaymentInstallments] = useState(
+    quotationData?.showDownPaymentInstallments || false
+  )
   const [newDownPaymentInstallment, setNewDownPaymentInstallment] = useState<{
     date: Date
     amount: number
@@ -120,16 +158,19 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       months: number
       id: string
     }[]
-  >([])
+  >(quotationData?.customPaymentPeriods || [])
   const [newCustomPeriod, setNewCustomPeriod] = useState({
     amount: 0,
     months: 1,
   })
-  const [remainderMonths, setRemainderMonths] = useState(1)
+  const [remainderMonths, setRemainderMonths] = useState(quotationData?.remainderMonths || 1)
 
   const suggestionRef = useRef<HTMLDivElement>(null)
   const isMobile = useMediaQuery("(max-width: 640px)")
   const today = format(new Date(), "yyyy-MM-dd")
+  
+  // Track if form has been initialized with initial data
+  const [hasInitialized, setHasInitialized] = useState(false)
 
   const totalLandValue = useMemo(() => selectedLots.reduce((sum, lot) => sum + lot.listingPrice, 0), [selectedLots])
 
@@ -289,7 +330,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       paid: false,
       type: "regular" as const,
     }))
-  }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths])
+  }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths, advancePayment, downPayment, totalLandValue, remainingAmount, discountAmount])
 
   const handleAddCustomPeriod = () => {
     if (newCustomPeriod.amount <= 0 || newCustomPeriod.months <= 0) return
@@ -310,8 +351,10 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
   // Form validation
   useEffect(() => {
     const errors: typeof formErrors = {}
-    const totalInstallments = installments.reduce((sum, i) => sum + i.amount, 0)
-    const expectedTotal = paymentType === "full" ? finalAmount : finalAmount
+    // Only count regular installments (not advance/down payment installments)
+    const regularInstallments = installments.filter(i => i.type === "regular" || !i.type)
+    const totalRegularInstallments = regularInstallments.reduce((sum, i) => sum + i.amount, 0)
+    const expectedTotal = finalAmount
 
     if (!customerName.trim() && !saveUserDetails) errors.customerName = "Required"
     if (
@@ -328,7 +371,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     if (advancePayment > totalLandValue) errors.advancePayment = "Exceeds total value"
     if (downPayment < 0) errors.downPayment = "Cannot be negative"
     if (advancePayment + downPayment > totalLandValue) errors.downPayment = "Exceeds remaining value"
-    if (Math.abs(totalInstallments - expectedTotal) > 1) {
+    if (paymentType !== "full" && Math.abs(totalRegularInstallments - expectedTotal) > 1) {
       errors.installments = "Installments don't match final amount"
     }
     if (installments.some((i) => isBefore(i.date, new Date()))) {
@@ -361,6 +404,60 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     userFormData.email,
     userFormData.mobile,
     userFormData.initials,
+  ])
+
+  // Auto-save form data to quotation context whenever any field changes
+  useEffect(() => {
+    // Only save if we have some meaningful data to save
+    const hasData = customerName || 
+                   advancePayment > 0 || 
+                   downPayment > 0 || 
+                   selectedUser || 
+                   saveUserDetails ||
+                   customPaymentPeriods.length > 0 ||
+                   downPaymentInstallments.length > 0
+
+    if (hasData) {
+      const quotationData = {
+        customerName,
+        selectedUser,
+        saveUserDetails,
+        userFormData,
+        advancePayment,
+        downPayment,
+        paymentType,
+        showDownPaymentInstallments,
+        downPaymentInstallments,
+        planStartDate,
+        planMonths,
+        customPaymentPeriods,
+        remainderMonths,
+        installments: installments.length > 0 ? installments : undefined
+      }
+      
+      // Use a small delay to avoid excessive saves during rapid typing
+      const timeoutId = setTimeout(() => {
+        saveData(quotationData)
+      }, 500)
+      
+      return () => clearTimeout(timeoutId)
+    }
+  }, [
+    customerName,
+    selectedUser,
+    saveUserDetails,
+    userFormData,
+    advancePayment,
+    downPayment,
+    paymentType,
+    showDownPaymentInstallments,
+    downPaymentInstallments,
+    planStartDate,
+    planMonths,
+    customPaymentPeriods,
+    remainderMonths,
+    installments,
+    saveData
   ])
 
   // User handling
@@ -487,6 +584,10 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
 
       // console.log("Creating agreement with data:", agreementData)
       await createAgreement(agreementData)
+      
+      // Clear quotation data after successful agreement creation
+      clearData()
+      
       onClose()
       // router.push('/agreements')
     } catch (error) {
@@ -494,17 +595,56 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     }
   }
 
+  // Recalculate installments when payment amounts change
   useEffect(() => {
     if (finalAmount > 0) {
       const newInstallments = generateInstallments()
       setInstallments(newInstallments)
     }
-  }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths])
+  }, [finalAmount, paymentType, planStartDate, planMonths, customPaymentPeriods, remainderMonths, generateInstallments])
+
+  // Initialize form when quotationData changes or on mount
+  useEffect(() => {
+    if (quotationData && !hasInitialized) {
+      // Set customer name display based on quotation data
+      if (quotationData.selectedUser) {
+        setCustomerName(quotationData.selectedUser.fullName)
+      } else if (quotationData.customerName) {
+        setCustomerName(quotationData.customerName)
+      }
+      
+      // If we have pre-calculated installments, use them with proper date conversion
+      if (quotationData.installments && quotationData.installments.length > 0) {
+        const convertedInstallments = quotationData.installments.map(installment => ({
+          ...installment,
+          date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
+        }))
+        setInstallments(convertedInstallments)
+        setHasInitialized(true)
+        return
+      }
+      
+      setHasInitialized(true)
+    }
+  }, [quotationData, hasInitialized])
 
   const discountsLoading = siteDiscountsLoading || globalDiscountsLoading
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Quotation Data Indicator */}
+      {wasQuotationLoaded && (
+        <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+          <div className="flex items-center gap-2 text-blue-700">
+            <AlertCircleIcon className="h-4 w-4" />
+            <span className="text-sm font-medium">Draft Quotation Loaded</span>
+          </div>
+          <p className="text-xs text-blue-600 mt-1">
+            Your previous quotation data for these lots has been restored. Continue editing or create a new agreement.
+          </p>
+        </div>
+      )}
+      
       {/* Customer Information */}
       <Card className="shadow-sm">
         <CardContent className="p-4">
@@ -975,7 +1115,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                   Payment Schedule Preview
                 </h4>
                 <div className="space-y-2 max-h-60 overflow-auto">
-                  {installments.map((installment, index) => (
+                  {installments.filter(i => i.type === "regular" || !i.type).map((installment, index) => (
                     <div
                       key={index}
                       className="flex justify-between text-sm p-2 rounded-md border hover:bg-muted transition-colors"
@@ -1155,7 +1295,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                   Payment Schedule Preview
                 </h4>
                 <div className="space-y-2 max-h-60 overflow-auto">
-                  {installments.map((installment, index) => (
+                  {installments.filter(i => i.type === "regular" || !i.type).map((installment, index) => (
                     <div
                       key={index}
                       className="flex justify-between text-sm p-2 rounded-md border hover:bg-muted transition-colors"
@@ -1201,7 +1341,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                     {lot.lotNumber}
                   </div>
                   <div>
-                    <div className="text-sm font-medium">Lot {lot.lotNumber}</div>
+                    <div className="text-sm font-medium">{lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</div>
                     <div className="text-xs text-muted-foreground">{formatCurrency(lot.listingPrice)}</div>
                   </div>
                 </div>
@@ -1212,13 +1352,32 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       </Card>
 
       {/* Form Actions */}
-      <div className="flex justify-end gap-4">
-        <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!isFormValid} variant={isFormValid ? "default" : "secondary"}>
-          Create Agreement
-        </Button>
+      <div className="flex justify-between items-center">
+        {wasQuotationLoaded && (
+          <Button 
+            type="button" 
+            variant="ghost" 
+            size="sm"
+            onClick={() => {
+              if (confirm('Are you sure you want to clear the saved quotation data?')) {
+                clearData()
+                window.location.reload() // Refresh to reset form
+              }
+            }}
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+          >
+            Clear Saved Data
+          </Button>
+        )}
+        
+        <div className="flex gap-4 ml-auto">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!isFormValid} variant={isFormValid ? "default" : "secondary"}>
+            Create Agreement
+          </Button>
+        </div>
       </div>
     </form>
   )

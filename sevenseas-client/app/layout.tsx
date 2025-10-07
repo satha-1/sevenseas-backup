@@ -7,6 +7,7 @@ import { UserProvider } from "@/contexts/user-context"
 import { SWRProvider } from "@/providers/swr-provider"
 import { AgreementProvider } from "@/contexts/agreement-context"
 import { DiscountsProvider } from "@/contexts/discount-context"
+import { QuotationProvider } from "@/contexts/quotation-context"
 import { Toaster } from "@/components/ui/toaster"
 import { RoleGuard } from "@/components/role-guard"
 import { MobileLogoutButton } from "@/components/mobile-logout-button"
@@ -34,11 +35,12 @@ export default function RootLayout({
         <AuthProvider>
           <UserProvider>
             <ProtectedRoute>
-              <DiscountsProvider initialOptions={{ limit: 20 }}>
-                <AgreementProvider>
+              <QuotationProvider>
+                <DiscountsProvider initialOptions={{ limit: 20 }}>
+                  <AgreementProvider>
                   <div className="flex h-screen overflow-hidden">
                     <MainNav />
-                    <div className="flex flex-1 flex-col overflow-hidden">
+                    <div className="flex flex-1 flex-col overflow-auto">
                       <RoleGuard>
                         <SWRProvider>{children}</SWRProvider>
                       </RoleGuard>
@@ -50,6 +52,7 @@ export default function RootLayout({
                   </div>
                 </AgreementProvider>
               </DiscountsProvider>
+              </QuotationProvider>
             </ProtectedRoute>
           </UserProvider>
         </AuthProvider>

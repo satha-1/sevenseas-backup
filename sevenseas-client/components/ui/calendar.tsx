@@ -75,14 +75,6 @@ function Calendar({
     setCurrentMonth((prev) => addMonths(prev, amount * 12))
   }
 
-  const handleTodayClick = () => {
-    const today = new Date()
-    setCurrentMonth(today)
-    if (isYearPickerOpen) {
-      setYearPickerPageStartYear(today.getFullYear() - (today.getFullYear() % 12))
-      setIsYearPickerOpen(false)
-    }
-  }
 
   const handleYearTextClick = () => {
     const currentCalendarYear = currentMonth.getFullYear()
@@ -346,9 +338,7 @@ function Calendar({
         <div className="flex items-center gap-1">
           {" "}
           {/* Right navigation group */}
-          <Button variant="outline" size="sm" onClick={handleTodayClick}>
-            Today
-          </Button>
+         
           <Button variant="outline" size="icon" className="h-8 w-8" onClick={nextButtonHandler} aria-label={nextLabel}>
             <ChevronRight className="h-4 w-4" />
           </Button>
