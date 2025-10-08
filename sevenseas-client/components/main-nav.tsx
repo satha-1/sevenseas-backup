@@ -25,6 +25,7 @@ import {
   Signature,
   CalendarClock,
   Percent,
+  User
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -104,6 +105,14 @@ export function MainNav({ className }: MainNavProps) {
       href: "/cost",
       icon: <Library className="h-5 w-5" />,
       active: pathname === "/cost",
+      visible: hasPermission("view_dashboard"),
+      group: "main",
+    },
+    {
+      title: "Account Management",
+      href: "/accounts",
+      icon: <User className="h-5 w-5" />,
+      active: pathname === "/accounts",
       visible: hasPermission("view_dashboard"),
       group: "main",
     },
