@@ -12,6 +12,7 @@ import PaginantionDropdownComponent from '../pagination-dropdown-component'
 import { FaCaretRight } from "react-icons/fa6";
 import { FaCaretLeft } from "react-icons/fa6";
 import monthlyReportTableData from './monthly-report-tabel-data'
+import TablePagination from '../table-pagination'
 
 
 
@@ -131,37 +132,13 @@ const MonthlyReportTable = () => {
                     </div>
                 </div>
 
-                <div className='flex h-full w-full items-end lg:justify-end justify-center my-4 '>
-                    <div className='  w-auto  gap-x-2  flex items-center justify-center '>
-
-                        <div>
-                            Rows Per Page:
-                        </div>
-
-                        <div>
-                            <PaginantionDropdownComponent
-                                label=''
-                                options={[
-                                    { value: '5', label: '5' },
-                                    { value: '10', label: '10' },
-                                    { value: '20', label: '20' },
-                                ]}
-                                selectedOption={itemsPerPage}
-                                onSelect={(value) => setItemsPerPage(value)}
-
-                            />
-                        </div>
-
-                        <div>
-                            1-10 of 100
-                        </div>
-
-                        <div className='flex gap-x-2 px-2'>
-                            <FaCaretLeft className='cursor-pointer' />
-                            <FaCaretRight className='cursor-pointer' />
-                        </div>
-                    </div>
-                </div>
+               <TablePagination
+                    itemsPerPage={itemsPerPage}
+                    setItemsPerPage={setItemsPerPage}
+                    startingItem={1}
+                    endingItem={10}
+                    totalItems={100}
+                />
 
 
 

@@ -10,7 +10,10 @@ const {
     markInstallmentPaid,
     getAgreementsByBuyer,
     getUpcomingPayments,
-    getAgreementStats
+    getAgreementStats,
+    getAnnualReportDashboardStats,
+    getFilterValuesForAnnualReport,
+    getMonthlyReportDashboardStats
 } = require('../controllers/agreementController');
 const { protect, authorize } = require('../middleware/auth');
 const advancedResults = require('../middleware/advancedResults');
@@ -43,6 +46,25 @@ router.route('/buyer/:buyerId')
         getAgreementsByBuyer
     );
 
+
+
+router.route('/monthly-report')
+    .get(
+        protect,
+      getMonthlyReportDashboardStats
+    );
+
+router.route('/annual-report')
+    .get(
+        protect,
+        getAnnualReportDashboardStats
+    );
+
+
+router.route('/get-filters').get(
+    protect,
+    getFilterValuesForAnnualReport
+)
 router.route('/:id')
     .get(
         protect,
@@ -62,5 +84,9 @@ router.route('/:id/installments/:installmentIndex')
         protect,
         markInstallmentPaid
     );
+
+
+
+
 
 module.exports = router;

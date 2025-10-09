@@ -3,6 +3,24 @@ const Client = require('../models/Client')
 const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/asyncHandler');
 const mongoose = require('mongoose');
+const Lot = require('../models/Lot');
+
+// Utility function to normalize lot numbers
+const normalizeLotLabel = (raw) => {
+  if (raw == null) return null;
+  const s = String(raw).trim();
+
+  // Grab the first continuous run of digits anywhere in the string
+  const m = s.match(/\d+/);
+  if (!m) return null;
+
+  // Remove leading zeros safely (keep "0" if all zeros)
+  let n = m[0].replace(/^0+(?=\d)/, "");
+  // Convert to number to ensure "000" -> 0 then back to string
+  n = String(parseInt(n, 10));
+
+  return `Lot ${n}`;
+};
 
 /**
  * @desc    Get all agreements with filtering, sorting, and pagination
@@ -331,5 +349,286 @@ exports.getUpcomingPayments = asyncHandler(async (req, res, next) => {
     success: true,
     count: agreements.length,
     data: agreements
+  });
+});
+
+/**
+ * @desc    Get annual report dashboard stats
+ * @route   GET /api/agreements/annual-report
+ * @access  Private
+ */
+exports.getAnnualReportDashboardStats = asyncHandler(async (req, res, next) => {
+
+  const agreements = await Agreement.find().populate('siteId', 'name').populate('lotIds', 'lotNumber block').populate('buyerId', 'fullName');
+
+  /**
+   * Build annual revenue by month from installments only.
+   * Includes ANY type (advancedpayment, downpayment, regular, etc.) as long as paid === true.
+   *
+   * @param {Array} installments - items with {date, amount, type, paid}
+   * @returns {Array<{year:number, revanue: Array<{month:string, amount:number}>}>}
+   */
+  const getAnnualRevenue = (installments) => {
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const ymFromISO = (iso) => {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return null;
+      return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; // 0..11
+    };
+
+    // Only paid installments with valid date & numeric amount
+    const paidItems = Array.isArray(installments)
+      ? installments.filter(it => it && it.paid === true && it.date && typeof it.amount === "number")
+      : [];
+
+    const byYear = new Map(); // year -> Map(monthIdx -> total)
+
+    for (const it of paidItems) {
+      const ym = ymFromISO(it.date);
+      if (!ym) continue;
+      const { y, m } = ym;
+
+      if (!byYear.has(y)) byYear.set(y, new Map());
+      const byMonth = byYear.get(y);
+      byMonth.set(m, (byMonth.get(m) || 0) + it.amount);
+    }
+
+    const years = Array.from(byYear.keys()).sort((a, b) => a - b);
+
+    return years.map(y => {
+      const byMonth = byYear.get(y);
+      const months = Array.from(byMonth.keys()).sort((a, b) => a - b);
+      const revanue = months.map(mIdx => ({
+        month: monthNames[mIdx],
+        amount: byMonth.get(mIdx)
+      }));
+      return { year: y, revanue };
+    });
+  };
+
+
+
+
+
+
+  const getAgreementAnnualReportRecoards = (annualRevenue, agreement) => {
+
+    let recoards = [];
+
+    annualRevenue.forEach((yearData) => {
+
+      const recoard = {
+        customerName: agreement.buyerId?.fullName || 'N/A',
+        agreementId: agreement._id,
+        projectName: agreement.siteId.name,
+        lots: agreement.lotIds.map(l => normalizeLotLabel(l.lotNumber)).filter(lot => lot !== null).join(", "),
+        year: yearData.year,
+        jannary: yearData.revanue.find(m => m.month === "January")?.amount || 0,
+        february: yearData.revanue.find(m => m.month === "February")?.amount || 0,
+        march: yearData.revanue.find(m => m.month === "March")?.amount || 0,
+        april: yearData.revanue.find(m => m.month === "April")?.amount || 0,
+        may: yearData.revanue.find(m => m.month === "May")?.amount || 0,
+        june: yearData.revanue.find(m => m.month === "June")?.amount || 0,
+        july: yearData.revanue.find(m => m.month === "July")?.amount || 0,
+        august: yearData.revanue.find(m => m.month === "August")?.amount || 0,
+        september: yearData.revanue.find(m => m.month === "September")?.amount || 0,
+        october: yearData.revanue.find(m => m.month === "October")?.amount || 0,
+        november: yearData.revanue.find(m => m.month === "November")?.amount || 0,
+        december: yearData.revanue.find(m => m.month === "December")?.amount || 0,
+        total: yearData.revanue.reduce((sum, m) => sum + m.amount, 0)
+      };
+
+      recoards.push(recoard);
+    });
+
+    return recoards;
+
+
+
+  }
+
+  let finalRecoards = [];
+
+  agreements.forEach((agreement) => {
+    const annualRevenue = getAnnualRevenue(
+      agreement.installments,
+    );
+    const agreementRecoards = getAgreementAnnualReportRecoards(annualRevenue, agreement);
+    finalRecoards = finalRecoards.concat(agreementRecoards);
+  })
+
+
+
+
+
+
+  res.status(200).json({
+    success: true,
+    data: { finalRecoards }
+  });
+
+});
+
+
+exports.getFilterValuesForAnnualReport = asyncHandler(async (req, res, next) => {
+
+  // Get distinct site names
+  const siteData = await Agreement.aggregate([
+    { $match: { siteId: { $exists: true, $ne: null } } },
+    { $lookup: { from: 'sites', localField: 'siteId', foreignField: '_id', as: 'site' } },
+    { $unwind: '$site' },
+    { $group: { _id: '$site.name' } },
+    { $sort: { _id: 1 } }
+  ]);
+
+  // Get distinct lot numbers
+  const lotData = await Agreement.aggregate([
+    { $match: { lotIds: { $exists: true, $ne: [] } } },
+    { $unwind: '$lotIds' },
+    { $lookup: { from: 'lots', localField: 'lotIds', foreignField: '_id', as: 'lot' } },
+    { $unwind: '$lot' },
+    { $group: { _id: '$lot.lotNumber' } },
+    { $sort: { _id: 1 } }
+  ]);
+
+  // Get distinct buyer names
+  const buyerData = await Agreement.aggregate([
+    { $match: { buyerId: { $exists: true, $ne: null } } },
+    { $lookup: { from: 'clients', localField: 'buyerId', foreignField: '_id', as: 'buyer' } },
+    { $unwind: '$buyer' },
+    { $group: { _id: '$buyer.fullName' } },
+    { $sort: { _id: 1 } }
+  ]);
+
+  // Normalize and deduplicate lot numbers
+  const normalizedLots = [...new Set(
+    lotData
+      .map(item => normalizeLotLabel(item._id))
+      .filter(lot => lot !== null)
+  )].sort();
+
+  res.status(200).json({
+    success: true,
+    data: {
+      sites: siteData.map(item => item._id).filter(name => name),
+      lots: normalizedLots,
+      buyers: buyerData.map(item => item._id).filter(name => name)
+    }
+  });
+
+});
+
+
+exports.getMonthlyReportDashboardStats = asyncHandler(async(req, res, next) => {
+
+  const agreements = await Agreement.find().populate('siteId', 'name').populate('lotIds', 'lotNumber size').populate('buyerId', 'fullName nic');
+  let totalSalesOfTheMonth = 0;
+  let receivedPaymentsOfTheMonth = 0;
+  let pendingPaymentsOfTheMonth = 0;
+  let NoOfBuyersOfTheMonth = 0;
+  let SoldBlocksOfTheMonth = 0;
+  let reservedBlocksOfTheMonth = 0;
+  let reservedPerchasesOfTheMonth = 0;
+  let perchasesSoldOfTheMonth = 0;
+const currentMonth = new Date().getMonth();
+const currentYear = new Date().getFullYear();
+  let records = [];
+  agreements.forEach((agreement) => {
+    // Calculate total sales of the month
+    if (agreement.createdAt.getMonth() === currentMonth && agreement.createdAt.getFullYear() === currentYear) {
+      totalSalesOfTheMonth += agreement.totalPayment;
+      let  record = {
+        purchaseDate: agreement.createdAt,
+        customerName: agreement.buyerId?.fullName || 'N/A',
+        agreementId: agreement._id,
+        nic : agreement.buyerId?.nic || 'N/A',
+        projectName: agreement.siteId.name,
+        lots: agreement.lotIds.map(l => normalizeLotLabel(l.lotNumber)).filter(lot => lot !== null).join(", "),
+        totalPayment: agreement.totalPayment,
+        numberOfPerchases: agreement.lotIds.reduce((sum, lot) => sum + (lot.size || 0), 0),
+        pricePerPerch: agreement.totalPayment / agreement.lotIds.reduce((sum, lot) => sum + (lot.size || 0), 0),
+
+      };
+
+      records.push(record);
+    }
+    
+    // Calculate received and pending payments for the month
+    const paidInstallments = agreement.installments.filter(i => i.paid && new Date(i.date).getMonth() === currentMonth && new Date(i.date).getFullYear() === currentYear);
+    const unpaidInstallments = agreement.installments.filter(i => !i.paid && new Date(i.date).getMonth() === currentMonth && new Date(i.date).getFullYear() === currentYear);
+    receivedPaymentsOfTheMonth += paidInstallments.reduce((sum, i) => sum + i.amount, 0);
+    pendingPaymentsOfTheMonth += unpaidInstallments.reduce((sum, i) => sum + i.amount, 0);
+    
+    // Count buyers of the month
+    if (agreement.createdAt.getMonth() === currentMonth && agreement.createdAt.getFullYear() === currentYear) {
+      NoOfBuyersOfTheMonth += 1;
+    }
+
+    // Calculate reserved blocks (agreements created this month)
+    if (agreement.createdAt.getMonth() === currentMonth && agreement.createdAt.getFullYear() === currentYear) {
+      reservedBlocksOfTheMonth += agreement.lotIds ? agreement.lotIds.length : 0;
+     
+      
+      agreement.lotIds.forEach(lot => {reservedPerchasesOfTheMonth += lot.size|| 0;});
+    }
+
+
+
+    // Calculate sold blocks (all payments completed this month)
+    const allInstallmentsPaid = agreement.installments.every(installment => installment.paid === true);
+    
+    if (allInstallmentsPaid && agreement.installments.length > 0) {
+      // Find the last payment date (most recent paid installment)
+      const paidInstallmentDates = agreement.installments
+        .filter(i => i.paid && i.date)
+        .map(i => new Date(i.date))
+        .sort((a, b) => b - a); // Sort descending to get the latest date first
+      
+      if (paidInstallmentDates.length > 0) {
+        const lastPaymentDate = paidInstallmentDates[0];
+        
+        // Check if the last payment was made in the current month and year
+        if (lastPaymentDate.getMonth() === currentMonth && lastPaymentDate.getFullYear() === currentYear) {
+          SoldBlocksOfTheMonth += agreement.lotIds ? agreement.lotIds.length : 0;
+          agreement.lotIds.forEach(lot => {perchasesSoldOfTheMonth += lot.size|| 0;});
+          
+        }
+      }
+    }
+  });
+
+  const allLotscount = await Lot.countDocuments();
+  const newLotsOfMonth = await Lot.countDocuments({ createdAt: { $gte: new Date(currentYear, currentMonth, 1), $lt: new Date(currentYear, currentMonth + 1, 1) } });
+  const availableLotsCount = await Lot.countDocuments({ status: 'Available' });
+  const allLots = await Lot.find();
+  let allPerchases = 0;
+  allLots.forEach(lot => {allPerchases += lot.size || 0;});
+
+  const AvgSellingPricePerPerchase = totalSalesOfTheMonth / (reservedPerchasesOfTheMonth || 1);
+  const AvgSellingPricePerLot = totalSalesOfTheMonth / (reservedBlocksOfTheMonth || 1);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      totalSalesOfTheMonth,
+      receivedPaymentsOfTheMonth,
+      pendingPaymentsOfTheMonth,
+      NoOfBuyersOfTheMonth,
+      SoldBlocksOfTheMonth,
+      reservedBlocksOfTheMonth,
+      reservedPerchasesOfTheMonth,
+      allLotscount,
+      newLotsOfMonth,
+      availableLotsCount,
+      allPerchases,
+      perchasesSoldOfTheMonth,
+      AvgSellingPricePerPerchase,
+      AvgSellingPricePerLot,
+      records
+    }
   });
 });
