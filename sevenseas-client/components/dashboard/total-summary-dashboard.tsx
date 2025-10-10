@@ -16,7 +16,7 @@ const TotalSummaryDashboard = () => {
     totalLots, 
     totalPurchases, 
     totalSales, 
-    projectNames, 
+   agreements, 
     isLoading, 
     isError 
   } = useTotalSummary()
@@ -76,7 +76,7 @@ const TotalSummaryDashboard = () => {
             />
         </div>
         <div className='mt-4'>
-            <TotalSummaryTable projectNames={projectNames} />
+            <TotalSummaryTable agreements={agreements} />
         </div>
 
 

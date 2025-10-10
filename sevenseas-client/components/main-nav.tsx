@@ -162,6 +162,15 @@ export function MainNav({ className }: MainNavProps) {
       disabled: false,
     },
      {
+      title: "Reports 2",
+      href: "/reports2",
+      icon: <FileText className="h-5 w-5" />,
+      active: pathname === "/reports2",
+      visible: hasPermission("view_reports"),
+      group: "analytics",
+      disabled: false,
+    },
+     {
       title: "Request Commission",
       href: "/request-commissions",
       icon: <GitPullRequestCreateArrow className="h-5 w-5" />,

@@ -98,8 +98,8 @@ const MonthlyReportTable: React.FC<MonthlyReportTableProps> = ({ records, filter
 
                         <div className='flex items-end justify-between'>
 
-                            <div className='flex gap-x-2'>
-                                <Button>Apply</Button>
+                            <div >
+                               
                                 <Button variant="outline" onClick={clearFilters}>Clear</Button>
                             </div>
                         </div>

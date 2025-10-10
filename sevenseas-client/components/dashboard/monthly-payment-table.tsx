@@ -117,12 +117,11 @@ const MonthlyPaymentTable: React.FC<MonthlyPaymentTableProps> = ({ payments, fil
                             label="Payment Period"
                         />
 
-                        <div className='flex items-end justify-between'>
-                            <SwitchButton />
-                            <div className='flex gap-x-2'>
-                                <Button>Apply</Button>
+                        <div>
+                        
+                     
                                 <Button variant="outline" onClick={clearFilters}>Clear</Button>
-                            </div>
+                     
                         </div>
                     </div>
                 </div>

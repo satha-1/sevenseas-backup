@@ -843,15 +843,24 @@ exports.getFilterValuesForMonthlyPaymentData = asyncHandler(async (req, res, nex
 
 exports.getTotalSummaryData = asyncHandler(async (req, res, next) => {
   const agreements = await Agreement.find().populate('siteId', 'name').populate('lotIds', 'lotNumber size').populate('buyerId', 'fullName nic');
+
   const totalprojects = await Site.countDocuments();
   const totalLots = await Lot.countDocuments();
-  const allProjectNames = await Site.find().distinct('name');
+
   let totalPurchases = 0;
   const lots = await Lot.find();
   lots.forEach(lot => { totalPurchases += lot.size || 0; });
   let totalSales = 0;
+  let allAgreements = [];
   agreements.forEach((agreement) => {
     totalSales += agreement.totalPayment;
+    let agreementId = agreement._id;
+    let agreementName = agreement.siteId?.name + " - " + (agreement.lotIds?.map(l => normalizeLotLabel(l.lotNumber)).filter(lot => lot !== null).join(", ") || 'N/A');
+    let agreementData = {
+      value: agreementId,
+      label: agreementName
+    };
+    allAgreements.push(agreementData);
   });
 
 
@@ -863,9 +872,103 @@ exports.getTotalSummaryData = asyncHandler(async (req, res, next) => {
       totalLots: totalLots,
       totalPurchases: totalPurchases,
       totalSales: totalSales,
-      allProjectNames: allProjectNames
+      agreements: allAgreements
     }
   });});
+
+
+  exports.getPaymentsOfAgreement = asyncHandler(async (req, res, next) => {
+    const { agreementId, date } = req.body;
+
+    // Validate required fields
+    if (!agreementId || !date) {
+      return next(
+        new ErrorResponse('Agreement ID and date are required', 400)
+      );
+    }
+
+    // Validate date format
+    const filterDate = new Date(date);
+    if (isNaN(filterDate.getTime())) {
+      return next(
+        new ErrorResponse('Invalid date format', 400)
+      );
+    }
+
+    // Find the agreement by ID
+    const agreement = await Agreement.findById(agreementId)
+      .populate('siteId', 'name')
+      .populate('buyerId', 'fullName')
+      .populate('lotIds', 'lotNumber');
+
+    if (!agreement) {
+      return next(
+        new ErrorResponse(`Agreement not found with id of ${agreementId}`, 404)
+      );
+    }
+
+    // Filter only unpaid installments (paid: false)
+    const unpaidInstallments = agreement.installments.filter(installment => 
+      installment.paid === false
+    );
+
+    // Separate payments into before and after the given date
+    const toReceiveBefore = [];
+    const toReceiveAfter = [];
+    let totalBeforeAmount = 0;
+    let totalAfterAmount = 0;
+
+    unpaidInstallments.forEach(installment => {
+      const installmentDate = new Date(installment.date);
+      
+      const paymentInfo = {
+        installmentId: installment._id,
+        date: installment.date,
+        amount: installment.amount,
+        type: installment.type || 'regular',
+        description: `${installment.type || 'Payment'} - ${agreement.siteId?.name || 'Project'}`
+      };
+
+      if (installmentDate < filterDate) {
+        toReceiveBefore.push(paymentInfo);
+        totalBeforeAmount += installment.amount;
+      } else {
+        toReceiveAfter.push(paymentInfo);
+        totalAfterAmount += installment.amount;
+      }
+    });
+
+    // Sort payments by date
+    toReceiveBefore.sort((a, b) => new Date(a.date) - new Date(b.date));
+    toReceiveAfter.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        agreementInfo: {
+          agreementId: agreement._id,
+          projectName: agreement.siteId?.name || 'N/A',
+          customerName: agreement.buyerId?.fullName || 'N/A',
+          lots: agreement.lotIds?.map(lot => normalizeLotLabel(lot.lotNumber)).filter(lot => lot !== null).join(", ") || 'N/A'
+        },
+        filterDate: filterDate.toISOString(),
+        toReceiveBefore: {
+          payments: toReceiveBefore,
+          totalAmount: totalBeforeAmount,
+          count: toReceiveBefore.length
+        },
+        toReceiveAfter: {
+          payments: toReceiveAfter,
+          totalAmount: totalAfterAmount,
+          count: toReceiveAfter.length
+        },
+        summary: {
+          totalUnpaidAmount: totalBeforeAmount + totalAfterAmount,
+          totalUnpaidCount: unpaidInstallments.length
+        }
+      }
+    });
+  })
 
 
   

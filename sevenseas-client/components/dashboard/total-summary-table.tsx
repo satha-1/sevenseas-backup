@@ -9,24 +9,49 @@ import { FaCaretLeft, FaCaretRight } from "react-icons/fa6"
 import { DatePicker } from '../date-picker'
 import PaginantionDropdownComponent from '../pagination-dropdown-component'
 import monthlyReportTableData from './monthly-report-tabel-data'
+import { Agreement, fetchPaymentsByDate, PaymentsOfAgreementData } from '@/hooks/use-total-summary'
 
 interface TotalSummaryTableProps {
-  projectNames: string[]
+  agreements: Agreement[]
 }
 
-const TotalSummaryTable: React.FC<TotalSummaryTableProps> = ({ projectNames }) => {
+const TotalSummaryTable: React.FC<TotalSummaryTableProps> = ({ agreements }) => {
+  console.log(agreements, 'agreements');
 
-    const [projectName, setProjectName] = useState('')
-    const [lotNumber, setLotNumber] = useState('')
-    const [customerName, setCustomerName] = useState('')
-
+    const [selectedAgreement, setSelectedAgreement] = useState('')
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
     const [itemsPerPage, setItemsPerPage] = useState('10')
+    const [paymentData, setPaymentData] = useState<PaymentsOfAgreementData | null>(null)
+    const [isLoadingPayments, setIsLoadingPayments] = useState(false)
+    const [paymentError, setPaymentError] = useState<string | null>(null)
+
+    // Fetch payments when agreement and date are selected
+    const fetchPayments = async () => {
+        if (!selectedAgreement || !selectedDate) {
+            setPaymentError('Please select both agreement and date')
+            return
+        }
+
+        setIsLoadingPayments(true)
+        setPaymentError(null)
+
+        try {
+            const response = await fetchPaymentsByDate(selectedAgreement, selectedDate.toISOString())
+            setPaymentData(response.data)
+        } catch (error) {
+            console.error('Error fetching payments:', error)
+            setPaymentError('Failed to fetch payment data')
+        } finally {
+            setIsLoadingPayments(false)
+        }
+    }
 
     // Clear all filters
     const clearFilters = () => {
-        setProjectName('')
+        setSelectedAgreement('')
         setSelectedDate(undefined)
+        setPaymentData(null)
+        setPaymentError(null)
     }
 
     return (
@@ -42,14 +67,14 @@ const TotalSummaryTable: React.FC<TotalSummaryTableProps> = ({ projectNames }) =
                 <div className='px-4 pb-4 '>
                     <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-4'>
                         <DropdownComponent
-                            label='Project Name'
-                            options={projectNames.map(name => ({
-                                value: name,
-                                label: name
+                            label='Select Agreement'
+                            options={agreements.map(agreement => ({
+                                value: agreement.value,
+                                label: agreement.label
                             }))}
-                            selectedOption={projectName}
-                            onSelect={(value) => setProjectName(value)}
-                            placeholder='Select Project Name'
+                            selectedOption={selectedAgreement}
+                            onSelect={(value) => setSelectedAgreement(value)}
+                            placeholder='Select Agreement'
                         />
 
                      
@@ -68,12 +93,40 @@ const TotalSummaryTable: React.FC<TotalSummaryTableProps> = ({ projectNames }) =
                         <div className='flex items-end justify-between'>
 
                             <div className='flex gap-x-2'>
-                                <Button>Apply</Button>
+                                <Button 
+                                    onClick={fetchPayments} 
+                                    disabled={!selectedAgreement || !selectedDate || isLoadingPayments}
+                                >
+                                    {isLoadingPayments ? 'Loading...' : 'Apply'}
+                                </Button>
                                 <Button variant="outline" onClick={clearFilters}>Clear</Button>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {/* Agreement Info Section */}
+                {paymentData && (
+                    <div className="px-4 pb-4">
+                        <div className="bg-blue-50 p-4 rounded-md border">
+                            <h3 className="font-semibold text-lg mb-2">Agreement Details</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span className="font-medium">Customer:</span> {paymentData.agreementInfo.customerName}
+                                </div>
+                                <div>
+                                    <span className="font-medium">Project:</span> {paymentData.agreementInfo.projectName}
+                                </div>
+                                <div>
+                                    <span className="font-medium">Lots:</span> {paymentData.agreementInfo.lots}
+                                </div>
+                                <div>
+                                    <span className="font-medium">Total Unpaid:</span> LKR {paymentData.summary.totalUnpaidAmount.toLocaleString()}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Table Section */}
                 <div className="w-full px-4">
@@ -90,26 +143,63 @@ const TotalSummaryTable: React.FC<TotalSummaryTableProps> = ({ projectNames }) =
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                              
-                                    <TableRow key={1} className="hover:bg-muted/50 border-0">
-                                        <TableHead className=" font-normal" style={{ width: '150px' }}>To Receive Before</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>-</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '300px' }}>-</TableHead>
-                                        <TableHead className=" font-normal " style={{ width: '200px' }}>-</TableHead>
-                                        
-
-                                       
+                                {paymentError && (
+                                    <TableRow>
+                                        <TableHead colSpan={4} className="text-center py-8 font-normal text-red-500">
+                                            {paymentError}
+                                        </TableHead>
                                     </TableRow>
-                                                         <TableRow key={2} className="hover:bg-muted/50 border-0">
-                                        <TableHead className=" font-normal" style={{ width: '150px' }}>To Receive After</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>-</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '300px' }}>-</TableHead>
-                                        <TableHead className=" font-normal " style={{ width: '200px' }}>-</TableHead>
-                                        
-
-                                       
+                                )}
+                                
+                                {!paymentData && !paymentError && !isLoadingPayments && (
+                                    <TableRow>
+                                        <TableHead colSpan={4} className="text-center py-8 font-normal">
+                                            Please select an agreement and date to view payment details
+                                        </TableHead>
                                     </TableRow>
-                             
+                                )}
+
+                                {isLoadingPayments && (
+                                    <TableRow>
+                                        <TableHead colSpan={4} className="text-center py-8 font-normal">
+                                            Loading payment data...
+                                        </TableHead>
+                                    </TableRow>
+                                )}
+
+                                {paymentData && (
+                                    <>
+                                        <TableRow className="hover:bg-muted/50 border-0">
+                                            <TableHead className="font-normal" style={{ width: '350px' }}>
+                                                To Receive Before ({new Date(paymentData.filterDate).toLocaleDateString()})
+                                            </TableHead>
+                                            <TableHead className="font-normal" style={{ width: '200px' }}>
+                                                {paymentData.toReceiveBefore.count} payments
+                                            </TableHead>
+                                            <TableHead className="font-normal" style={{ width: '300px' }}>
+                                                {paymentData.filterDate ? new Date(paymentData.filterDate).toLocaleDateString() : '-'}
+                                            </TableHead>
+                                            <TableHead className="font-normal" style={{ width: '200px' }}>
+                                                LKR {paymentData.toReceiveBefore.totalAmount.toLocaleString()}
+                                            </TableHead>
+                                        </TableRow>
+                                        
+                                        <TableRow className="hover:bg-muted/50 border-0">
+                                            <TableHead className="font-normal" style={{ width: '350px' }}>
+                                                To Receive After ({new Date(paymentData.filterDate).toLocaleDateString()})
+                                            </TableHead>
+                                            <TableHead className="font-normal" style={{ width: '200px' }}>
+                                                {paymentData.toReceiveAfter.count} payments
+                                            </TableHead>
+                                            <TableHead className="font-normal" style={{ width: '300px' }}>
+                                                {paymentData.filterDate ? new Date(paymentData.filterDate).toLocaleDateString() : '-'}
+                                            </TableHead>
+                                            <TableHead className="font-normal" style={{ width: '200px' }}>
+                                                LKR {paymentData.toReceiveAfter.totalAmount.toLocaleString()}
+                                            </TableHead>
+                                        </TableRow>
+                                    </>
+                                )}
                             </TableBody>
 
                         </Table>

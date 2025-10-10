@@ -9,11 +9,54 @@ export interface TotalSummaryData {
   totalPurchases: number
   totalSales: number
   allProjectNames: string[]
+  agreements: Agreement[]
+}
+
+export interface Agreement {
+  value: string
+  label: string
+
 }
 
 export interface TotalSummaryResponse {
   success: boolean
   data: TotalSummaryData
+}
+
+// Define payment data structure
+export interface PaymentInfo {
+  installmentId: string
+  date: string
+  amount: number
+  type: string
+  description: string
+}
+
+export interface PaymentCategory {
+  payments: PaymentInfo[]
+  totalAmount: number
+  count: number
+}
+
+export interface PaymentsOfAgreementData {
+  agreementInfo: {
+    agreementId: string
+    projectName: string
+    customerName: string
+    lots: string
+  }
+  filterDate: string
+  toReceiveBefore: PaymentCategory
+  toReceiveAfter: PaymentCategory
+  summary: {
+    totalUnpaidAmount: number
+    totalUnpaidCount: number
+  }
+}
+
+export interface PaymentsOfAgreementResponse {
+  success: boolean
+  data: PaymentsOfAgreementData
 }
 
 // Cache key
@@ -56,9 +99,26 @@ export const useTotalSummary = () => {
     totalPurchases: data?.data?.totalPurchases || 0,
     totalSales: data?.data?.totalSales || 0,
     projectNames: data?.data?.allProjectNames || [],
+    agreements: data?.data?.agreements || [],
     error,
     isLoading,
     mutate,
     isError: !!error,
+  }
+}
+
+// Function to fetch payments for a specific agreement and date
+export const fetchPaymentsByDate = async (agreementId: string, date: string): Promise<PaymentsOfAgreementResponse> => {
+  try {
+    console.log('Fetching payments for agreement:', agreementId, 'date:', date)
+    const response = await api.post('/agreements/payments-by-date', {
+      agreementId,
+      date
+    })
+    console.log('Payments response:', response.data)
+    return response.data
+  } catch (err) {
+    console.error('Error fetching payments by date:', err)
+    throw err
   }
 }
