@@ -21,6 +21,7 @@ type AuthContextType = {
   getUserById: (userId: string) => Promise<User | null>
   updateUser: (userData: Partial<User>) => Promise<void>
   refreshUser: () => void
+  createUser: (userData: Partial<User>) => Promise<User | null>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -323,6 +324,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return roleHierarchy[user.role] >= roleHierarchy[requiredRole]
   }
 
+  const createUser = async (userData: Partial<User>): Promise<User | null> => {
+    if (!user) return null
+
+    try {
+      const response = await api.post(`/auth/create`, userData)
+      const newUser = response.data.data
+      return newUser
+    } catch (error) {
+      console.error('Failed to create user:', error)
+      return null
+    }
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -336,6 +350,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         getUserById,
         updateUser,
         refreshUser,
+        createUser, 
       }}
     >
       {children}

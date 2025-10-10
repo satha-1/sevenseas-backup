@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import { UserPlus } from "lucide-react"
 
@@ -18,7 +17,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/components/ui/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useAuth, type UserRole } from "@/contexts/auth-context"
+import { useAuth} from "@/contexts/auth-context"
+import { UserRole } from "@/types/User"
 
 interface CreateUserDialogProps {
   open: boolean
@@ -46,14 +46,14 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
     }))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
 
     try {
-      // Validate form
       if (!formData.name || !formData.email || !formData.role) {
         toast({
+          id: crypto.randomUUID(),
           variant: "destructive",
           title: "Validation Error",
           description: "Please fill in all required fields.",
@@ -62,21 +62,21 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
         return
       }
 
-      // Create user
-      const userId = createUser({
+      const newUser = await createUser({
         ...formData,
-        // In a real app, we'd handle password securely
-        // For demo, we're using a default password
+        password: "defaultPassword123", 
       })
 
-      if (userId) {
+      if (newUser) {
         toast({
+          id: crypto.randomUUID(),
           title: "User Created",
           description: `${formData.name} has been added successfully.`,
         })
         onOpenChange(false)
       } else {
         toast({
+          id: crypto.randomUUID(),
           variant: "destructive",
           title: "Error",
           description: "Failed to create user. Please try again.",
@@ -84,6 +84,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
       }
     } catch (error) {
       toast({
+        id: crypto.randomUUID(),
         variant: "destructive",
         title: "Error",
         description: "An unexpected error occurred.",
