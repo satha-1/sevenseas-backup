@@ -4,6 +4,7 @@ const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/asyncHandler');
 const mongoose = require('mongoose');
 const Lot = require('../models/Lot');
+const Site = require('../models/Site');
 
 // Utility function to normalize lot numbers
 const normalizeLotLabel = (raw) => {
@@ -837,4 +838,45 @@ exports.getFilterValuesForMonthlyPaymentData = asyncHandler(async (req, res, nex
     }
   });
 });
+
+
+
+exports.getTotalSummaryData = asyncHandler(async (req, res, next) => {
+  const agreements = await Agreement.find().populate('siteId', 'name').populate('lotIds', 'lotNumber size').populate('buyerId', 'fullName nic');
+  const totalprojects = await Site.countDocuments();
+  const totalLots = await Lot.countDocuments();
+  const allProjectNames = await Site.find().distinct('name');
+  let totalPurchases = 0;
+  const lots = await Lot.find();
+  lots.forEach(lot => { totalPurchases += lot.size || 0; });
+  let totalSales = 0;
+  agreements.forEach((agreement) => {
+    totalSales += agreement.totalPayment;
+  });
+
+
+
+  res.status(200).json({
+    success: true,
+    data: {
+      totalProjects: totalprojects,
+      totalLots: totalLots,
+      totalPurchases: totalPurchases,
+      totalSales: totalSales,
+      allProjectNames: allProjectNames
+    }
+  });});
+
+
+  
+
+
+
+
+
+
+
+
+
+
 

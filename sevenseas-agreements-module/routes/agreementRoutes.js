@@ -16,7 +16,8 @@ const {
     getMonthlyReportDashboardStats,
     getFilterValuesForMonthlyReport,
     getMonthlyPaymentData,
-    getFilterValuesForMonthlyPaymentData
+    getFilterValuesForMonthlyPaymentData,
+    getTotalSummaryData
 } = require('../controllers/agreementController');
 const { protect, authorize } = require('../middleware/auth');
 const advancedResults = require('../middleware/advancedResults');
@@ -82,6 +83,11 @@ router.route('/monthly-payments').get(
 router.route('/monthly-payments-filters').get(
     protect,
     getFilterValuesForMonthlyPaymentData
+)
+
+router.route('/total-summary').get(
+    protect,
+    getTotalSummaryData
 )
 
 router.route('/:id')

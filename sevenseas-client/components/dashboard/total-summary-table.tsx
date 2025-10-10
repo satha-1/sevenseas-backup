@@ -10,9 +10,11 @@ import { DatePicker } from '../date-picker'
 import PaginantionDropdownComponent from '../pagination-dropdown-component'
 import monthlyReportTableData from './monthly-report-tabel-data'
 
+interface TotalSummaryTableProps {
+  projectNames: string[]
+}
 
-
-const TotalSummaryTable = () => {
+const TotalSummaryTable: React.FC<TotalSummaryTableProps> = ({ projectNames }) => {
 
     const [projectName, setProjectName] = useState('')
     const [lotNumber, setLotNumber] = useState('')
@@ -20,6 +22,13 @@ const TotalSummaryTable = () => {
 
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
     const [itemsPerPage, setItemsPerPage] = useState('10')
+
+    // Clear all filters
+    const clearFilters = () => {
+        setProjectName('')
+        setSelectedDate(undefined)
+    }
+
     return (
         <div>
 
@@ -34,10 +43,10 @@ const TotalSummaryTable = () => {
                     <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-4'>
                         <DropdownComponent
                             label='Project Name'
-                            options={[
-                                { value: 'project1', label: 'Project 1' },
-                                { value: 'project2', label: 'Project 2' },
-                            ]}
+                            options={projectNames.map(name => ({
+                                value: name,
+                                label: name
+                            }))}
                             selectedOption={projectName}
                             onSelect={(value) => setProjectName(value)}
                             placeholder='Select Project Name'
@@ -60,7 +69,7 @@ const TotalSummaryTable = () => {
 
                             <div className='flex gap-x-2'>
                                 <Button>Apply</Button>
-                                <Button variant="outline">Clear</Button>
+                                <Button variant="outline" onClick={clearFilters}>Clear</Button>
                             </div>
                         </div>
                     </div>
