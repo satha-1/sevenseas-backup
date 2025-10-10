@@ -1,27 +1,59 @@
 'use client'
-import React, { useState } from 'react'
-import { Card, CardHeader } from '../ui/card'
-import { Button } from '../ui/button'
-import { Table, TableBody, TableFooter, TableHead, TableHeader, TableRow } from '../ui/table'
-import DropdownComponent from '../drop-down-selector'
-import { DateRangePicker } from '../date-range-picker'
+import { MonthlyPaymentRecord } from '@/hooks/use-monthly-payments'
+import React, { useMemo, useState } from 'react'
 import type { DateRange } from "react-day-picker"
+import { DateRangePicker } from '../date-range-picker'
+import DropdownComponent from '../drop-down-selector'
 import { SwitchButton } from '../switch-button'
-import { monthlyPaymentTableData } from './payment-table-data'
-import PaginantionDropdownComponent from '../pagination-dropdown-component'
-import { FaCaretRight } from "react-icons/fa6";
-import { FaCaretLeft } from "react-icons/fa6";
 import TablePagination from '../table-pagination'
+import { Button } from '../ui/button'
+import { Card, CardHeader } from '../ui/card'
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '../ui/table'
 
+interface MonthlyPaymentTableProps {
+  payments: MonthlyPaymentRecord[]
+  filterData?: any
+  filtersLoading?: boolean
+}
 
-const MonthlyPaymentTable = () => {
+const MonthlyPaymentTable: React.FC<MonthlyPaymentTableProps> = ({ payments, filterData, filtersLoading }) => {
 
     const [projectName, setProjectName] = useState('')
     const [lotNumber, setLotNumber] = useState('')
     const [customerName, setCustomerName] = useState('')
-    const [landStatus, setLandStatus] = useState('')
+    const [paymentStatus, setPaymentStatus] = useState('')
     const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
     const [itemsPerPage, setItemsPerPage] = useState('10')
+
+
+
+    // Filtered payments
+    const filteredPayments = useMemo(() => {
+        return payments.filter(payment => {
+            const matchesProject = !projectName || payment.projectName === projectName
+            const matchesLot = !lotNumber || payment.Lots.includes(lotNumber)
+            const matchesCustomer = !customerName || payment.customerName === customerName
+            const matchesStatus = !paymentStatus || payment.status === paymentStatus
+            
+            // Date range filtering
+            let matchesDateRange = true
+            if (dateRange?.from || dateRange?.to) {
+                const paymentDate = new Date(payment.date)
+                if (dateRange.from && paymentDate < dateRange.from) matchesDateRange = false
+                if (dateRange.to && paymentDate > dateRange.to) matchesDateRange = false
+            }
+            
+            return matchesProject && matchesLot && matchesCustomer && matchesStatus && matchesDateRange
+        })
+    }, [payments, projectName, lotNumber, customerName, paymentStatus, dateRange])
+
+    const clearFilters = () => {
+        setProjectName('')
+        setLotNumber('')
+        setCustomerName('')
+        setPaymentStatus('')
+        setDateRange(undefined)
+    }
     return (
         <div>
 
@@ -36,10 +68,10 @@ const MonthlyPaymentTable = () => {
                     <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-4'>
                         <DropdownComponent
                             label='Project Name'
-                            options={[
-                                { value: 'project1', label: 'Project 1' },
-                                { value: 'project2', label: 'Project 2' },
-                            ]}
+                            options={filterData.projects.map((project: any) => ({
+                                value: project,
+                                label: project
+                            }))}
                             selectedOption={projectName}
                             onSelect={(value) => setProjectName(value)}
                             placeholder='Select Project Name'
@@ -47,10 +79,10 @@ const MonthlyPaymentTable = () => {
 
                         <DropdownComponent
                             label='Lot Number'
-                            options={[
-                                { value: 'lot1', label: 'Lot 1' },
-                                { value: 'lot2', label: 'Lot 2' },
-                            ]}
+                            options={filterData.lots.map((lot: any) => ({
+                                value: lot,
+                                label: lot
+                            }))}
                             selectedOption={lotNumber}
                             onSelect={(value) => setLotNumber(value)}
                             placeholder='Select Lot Number'
@@ -58,24 +90,24 @@ const MonthlyPaymentTable = () => {
 
                         <DropdownComponent
                             label='Customer Name'
-                            options={[
-                                { value: 'customer1', label: 'Customer 1' },
-                                { value: 'customer2', label: 'Customer 2' },
-                            ]}
+                            options={filterData.customers.map((customer: any) => ({
+                                value: customer,
+                                label: customer
+                            }))}
                             selectedOption={customerName}
                             onSelect={(value) => setCustomerName(value)}
                             placeholder='Select Customer Name'
                         />
 
                         <DropdownComponent
-                            label='Land Status'
+                            label='Payment Status'
                             options={[
-                                { value: 'land1', label: 'Land 1' },
-                                { value: 'land2', label: 'Land 2' },
+                                { value: 'Paid', label: 'Paid' },
+                                { value: 'Pending', label: 'Pending' }
                             ]}
-                            selectedOption={landStatus}
-                            onSelect={(value) => setLandStatus(value)}
-                            placeholder='Select Land Status'
+                            selectedOption={paymentStatus}
+                            onSelect={(value) => setPaymentStatus(value)}
+                            placeholder='Select Payment Status'
                         />
 
                         <DateRangePicker
@@ -89,7 +121,7 @@ const MonthlyPaymentTable = () => {
                             <SwitchButton />
                             <div className='flex gap-x-2'>
                                 <Button>Apply</Button>
-                                <Button variant="outline">Clear</Button>
+                                <Button variant="outline" onClick={clearFilters}>Clear</Button>
                             </div>
                         </div>
                     </div>
@@ -113,17 +145,29 @@ const MonthlyPaymentTable = () => {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {monthlyPaymentTableData.map((row, index) => (
-                                    <TableRow key={index} className="hover:bg-muted/50 border-0">
-                                        <TableHead className=" font-normal" style={{ width: '250px' }}>{row.projectName}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '300px' }}>{row.customerName}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.lotNo}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.paymentNote}</TableHead>
-                                        <TableHead className="font-normal" style={{ width: '200px' }}>{row.paymentType}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.date}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.amount}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.balance}</TableHead>
-                                        <TableHead className=" font-normal text-right" style={{ width: '200px' }}>{row.status}</TableHead>
+                                {filteredPayments.length === 0 ? (
+                                    <TableRow>
+                                        <TableHead colSpan={9} className="text-center py-8 font-normal">
+                                            No payment records found
+                                        </TableHead>
+                                    </TableRow>
+                                ) : filteredPayments.map((payment, index) => (
+                                    <TableRow key={payment.agreementId + index} className="hover:bg-muted/50 border-0">
+                                        <TableHead className=" font-normal" style={{ width: '250px' }}>{payment.projectName}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '300px' }}>{payment.customerName}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{payment.Lots}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>-</TableHead>
+                                        <TableHead className="font-normal" style={{ width: '200px' }}>{payment.paymentType}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>
+                                            {new Date(payment.date).toLocaleDateString()}
+                                        </TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>
+                                            LKR {payment.amount.toLocaleString()}
+                                        </TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>-</TableHead>
+                                        <TableHead className={`font-normal text-right ${payment.status === 'Paid' ? 'text-green-600' : 'text-orange-600'}`} style={{ width: '200px' }}>
+                                            {payment.status}
+                                        </TableHead>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -136,8 +180,8 @@ const MonthlyPaymentTable = () => {
                     itemsPerPage={itemsPerPage}
                     setItemsPerPage={setItemsPerPage}
                     startingItem={1}
-                    endingItem={10}
-                    totalItems={100}
+                    endingItem={Math.min(parseInt(itemsPerPage), filteredPayments.length)}
+                    totalItems={filteredPayments.length}
                 />
 
 

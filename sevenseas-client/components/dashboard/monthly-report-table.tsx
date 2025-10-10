@@ -1,22 +1,22 @@
 'use client'
 import React, { useState } from 'react'
-import { Card, CardHeader } from '../ui/card'
-import { Button } from '../ui/button'
-import { Table, TableBody, TableFooter, TableHead, TableHeader, TableRow } from '../ui/table'
 import DropdownComponent from '../drop-down-selector'
-// import { DateRangePicker } from '../date-range-picker'
+import { Button } from '../ui/button'
+import { Card, CardHeader } from '../ui/card'
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '../ui/table'
+
 import { DatePicker } from '../date-picker'
 
-import { monthlyPaymentTableData } from './payment-table-data'
-import PaginantionDropdownComponent from '../pagination-dropdown-component'
-import { FaCaretRight } from "react-icons/fa6";
-import { FaCaretLeft } from "react-icons/fa6";
-import monthlyReportTableData from './monthly-report-tabel-data'
+import { MonthlyFilterData, MonthlyReportRecord } from '@/hooks/use-monthly-report'
 import TablePagination from '../table-pagination'
 
+interface MonthlyReportTableProps {
+  records: MonthlyReportRecord[]
+  filterData: MonthlyFilterData
+  filtersLoading: boolean
+}
 
-
-const MonthlyReportTable = () => {
+const MonthlyReportTable: React.FC<MonthlyReportTableProps> = ({ records, filterData, filtersLoading }) => {
 
     const [projectName, setProjectName] = useState('')
     const [lotNumber, setLotNumber] = useState('')
@@ -24,6 +24,24 @@ const MonthlyReportTable = () => {
 
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
     const [itemsPerPage, setItemsPerPage] = useState('10')
+
+    // Filter records based on selected filters
+    const filteredRecords = records.filter(record => {
+        const projectMatch = !projectName || record.projectName === projectName
+        const lotMatch = !lotNumber || record.lots.includes(lotNumber)
+        const customerMatch = !customerName || record.customerName === customerName
+        const dateMatch = !selectedDate || new Date(record.purchaseDate).toDateString() === selectedDate.toDateString()
+        
+        return projectMatch && lotMatch && customerMatch && dateMatch
+    })
+
+    // Clear all filters
+    const clearFilters = () => {
+        setProjectName('')
+        setLotNumber('')
+        setCustomerName('')
+        setSelectedDate(undefined)
+    }
     return (
         <div>
 
@@ -38,35 +56,35 @@ const MonthlyReportTable = () => {
                     <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-4'>
                         <DropdownComponent
                             label='Project Name'
-                            options={[
-                                { value: 'project1', label: 'Project 1' },
-                                { value: 'project2', label: 'Project 2' },
-                            ]}
+                            options={filterData.projects.map(project => ({
+                                value: project,
+                                label: project
+                            }))}
                             selectedOption={projectName}
                             onSelect={(value) => setProjectName(value)}
-                            placeholder='Select Project Name'
+                            placeholder={filtersLoading ? 'Loading...' : 'Select Project Name'}
                         />
 
                         <DropdownComponent
                             label='Lot Number'
-                            options={[
-                                { value: 'lot1', label: 'Lot 1' },
-                                { value: 'lot2', label: 'Lot 2' },
-                            ]}
+                            options={filterData.lots.map(lot => ({
+                                value: lot,
+                                label: lot
+                            }))}
                             selectedOption={lotNumber}
                             onSelect={(value) => setLotNumber(value)}
-                            placeholder='Select Lot Number'
+                            placeholder={filtersLoading ? 'Loading...' : 'Select Lot Number'}
                         />
 
                         <DropdownComponent
                             label='Customer Name'
-                            options={[
-                                { value: 'customer1', label: 'Customer 1' },
-                                { value: 'customer2', label: 'Customer 2' },
-                            ]}
+                            options={filterData.customers.map(customer => ({
+                                value: customer,
+                                label: customer
+                            }))}
                             selectedOption={customerName}
                             onSelect={(value) => setCustomerName(value)}
-                            placeholder='Select Customer Name'
+                            placeholder={filtersLoading ? 'Loading...' : 'Select Customer Name'}
                         />
 
 
@@ -74,15 +92,15 @@ const MonthlyReportTable = () => {
                         <DatePicker
                             selectedDate={selectedDate}
                             onDateChange={setSelectedDate}
-                            placeholder="Select Up to date"
-                            label="Up to Date"
+                            placeholder="Select Purchase Date"
+                            label="Purchase Date"
                         />
 
                         <div className='flex items-end justify-between'>
 
                             <div className='flex gap-x-2'>
                                 <Button>Apply</Button>
-                                <Button variant="outline">Clear</Button>
+                                <Button variant="outline" onClick={clearFilters}>Clear</Button>
                             </div>
                         </div>
                     </div>
@@ -109,21 +127,37 @@ const MonthlyReportTable = () => {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {monthlyReportTableData.map((row, index) => (
-                                    <TableRow key={index} className="hover:bg-muted/50 border-0">
-                                        <TableHead className=" font-normal" style={{ width: '150px' }}>{row.no}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.purchaseDate}</TableHead>
+                                {filteredRecords.length === 0 ? (
+                                    <TableRow>
+                                        <TableHead colSpan={11} className="text-center py-8 font-normal">
+                                            {records.length === 0 ? 'No records found for this month' : 'No records match the selected filters'}
+                                        </TableHead>
+                                    </TableRow>
+                                ) : filteredRecords.map((row, index) => (
+                                    <TableRow key={row.agreementId || index} className="hover:bg-muted/50 border-0">
+                                        <TableHead className=" font-normal" style={{ width: '150px' }}>{index + 1}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>
+                                            {new Date(row.purchaseDate).toLocaleDateString()}
+                                        </TableHead>
                                         <TableHead className=" font-normal" style={{ width: '300px' }}>{row.customerName}</TableHead>
                                         <TableHead className=" font-normal" style={{ width: '200px' }}>{row.nic}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '250px' }}>{row.lotNo}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '150px' }}>{row.perch}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.pricePerPerch}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.balance}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '200px' }}>{row.totalLandValue}</TableHead>
-                                        <TableHead className=" font-normal" style={{ width: '100px' }}>{row.noOfBlocks}</TableHead>
-                                        <TableHead className=" font-normal text-right" style={{ width: '200px' }}>{row.received}</TableHead>
-
-                                       
+                                        <TableHead className=" font-normal" style={{ width: '250px' }}>{row.lots}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '150px' }}>{row.numberOfPerchases.toFixed(2)}</TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>
+                                            LKR {row.pricePerPerch.toLocaleString()}
+                                        </TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>
+                                            LKR  {row.pendingAmmount.toLocaleString()}
+                                        </TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '200px' }}>
+                                            LKR {row.totalPayment.toLocaleString()}
+                                        </TableHead>
+                                        <TableHead className=" font-normal" style={{ width: '100px' }}>
+                                            {row.lots.split(',').length}
+                                        </TableHead>
+                                        <TableHead className=" font-normal text-right" style={{ width: '200px' }}>
+                                            LKR {row.receivedAmmount.toLocaleString()} {/* Assuming total payment is received */}
+                                        </TableHead>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -136,8 +170,8 @@ const MonthlyReportTable = () => {
                     itemsPerPage={itemsPerPage}
                     setItemsPerPage={setItemsPerPage}
                     startingItem={1}
-                    endingItem={10}
-                    totalItems={100}
+                    endingItem={Math.min(parseInt(itemsPerPage), filteredRecords.length)}
+                    totalItems={filteredRecords.length}
                 />
 
 
