@@ -9,7 +9,8 @@ const {
   updateSite,
   deleteSite,
   getSiteStatistics,
-  getSiteAvailability
+  getSiteAvailability,
+  getSitecosts
 } = require('../controllers/siteController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -23,6 +24,13 @@ router.route('/')
     authorize('admin', 'super_admin'),  
     createSite
   );
+
+  router.route('/costs/:id')
+    .get(
+      protect,
+      authorize('admin', 'super_admin'),
+      getSitecosts
+    );
 
 router.route('/:id')
   .get(getSiteById)
