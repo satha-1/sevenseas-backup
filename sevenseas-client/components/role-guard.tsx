@@ -8,14 +8,16 @@ import { useRouter, usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
 import { Shield } from "lucide-react"
 
+interface PermissionRequirement {
+  module: string
+  submodule: string
+  action: PermissionAction
+}
+
 interface RoleGuardProps {
   children: React.ReactNode
   requiredRole?: UserRole
-  requiredPermission?: {
-    module: string
-    submodule: string
-    action: PermissionAction
-  }
+  requiredPermission?: PermissionRequirement | PermissionRequirement[] // ✅ supports single or multiple
   fallback?: React.ReactNode
 }
 
@@ -44,31 +46,32 @@ export function RoleGuard({ children, requiredRole, requiredPermission, fallback
     )
   }
 
-  // Check access
+  const permissionsArray = requiredPermission
+    ? Array.isArray(requiredPermission)
+      ? requiredPermission
+      : [requiredPermission]
+    : []
+
   const hasAccess =
     pathname === "/login" ||
     (user &&
-      ((!requiredRole && !requiredPermission) ||
+      (
+        (!requiredRole && !requiredPermission) ||
         (requiredRole && hasRole(requiredRole)) ||
-        (requiredPermission &&
-          user.permissions?.[requiredPermission.module]?.[requiredPermission.submodule]?.[requiredPermission.action] === true)
-      )
-    )
+        (permissionsArray.length > 0 &&
+          permissionsArray.some(perm =>
+            user.permissions?.[perm.module]?.[perm.submodule]?.[perm.action] === true
+          ))
+      ))
 
   if (hasAccess) {
     return <>{children}</>
   }
 
-  // Access denied
-  if (
-    user &&
-    ((requiredRole && !hasRole(requiredRole)) ||
-      (requiredPermission &&
-        user.permissions?.[requiredPermission.module]?.[requiredPermission.submodule]?.[requiredPermission.action] !== true))
-  ) {
+  if (user) {
     if (fallback) return <>{fallback}</>
 
-    return (
+    return (/*
       <div className="flex h-[calc(100vh-64px)] flex-col items-center justify-center p-4">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
           <Shield className="h-8 w-8 text-amber-600" />
@@ -83,7 +86,8 @@ export function RoleGuard({ children, requiredRole, requiredPermission, fallback
         >
           Go to Dashboard
         </button>
-      </div>
+      </div>*/
+      <div></div>
     )
   }
 

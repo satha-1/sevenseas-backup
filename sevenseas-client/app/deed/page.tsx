@@ -54,6 +54,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar"
 import { DeedProcessDialog } from "@/components/deed-process-dialog" // Import the new component
 // No need to import useDeedByAgreementId here, as DeedProcessDialog handles it internally
 // import { useDeedByAgreementId } from "@/hooks/use-deed"
+import { RoleGuard } from "@/components/role-guard"
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -380,9 +381,15 @@ const AgreementCard = ({
         </div>
       </CardContent>
       <CardFooter>
+      <RoleGuard
+                  requiredPermission={[
+                    { module: "main_navigation", submodule: "Deed Process", action: "view" }
+                  ]}
+                >
         <Button variant="outline" size="sm" className="w-full bg-transparent" onClick={onView}>
           View Details
         </Button>
+        </RoleGuard>
       </CardFooter>
     </Card>
   )
@@ -983,14 +990,26 @@ export default function CompletedAgreementsPage() {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
+                                <RoleGuard
+                  requiredPermission={[
+                    { module: "main_navigation", submodule: "Deed Process", action: "view" }
+                  ]}
+                >
                                   <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                     <FileText className="mr-2 h-4 w-4" />
                                     View Details
                                   </DropdownMenuItem>
+                                  </RoleGuard>
+                                  <RoleGuard
+                  requiredPermission={[
+                    { module: "main_navigation", submodule: "Deed Process", action: "create" }
+                  ]}
+                >
                                   <DropdownMenuItem onClick={() => openDeedProcess(agreement)}>
                                     <Gavel className="mr-2 h-4 w-4" />
                                     Start Deed Process
                                   </DropdownMenuItem>
+                                  </RoleGuard>
                                   <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                     <Download className="mr-2 h-4 w-4" />
                                     Download

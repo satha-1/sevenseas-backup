@@ -46,6 +46,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { useSites } from "@/hooks/use-sites"
 import { useSiteCostsBySiteId, useCreateSiteCost, useDeleteSiteCost } from "@/hooks/use-costs"
 import type { SiteCostCreateData } from "@/types/Cost"
+import { RoleGuard } from "@/components/role-guard"
 
 // Cost Categories and Types Configuration - Backend Compatible
 const COST_CATEGORIES_LIST = [
@@ -571,10 +572,16 @@ export default function SiteLibraryPage() {
                                   <Badge variant="outline">{site.status || "Active"}</Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
+                                <RoleGuard
+                  requiredPermission={[
+                    { module: "main_navigation", submodule: "Cost Management", action: "view" }
+                  ]}
+                >
                                   <Button size="sm" onClick={() => handleSelectSite(site)} className="mr-2">
                                     <Eye className="mr-1 h-3 w-3" />
                                     Select
                                   </Button>
+                                  </RoleGuard>
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -602,10 +609,16 @@ export default function SiteLibraryPage() {
                           <p className="text-sm text-muted-foreground">Total Costs</p>
                           <p className="text-lg font-bold">LKR {totalCosts.toLocaleString()}</p>
                         </div>
+                        <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Cost Management", action: "create" }
+                  ]}
+                >
                         <Button onClick={handleAddCost}>
                           <Plus className="mr-2 h-4 w-4" />
                           Add Cost
                         </Button>
+                        </RoleGuard>
                       </div>
                     </div>
 
@@ -838,10 +851,16 @@ export default function SiteLibraryPage() {
                         ) : costEntries.length === 0 ? (
                           <div className="text-center py-8">
                             <p className="text-muted-foreground mb-4">No cost entries added yet</p>
+                            <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Cost Management", action: "create" }
+                  ]}
+                >
                             <Button onClick={handleAddCost}>
                               <Plus className="mr-2 h-4 w-4" />
                               Add First Cost Entry
                             </Button>
+                            </RoleGuard>
                           </div>
                         ) : (
                           <div className="rounded-md border">
@@ -880,6 +899,11 @@ export default function SiteLibraryPage() {
                                       <TableCell>{cost.description || "-"}</TableCell>
                                       <TableCell>{new Date(cost.createdAt).toLocaleDateString()}</TableCell>
                                       <TableCell className="text-right">
+                                      <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Cost Management", action: "delete" }
+                  ]}
+                >
                                         <Button
                                           variant="ghost"
                                           size="sm"
@@ -888,6 +912,7 @@ export default function SiteLibraryPage() {
                                         >
                                           <Trash2 className="h-4 w-4" />
                                         </Button>
+                                        </RoleGuard>
                                       </TableCell>
                                     </TableRow>
                                   )
@@ -907,6 +932,11 @@ export default function SiteLibraryPage() {
       </div>
 
       {/* Add Cost Dialog */}
+      <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Cost Management", action: "create" }
+                  ]}
+                >
       <Dialog open={isAddCostDialogOpen} onOpenChange={setIsAddCostDialogOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
@@ -1092,6 +1122,7 @@ export default function SiteLibraryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </RoleGuard>
     </div>
   )
 }

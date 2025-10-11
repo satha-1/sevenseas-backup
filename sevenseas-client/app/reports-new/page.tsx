@@ -12,6 +12,7 @@ import { SiteList } from '@/components/reports/feasibility/site-list'
 import { SiteAnalysisPlaceholder } from '@/components/reports/feasibility/site-analysis-placeholder'
 import { SiteAnalysis } from '@/components/reports/feasibility/site-analysis'
 import { useSites } from '@/hooks/use-sites'
+import { RoleGuard } from '@/components/role-guard'
 
 const reportTemplate = `
 <!DOCTYPE html>
@@ -488,6 +489,10 @@ const LandDevelopmentReportPage = () => {
               selectedSiteId={selectedSiteId}
               onSelect={setSelectedSiteId}
             />
+            <RoleGuard requiredPermission={[
+                        { module: "analytics_reporting", submodule: "Reports New", action: "view" }
+                      ]}
+                    >
             <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
               {selectedSite ? (
                 <SiteAnalysis site={selectedSite} />
@@ -495,6 +500,7 @@ const LandDevelopmentReportPage = () => {
                 <SiteAnalysisPlaceholder />
               )}
             </div>
+            </RoleGuard>
           </div>
         </TabsContent>
       </Tabs>

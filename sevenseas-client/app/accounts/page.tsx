@@ -51,7 +51,6 @@ const page = () => {
             These requests have received initial approval and are awaiting final confirmation.
           </p>
         </div>
-        
         {pendingRequests.length > 0 ? (
           <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
             {pendingRequests.map((request) => (

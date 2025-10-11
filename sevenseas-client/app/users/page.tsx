@@ -323,8 +323,8 @@ const getUserPermissionsForModalNested = (user: User) => {
   return (
     <RoleGuard 
   requiredPermission={{ 
-    module: "users",       // the module name from your MODULES object
-    submodule: "main",         // the submodule
+    module: "administration",       // the module name from your MODULES object
+    submodule: "User Management",         // the submodule
     action: "index"             // the PermissionAction
   }}
 >
@@ -334,11 +334,19 @@ const getUserPermissionsForModalNested = (user: User) => {
             <h1 className="text-2xl font-bold tracking-tight">User Management</h1>
             <p className="text-muted-foreground">Manage system users and their roles</p>
           </div>
-          {/*hasPermission*/("create_user") && (
+          {/*hasPermission("create_user") && */(
+            <RoleGuard
+            requiredPermission={{
+              module: "administration",
+              submodule: "User Management",
+              action: "create"
+            }}
+          >
             <Button onClick={() => setShowCreateDialog(true)}>
               <UserPlus className="mr-2 h-4 w-4" />
               Add User
             </Button>
+            </RoleGuard>
           )}
         </div>
 
@@ -449,19 +457,42 @@ const getUserPermissionsForModalNested = (user: User) => {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 {/*hasPermission*/("edit_user") && (
+                                    <RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "update"
+                                    }}
+                                  >
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "edit")}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit User
                                   </DropdownMenuItem>
+                                  </RoleGuard>
                                 )}
                                 {/*hasPermission*/("assign_roles") && (
+                                  <RoleGuard
+                                  requiredPermission={{
+                                    module: "administration",
+                                    submodule: "User Management",
+                                    action: "update"
+                                  }}
+                                >
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "role")}>
                                     <Shield className="mr-2 h-4 w-4" />
                                     Change Role
                                   </DropdownMenuItem>
+                                  </RoleGuard>
                                 )}
                                 {/*hasPermission*/("delete_user") && (
                                   <>
+                                  <RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "delete"
+                                    }}
+                                  >
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                       onClick={() => handleUserAction(user.id, "delete")}
@@ -470,6 +501,7 @@ const getUserPermissionsForModalNested = (user: User) => {
                                       <Trash2 className="mr-2 h-4 w-4" />
                                       Delete User
                                     </DropdownMenuItem>
+                                    </RoleGuard>
                                   </>
                                 )}
                               </DropdownMenuContent>
@@ -650,9 +682,17 @@ const getUserPermissionsForModalNested = (user: User) => {
   }}
 />
       <TableCell>
+      <RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "update"
+                                    }}
+                                  >
         <Button variant="outline" size="sm" onClick={() => savePermissions(u)}>
           Save
         </Button>
+        </RoleGuard>
       </TableCell>
                 </TableRow>
               );
