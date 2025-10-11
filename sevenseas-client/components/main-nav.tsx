@@ -162,10 +162,10 @@ export function MainNav({ className }: MainNavProps) {
       disabled: false,
     },
      {
-      title: "Reports 2",
-      href: "/reports2",
+      title: "Reports New",
+      href: "/reports-new",
       icon: <FileText className="h-5 w-5" />,
-      active: pathname === "/reports2",
+      active: pathname === "/reports-new",
       visible: hasPermission("view_reports"),
       group: "analytics",
       disabled: false,
