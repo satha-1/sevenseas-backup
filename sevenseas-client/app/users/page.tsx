@@ -39,18 +39,19 @@ import { EditUserDialog } from "@/components/edit-user-dialog"
 import { ChangeRoleDialog } from "@/components/change-role-dialog"
 import { DeleteUserDialog } from "@/components/delete-user-dialog"
 import { User } from "@/types/User"
-import { Permission, UserPermission, permissionMeta } from "@/types/User";
+import { UserPermission, PermissionAction, MODULES, STANDARD_ACTIONS,SubModulePermissions } from "@/types/User";
 import { useToast } from "@/components/ui/use-toast"
 import { ChevronDown } from "lucide-react"
+import PermissionModal from "@/components/permission-modal"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 interface UserWithUIPermissions extends User {
-  _uiPermissions: UserPermission[];
+  _uiPermissions: Record<PermissionAction, boolean>;
 }
 
 export default function UsersPage() {
   const { toast } = useToast()
-  const { getAllUsers, hasPermission } = useAuth()
+  const { getAllUsers/*, hasPermission*/ } = useAuth()
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedRole, setSelectedRole] = useState<string>("all")
   const [showCreateDialog, setShowCreateDialog] = useState(false)
@@ -58,40 +59,10 @@ export default function UsersPage() {
   const [showRoleDialog, setShowRoleDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [selectedUser, setSelectedUser] = useState<string | null>(null)
+  const [showPermModal, setShowPermModal] = useState(false);
 
   const [allUsers, setAllUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
-  
-  React.useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-  
-    Promise.resolve(getAllUsers()).then((users: User[]) => {
-      if (!mounted) return;
-  
-      const normalizedUsers: UserWithUIPermissions[] = users.map((user) => {
-        const permsObj = user.permissions;
-  
-        const userPerms: UserPermission[] = (Object.keys(permissionMeta) as Permission[]).map(
-          (perm) => ({
-            value: perm,
-            label: permissionMeta[perm].label,
-            module: permissionMeta[perm].module,
-            is_active: !!permsObj?.[perm],
-          })
-        );
-  
-        return { ...user, _uiPermissions: userPerms }; // Augment User with _uiPermissions
-      });
-  
-      setAllUsers(normalizedUsers);
-      setLoading(false);
-    });
-  
-    return () => {
-      mounted = false;
-    };
-  }, []);   
 
   React.useEffect(() => {
     const initialExpanded: Record<string, Record<string, boolean>> = {};
@@ -100,14 +71,121 @@ export default function UsersPage() {
       const u = user as UserWithUIPermissions; // cast to UserWithUIPermissions
       initialExpanded[u.id] = {};
   
-      u._uiPermissions.forEach((perm: UserPermission) => {
-        const module = perm.module || "general";
+      Object.entries(u._uiPermissions).forEach(([action, isActive]) => {
+        const module = MODULES[action]?.label || "general";
         initialExpanded[u.id][module] = false;
       });
     });
   
     setExpandedModules(initialExpanded);
   }, [allUsers]);  
+
+   // Fetch users
+   React.useEffect(() => {
+    let mounted = true
+    getAllUsers().then((users) => {
+      if (!mounted) return
+
+      const normalizedUsers: UserWithUIPermissions[] = users.map((user) => ({
+        ...user,
+        _uiPermissions: getUserPermissionsForModal(user),
+      }))
+
+      setAllUsers(normalizedUsers)
+    })
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  // Helper: Convert User.permissions to flat PermissionAction map for modal
+  const getUserPermissionsForModal = (user: User): Record<PermissionAction, boolean> => {
+    const perms: Record<PermissionAction, boolean> = {} as Record<PermissionAction, boolean>
+
+    Object.entries(MODULES).forEach(([moduleKey, module]) => {
+      module.submodules.forEach((sub) => {
+        STANDARD_ACTIONS.forEach((action) => {
+          perms[action] = user.permissions?.[moduleKey]?.[sub]?.[action] ?? false
+        })
+      })
+    })
+
+    return perms
+  }
+
+  const getUserWithUIPermissions = (user: User): UserWithUIPermissions => {
+    console.log("Getting UI permissions for user:", user)
+    return {
+      ...user,
+      _uiPermissions: getUserPermissionsForModal(user),
+    }
+  }  
+
+  const mapUIPermissionsToModal = (user: UserWithUIPermissions): UserPermission[] => {
+    return Object.entries(MODULES).map(([moduleKey, module]) => {
+      const submodules = module.submodules.map(sub => {
+        const actions: Record<PermissionAction, boolean> = {} as Record<PermissionAction, boolean>;
+        STANDARD_ACTIONS.forEach(action => {
+          actions[action] = user._uiPermissions[action] ?? false;
+        });
+        return { name: sub, actions };
+      });
+  
+      return {
+        label: module.label,
+        module: moduleKey,
+        submodules,
+      };
+    });
+  };  
+
+  // Helper: Update hierarchical permissions from modal
+  const updateUserPermissions = (userId: string, updatedPerms: Record<PermissionAction, boolean>) => {
+    setAllUsers(prev =>
+      prev.map(user => {
+        if (user.id !== userId) return user
+  
+        const newPermissions: Record<string, SubModulePermissions> = { ...user.permissions }
+  
+        Object.entries(updatedPerms).forEach(([action, isActive]) => {
+          Object.entries(MODULES).forEach(([moduleKey, module]) => {
+            module.submodules.forEach((sub) => {
+              if (!newPermissions[moduleKey]) newPermissions[moduleKey] = {}
+              if (!newPermissions[moduleKey][sub]) newPermissions[moduleKey][sub] = {}
+              newPermissions[moduleKey][sub][action as PermissionAction] = isActive
+            })
+          })
+        })        
+  
+        return { ...user, permissions: newPermissions, _uiPermissions: updatedPerms }
+      })
+    )
+  }  
+
+  // Helper: Save permissions to backend
+  const savePermissions = async (user: UserWithUIPermissions) => {
+    try {
+      await axios.put(`${API_URL}/auth/set-permissions/${user.id}`, {
+        userId: user.id,
+        role: user.role,
+        permissions: user.permissions,
+      })
+
+      toast({
+        id : "save-permissions-success",
+        title: "User Updated",
+        description: `Permissions for ${user.name} updated.`,
+      })
+    } catch (err: any) {
+      toast({
+        id: "save-permissions-error",
+        title: "Failed to Save",
+        description: err.response?.data?.error || "An error occurred while saving.",
+        variant: "destructive",
+      })
+    }
+  }
 
   const filteredUsers = allUsers.filter((user: User) => {
     const matchesSearch =
@@ -198,72 +276,7 @@ export default function UsersPage() {
     } catch (e) {
       return "Invalid date"
     }
-  }
-  
-  const togglePermission = (userId: string, permValue: Permission) => {
-    setAllUsers((prev) =>
-      prev.map((user) => {
-        if (user.id !== userId) return user;
-  
-        const updatedPermissions = (Object.keys(permissionMeta) as Permission[]).map((perm) => {
-          if (perm !== permValue) return { value: perm, is_active: !!user.permissions?.[perm] };
-          return { value: perm, is_active: !user.permissions?.[perm] };
-        });
-  
-        // Update user.permissions to match toggled value
-        const newPermissions: Record<Permission, boolean> = { ...user.permissions };
-        newPermissions[permValue] = !newPermissions[permValue];
-  
-        return { ...user, permissions: newPermissions };
-      })
-    );
-  };  
-  
-  const toggleModule = (userId: string, module: string) => {
-    setAllUsers((prev) =>
-      prev.map((user) => {
-        if (user.id !== userId) return user;
-  
-        const updatedPermissions = { ...user.permissions };
-  
-        (Object.keys(permissionMeta) as Permission[])
-          .filter((perm) => permissionMeta[perm].module === module)
-          .forEach((perm) => {
-            updatedPermissions[perm] = !updatedPermissions[perm];
-          });
-  
-        return { ...user, permissions: updatedPermissions };
-      })
-    );
-  };    
-  
-  const savePermissions = async (user: UserWithUIPermissions) => {
-    try {
-      const permissionsObj: Partial<Record<Permission, boolean>> = {};
-user._uiPermissions.forEach((perm: UserPermission) => {
-  permissionsObj[perm.value] = perm.is_active;
-});
-   
-      await axios.put(`${API_URL}/auth/set-permissions/${user.id}`, {
-        userId: user.id,
-        role: user.role,
-        permissions: permissionsObj,
-      });
-  
-      toast({
-        id: `success-${user.id}-${Date.now()}`, 
-        title: "User Updated",
-        description: `Role and permissions for ${user.name} updated.`,
-      });
-    } catch (err: any) {
-      toast({
-        id: `error-${user.id}-${Date.now()}`, 
-        title: "Failed to Save",
-        description: err.response?.data?.error || "An error occurred while saving.",
-        variant: "destructive",
-      });
-    }
-  };  
+  } 
 
   // Handle user selection for dialogs
   const handleUserAction = (userId: string, action: "edit" | "role" | "delete") => {
@@ -281,46 +294,47 @@ user._uiPermissions.forEach((perm: UserPermission) => {
         break
     }
   }
-  const allPermissions: UserPermission[] = (Object.keys(permissionMeta) as Permission[]).map(
-    (perm) => ({
-      value: perm,
-      label: permissionMeta[perm].label,
-      module: permissionMeta[perm].module,
-      is_active: false,
-    })
-  ); 
 
-  // Map a User to UserWithUIPermissions
-const getUserWithUIPermissions = (user: User): UserWithUIPermissions => {
-  const userPerms: UserPermission[] = (Object.keys(permissionMeta) as Permission[]).map(
-    (perm) => ({
-      value: perm,
-      label: permissionMeta[perm].label,
-      module: permissionMeta[perm].module,
-      is_active: !!user.permissions?.[perm],
-    })
-  );
-
-  return { ...user, _uiPermissions: userPerms };
-};
-  
   const [expandedModules, setExpandedModules] = useState<Record<string, Record<string, boolean>>>({});
 
   const updateUserRole = (userId: string, newRole: UserRole) => {
     setAllUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
     );
-  };  
+  }; 
+
+  // Returns nested { moduleKey: { submodule: { action: boolean } } } for the modal
+const getUserPermissionsForModalNested = (user: User) => {
+  const perms: Record<string, Record<string, Record<PermissionAction, boolean>>> = {}
+
+  Object.entries(MODULES).forEach(([moduleKey, module]) => {
+    perms[moduleKey] = {}
+    module.submodules.forEach((sub) => {
+      perms[moduleKey][sub] = {} as Record<PermissionAction, boolean>
+      STANDARD_ACTIONS.forEach((action) => {
+        perms[moduleKey][sub][action] = user.permissions?.[moduleKey]?.[sub]?.[action] ?? false
+      })
+    })
+  })
+
+  return perms
+}
 
   return (
-    <RoleGuard requiredPermission="view_users">
+    <RoleGuard 
+  requiredPermission={{ 
+    module: "users",       // the module name from your MODULES object
+    submodule: "main",         // the submodule
+    action: "index"             // the PermissionAction
+  }}
+>
       <div className="container mx-auto py-6">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">User Management</h1>
             <p className="text-muted-foreground">Manage system users and their roles</p>
           </div>
-          {hasPermission("create_user") && (
+          {/*hasPermission*/("create_user") && (
             <Button onClick={() => setShowCreateDialog(true)}>
               <UserPlus className="mr-2 h-4 w-4" />
               Add User
@@ -434,19 +448,19 @@ const getUserWithUIPermissions = (user: User): UserWithUIPermissions => {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                {hasPermission("edit_user") && (
+                                {/*hasPermission*/("edit_user") && (
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "edit")}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit User
                                   </DropdownMenuItem>
                                 )}
-                                {hasPermission("assign_roles") && (
+                                {/*hasPermission*/("assign_roles") && (
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "role")}>
                                     <Shield className="mr-2 h-4 w-4" />
                                     Change Role
                                   </DropdownMenuItem>
                                 )}
-                                {hasPermission("delete_user") && (
+                                {/*hasPermission*/("delete_user") && (
                                   <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
@@ -546,15 +560,7 @@ const getUserWithUIPermissions = (user: User): UserWithUIPermissions => {
           ) : (
             filteredUsers.map((user: User) => {
               const u = getUserWithUIPermissions(user); // u is UserWithUIPermissions
-              const groupedPerms: Record<string, UserPermission[]> = u._uiPermissions.reduce(
-                (acc, perm) => {
-                  const module = perm.module || "general";
-                  if (!acc[module]) acc[module] = [];
-                  acc[module].push(perm);
-                  return acc;
-                },
-                {} as Record<string, UserPermission[]>
-              );                     
+              const userPermissions = mapUIPermissionsToModal(u);            
               return (
                 <TableRow key={user.id}>
                   <TableCell>
@@ -601,66 +607,48 @@ const getUserWithUIPermissions = (user: User): UserWithUIPermissions => {
   </DropdownMenu>
 </TableCell>
 <TableCell>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">Permissions</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="p-2 max-h-96 overflow-y-auto w-[300px]">
-            {Object.entries(groupedPerms).map(([module, perms]) => {
-              const allChecked = perms.every((p) => p.is_active);
-              const isExpanded = expandedModules[user.id]?.[module] ?? true;
+  <Button
+    variant="outline"
+    size="sm"
+    onClick={() => {
+      setSelectedUser(user.id);
+      setShowPermModal(true);
+    }}    
+  >
+    Permissions
+  </Button>
+</TableCell>
 
-              return (
-                <div key={module} className="mb-2 border-b pb-1">
-                  <div className="flex justify-between items-center mb-1">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={allChecked}
-                        onChange={() => toggleModule(user.id, module)}
-                        className="w-4 h-4"
-                      />
-                      <span className="font-medium text-sm capitalize">{module}</span>
-                    </label>
-                    <button
-                      type="button"
-                      className="text-xs text-gray-500"
-                      onClick={() =>
-                        setExpandedModules((prev) => ({
-                          ...prev,
-                          [user.id]: { ...prev[user.id], [module]: !isExpanded },
-                        }))
-                      }
-                    >
-                      {isExpanded ? "▼" : "►"}
-                    </button>
-                  </div>
+<PermissionModal
+  open={showPermModal && selectedUser === user.id}
+  onClose={() => setShowPermModal(false)}
+  userId={selectedUser}
+  userName={user.name}
+  userRole={user.role}
+  userPermissions={selectedUser === user.id ? getUserPermissionsForModalNested(user) : undefined} // <-- pass nested permissions
+  onSave={(updatedPerms) => {
+    if (!selectedUser) return;
 
-                  {isExpanded && (
-                    <div className="ml-6 flex flex-wrap gap-2">
-                      {perms.map((perm) => (
-                        <label
-                          key={perm.value}
-                          className="flex items-center gap-1 text-sm bg-white px-2 py-1 rounded shadow-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={perm.is_active}
-                            onChange={() => togglePermission(user.id, perm.value)}
-                            className="w-4 h-4"
-                          />
-                          {perm.label}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </TableCell>
+    setAllUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== selectedUser) return u;
 
+        const newPermissions: Record<string, SubModulePermissions> = { ...u.permissions };
+
+        Object.entries(updatedPerms).forEach(([moduleKey, submodules]) => {
+          if (!newPermissions[moduleKey]) newPermissions[moduleKey] = {};
+          Object.entries(submodules).forEach(([sub, actions]) => {
+            if (!newPermissions[moduleKey][sub]) newPermissions[moduleKey][sub] = {};
+            Object.entries(actions).forEach(([action, isActive]) => {
+              newPermissions[moduleKey][sub][action as PermissionAction] = isActive;
+            });
+          });
+        });
+        return { ...user, permissions: newPermissions, _uiPermissions: getUserPermissionsForModal({ ...user, permissions: newPermissions }) };
+      })
+    );
+  }}
+/>
       <TableCell>
         <Button variant="outline" size="sm" onClick={() => savePermissions(u)}>
           Save
