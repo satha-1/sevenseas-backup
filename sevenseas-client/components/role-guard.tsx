@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import type { UserRole, Permission } from "@/types/User"
+import type { UserRole, PermissionAction } from "@/types/User"
 
 import { useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
@@ -11,7 +11,11 @@ import { Shield } from "lucide-react"
 interface RoleGuardProps {
   children: React.ReactNode
   requiredRole?: UserRole
-  requiredPermission?: Permission
+  requiredPermission?: {
+    module: string
+    submodule: string
+    action: PermissionAction
+  }
   fallback?: React.ReactNode
 }
 
@@ -40,24 +44,29 @@ export function RoleGuard({ children, requiredRole, requiredPermission, fallback
     )
   }
 
+  // Check access
   const hasAccess =
     pathname === "/login" ||
     (user &&
       ((!requiredRole && !requiredPermission) ||
         (requiredRole && hasRole(requiredRole)) ||
-        (requiredPermission && hasPermission(requiredPermission))))
+        (requiredPermission &&
+          user.permissions?.[requiredPermission.module]?.[requiredPermission.submodule]?.[requiredPermission.action] === true)
+      )
+    )
 
   if (hasAccess) {
     return <>{children}</>
   }
 
+  // Access denied
   if (
     user &&
-    ((requiredRole && !hasRole(requiredRole)) || (requiredPermission && !hasPermission(requiredPermission)))
+    ((requiredRole && !hasRole(requiredRole)) ||
+      (requiredPermission &&
+        user.permissions?.[requiredPermission.module]?.[requiredPermission.submodule]?.[requiredPermission.action] !== true))
   ) {
-    if (fallback) {
-      return <>{fallback}</>
-    }
+    if (fallback) return <>{fallback}</>
 
     return (
       <div className="flex h-[calc(100vh-64px)] flex-col items-center justify-center p-4">

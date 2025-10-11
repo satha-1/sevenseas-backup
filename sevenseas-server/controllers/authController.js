@@ -106,7 +106,8 @@ exports.register = asyncHandler(async (req, res, next) => {
       joinDate: user.joinDate,
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
-      contactNumber: user.contactNumber
+      contactNumber: user.contactNumber,
+      permissions: user.permissions
     }
   });
 });
@@ -153,7 +154,8 @@ exports.login = asyncHandler(async (req, res, next) => {
       joinDate: user.joinDate,
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
-      contactNumber: user.contactNumber
+      contactNumber: user.contactNumber,
+      permissions: user.permissions
     }
   });
 });
@@ -182,7 +184,8 @@ exports.verifyToken = asyncHandler(async (req, res, next) => {
       name: user.name,
       email: user.email,
       role: user.role,
-      avatar: user.avatar
+      avatar: user.avatar,
+      permissions: user.permissions
     }
   });
 });
@@ -313,4 +316,89 @@ exports.updateUser = asyncHandler(async(req, res, next) => {
     }
     next(error);
   }
-})
+}
+);
+exports.saveUserPermissions = asyncHandler(async (req, res, next) => {
+  const { userId, permissions, role } = req.body;
+
+  if (!userId) {
+    return next(new ErrorResponse('Please provide userId', 400));
+  }
+
+  const user = await User.findById(userId);
+
+  if (!user) {
+    return next(new ErrorResponse(`User not found with id of ${userId}`, 404));
+  }
+
+  // Update permissions if provided
+  if (permissions && typeof permissions === "object") {
+    user.permissions = permissions;
+  }
+
+  // Update role if provided
+  if (role) {
+    user.role = role;
+  }
+
+  await user.save();
+
+  res.status(200).json({
+    success: true,
+    data: user,
+  });
+});
+
+exports.createUser = asyncHandler(async (req, res, next) => {
+  const { name, email, password, role, avatar, department, position, contactNumber } = req.body;
+
+  // Validate input
+  if (!name || !email || !password) {
+    return next(new ErrorResponse('Please provide name, email and password', 400));
+  }
+
+  // Check if user already exists
+  const existingUser = await User.findOne({ email });
+  if (existingUser) {
+    return next(new ErrorResponse('User already exists with this email', 400));
+  }
+
+  // Validate role
+  const allowedRoles = [
+    'super_admin',
+    'admin',
+    'sales_manager',
+    'assistant_sales_manager',
+    'sales_executive',
+  ];
+  if (role && !allowedRoles.includes(role)) {
+    return next(new ErrorResponse('Invalid role specified', 400));
+  }
+
+  // Create user
+  const user = await User.create({
+    name,
+    email,
+    password, // hashed in User schema pre-save hook
+    role: role || 'sales_executive',
+    avatar: avatar || '/avatars/default.png',
+    department: department || '',
+    position: position || '',
+    contactNumber: contactNumber || '',
+  });
+
+  res.status(201).json({
+    success: true,
+    data: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar,
+      department: user.department,
+      position: user.position,
+      contactNumber: user.contactNumber,
+      joinDate: user.joinDate,
+    },
+  });
+});

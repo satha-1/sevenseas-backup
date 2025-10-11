@@ -12,6 +12,7 @@ export default function HomePage() {
 
   // Show loading state while auth is initializing
   if (isLoading) {
+    console.log("Loading user data...", user)
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-2">

@@ -1,6 +1,46 @@
-export type UserRole = "super_admin" | "admin" | "sales_manager" | "assistant_sales_manager" | "sales_executive"
+// -----------------------------
+//  User Roles and Titles
+// -----------------------------
+export type UserRole =
+  | "super_admin"
+  | "admin"
+  | "sales_manager"
+  | "assistant_sales_manager"
+  | "sales_executive";
 
-export type UserTitle = "Mr." | "Ms." | "Mrs." | "Dr." | "Prof." | "Eng." | "Ir." | "Other";
+export type UserTitle =
+  | "Mr."
+  | "Ms."
+  | "Mrs."
+  | "Dr."
+  | "Prof."
+  | "Eng."
+  | "Ir."
+  | "Other";
+
+// -----------------------------
+//  Permission Actions
+// -----------------------------
+export type PermissionAction =
+  | "index"
+  | "view"
+  | "create"
+  | "update"
+  | "delete"
+  | "approve"
+  | "manage"
+  | "assign";
+
+// -----------------------------
+//  Module & Submodule Permission Structure
+// -----------------------------
+export type ModulePermissions = {
+  [action in PermissionAction]?: boolean;
+};
+
+export type SubModulePermissions = {
+  [submodule: string]: ModulePermissions;
+};
 
 export interface User {
   id: string;
@@ -11,64 +51,72 @@ export interface User {
   address?: string;
   bio?: string;
   birthdate?: string | Date;
-  joinDate?: string; 
-  lastActive: string; 
-  assignedSites?: string[]; 
+  joinDate?: string;
+  lastActive: string;
+  assignedSites?: string[];
   assignedTeams?: string[];
   contactNumber?: string;
+  password?: string;
+
+  /**
+   * Hierarchical permissions
+   * Example:
+   * permissions = {
+   *   dashboard: {
+   *     main: { view: true },
+   *     analytics: { view: true, manage: false },
+   *   },
+   *   sites: {
+   *     all: { view: true, create: true },
+   *     assigned: { view: true },
+   *   },
+   *   users: {
+   *     main: { view: true, create: true, update: true },
+   *   },
+   * }
+   */
+  permissions: Record<string, SubModulePermissions>;
 }
 
-export type Permission =
-  // Dashboard permissions
-  | "view_dashboard"
-  | "view_analytics"
+// -----------------------------
+//  UI-Friendly Structure for Permission Modals
+// -----------------------------
+export interface UserPermission {
+  label: string; // Module label
+  module: string; // e.g. 'dashboard'
+  submodules: {
+    name: string; // e.g. 'analytics'
+    actions: Record<PermissionAction, boolean>;
+  }[];
+}
 
-  // Site permissions
-  | "view_all_sites"
-  | "view_assigned_sites"
-  | "manage_sites"
-  | "create_site"
-  | "edit_site"
-  | "delete_site"
+// -----------------------------
+//  Standard Actions
+// -----------------------------
+export const STANDARD_ACTIONS: PermissionAction[] = [
+  "index",
+  "view",
+  "create",
+  "update",
+  "delete",
+  "approve",
+  "manage",
+  "assign",
+];
 
-  // Agreement permissions
-  | "view_all_agreements"
-  | "view_assigned_agreements"
-  | "manage_agreements"
-  | "create_agreement"
-  | "edit_agreement"
-  | "delete_agreement"
-  | "approve_agreement"
-
-  // User management permissions
-  | "view_users"
-  | "manage_users"
-  | "create_user"
-  | "edit_user"
-  | "delete_user"
-  | "assign_roles"
-
-  // Client management permissions
-  | "view_clients"
-  | "create_client"
-  | "edit_client"
-  | "delete_client"
-
-  // Team management permissions
-  | "view_teams"
-  | "manage_teams"
-  | "create_team"
-  | "edit_team"
-  | "delete_team"
-  | "assign_teams"
-
-  // Report permissions
-  | "view_reports"
-  | "view_team_reports"
-  | "view_personal_reports"
-  | "export_reports"
-
-  // Settings permissions
-  | "view_settings"
-  | "manage_settings"
-  | "system_configuration"
+// -----------------------------
+//  Modules & Submodules Definition
+// -----------------------------
+export const MODULES: Record<
+  string,
+  { label: string; submodules: string[] }
+> = {
+  dashboard: { label: "Dashboard", submodules: ["main", "analytics"] },
+  sites: { label: "Sites", submodules: ["all", "assigned"] },
+  agreements: { label: "Agreements", submodules: ["all", "assigned"] },
+  users: { label: "Users", submodules: ["main"] },
+  clients: { label: "Clients", submodules: ["main"] },
+  teams: { label: "Teams", submodules: ["main"] },
+  reports: { label: "Reports", submodules: ["main", "team", "personal"] },
+  settings: { label: "Settings", submodules: ["main"] },
+};

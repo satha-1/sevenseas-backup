@@ -35,6 +35,7 @@ import { Separator } from "@/components/ui/separator"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import type { PermissionAction } from "@/types/User"
 
 interface MainNavProps {
   className?: string
@@ -42,22 +43,26 @@ interface MainNavProps {
 
 export function MainNav({ className }: MainNavProps) {
   const isMobile = useMediaQuery("(max-width: 1024px)")
-
-  if (isMobile) {
-    return null
-  }
+  if (isMobile) return null
 
   const pathname = usePathname()
-  const { hasPermission, user } = useAuth()
+  const { user } = useAuth()
 
-  // Define navigation items based on user permissions
+  if (!user) return null
+
+  // Helper: Check nested permissions
+  const hasActivePermission = (module: string, submodule: string, action: PermissionAction) => {
+    if (!user || !user.permissions) return false
+    return !!user.permissions[module]?.[submodule]?.[action]
+  }
+
   const navItems = [
     {
       title: "Dashboard",
       href: "/",
       icon: <LayoutDashboard className="h-5 w-5" />,
       active: pathname === "/",
-      visible: hasPermission("view_dashboard"),
+      visible: hasActivePermission("dashboard", "main", "view"),
       group: "main",
     },
     {
@@ -65,7 +70,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/sites",
       icon: <Map className="h-5 w-5" />,
       active: pathname === "/sites" || pathname.startsWith("/sites/"),
-      visible: hasPermission("view_all_sites") || hasPermission("view_assigned_sites"),
+      visible: hasActivePermission("sites", "all", "view") || hasActivePermission("sites", "assigned", "view"),
       group: "main",
     },
     {
@@ -73,7 +78,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/property-management",
       icon: <Home className="h-5 w-5" />,
       active: pathname === "/property-management" || pathname.startsWith("/property-management/"),
-      visible: hasPermission("manage_sites"),
+      visible: hasActivePermission("sites", "all", "manage") || hasActivePermission("sites", "assigned", "manage"),
       group: "main",
     },
     {
@@ -81,7 +86,8 @@ export function MainNav({ className }: MainNavProps) {
       href: "/agreements",
       icon: <FileCheck className="h-5 w-5" />,
       active: pathname === "/agreements" || pathname.startsWith("/agreements/"),
-      visible: hasPermission("view_all_agreements") || hasPermission("view_assigned_agreements"),
+      visible:
+        hasActivePermission("agreements", "all", "view") || hasActivePermission("agreements", "assigned", "view"),
       group: "main",
     },
     {
@@ -89,7 +95,8 @@ export function MainNav({ className }: MainNavProps) {
       href: "/deed",
       icon: <CalendarClock className="h-5 w-5" />,
       active: pathname === "/deed" || pathname.startsWith("/deed/"),
-      visible: hasPermission("view_all_sites") || hasPermission("view_assigned_sites"),
+      visible:
+        hasActivePermission("sites", "all", "view") || hasActivePermission("sites", "assigned", "view"),
       group: "main",
     },
     {
@@ -97,7 +104,8 @@ export function MainNav({ className }: MainNavProps) {
       href: "/payments",
       icon: <CircleDollarSign className="h-5 w-5" />,
       active: pathname === "/payments" || pathname.startsWith("/payments/"),
-      visible: hasPermission("view_all_sites") || hasPermission("view_assigned_sites"),
+      visible:
+        hasActivePermission("sites", "all", "view") || hasActivePermission("sites", "assigned", "view"),
       group: "main",
     },
     {
@@ -105,7 +113,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/cost",
       icon: <Library className="h-5 w-5" />,
       active: pathname === "/cost",
-      visible: hasPermission("view_dashboard"),
+      visible: hasActivePermission("dashboard", "main", "view"),
       group: "main",
     },
     {
@@ -121,7 +129,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/manage-sites",
       icon: <UserPlus className="h-5 w-5" />,
       active: pathname === "/manage-sites" || pathname.startsWith("/manage-sites/"),
-      visible: hasPermission("assign_teams"),
+      visible: hasActivePermission("teams", "main", "assign"),
       group: "sales",
       highlight: true,
     },
@@ -130,25 +138,23 @@ export function MainNav({ className }: MainNavProps) {
       href: "/team-management",
       icon: <Briefcase className="h-5 w-5" />,
       active: pathname === "/team-management",
-      visible: hasPermission("manage_teams"),
+      visible: hasActivePermission("teams", "main", "manage"),
       group: "sales",
-      disabled: false,
     },
     {
       title: "Discount Management",
       href: "/discounts",
       icon: <Percent className="h-5 w-5" />,
       active: pathname === "/discounts",
-      visible: hasPermission("manage_teams"),
+      visible: hasActivePermission("teams", "main", "manage"),
       group: "sales",
-      disabled: false,
     },
     {
       title: "Sales Performance",
       href: "/sales-performance",
       icon: <BarChart3 className="h-5 w-5" />,
       active: pathname === "/sales-performance",
-      visible: hasPermission("view_team_reports") || hasPermission("view_personal_reports"),
+      visible: hasActivePermission("reports", "main", "view") || hasActivePermission("reports", "team", "view"),
       group: "analytics",
       disabled: true,
     },
@@ -157,25 +163,33 @@ export function MainNav({ className }: MainNavProps) {
       href: "/reports",
       icon: <FileText className="h-5 w-5" />,
       active: pathname === "/reports",
-      visible: hasPermission("view_reports"),
+      visible: hasActivePermission("reports", "main", "view"),
       group: "analytics",
-      disabled: false,
     },
      {
       title: "Reports New",
       href: "/reports-new",
       icon: <FileText className="h-5 w-5" />,
       active: pathname === "/reports-new",
-      visible: hasPermission("view_reports"),
+      visible: hasActivePermission("reports", "main", "view"),
       group: "analytics",
-      disabled: false,
     },
      {
+    {
+      title: "User Management",
+      href: "/users",
+      icon: <Users className="h-5 w-5" />,
+      active: pathname === "/users",
+      visible: hasActivePermission("users", "main", "manage"),
+      group: "admin",
+      alwaysShow: true,
+    },
+    {
       title: "Request Commission",
       href: "/request-commissions",
       icon: <GitPullRequestCreateArrow className="h-5 w-5" />,
       active: pathname === "/request-commissions",
-      visible: hasPermission("view_reports"), 
+      visible: hasActivePermission("users", "main", "manage"),
       group: "sales",
     },
     {
@@ -183,49 +197,15 @@ export function MainNav({ className }: MainNavProps) {
       href: "/commission-requests",
       icon: <Signature className="h-5 w-5" />,
       active: pathname === "/commission-requests",
-      visible: hasPermission("view_reports"), 
+      visible: hasActivePermission("users", "main", "manage"),
       group: "sales",
-    },
-    {
-      title: "User Management",
-      href: "/users",
-      icon: <Users className="h-5 w-5" />,
-      active: pathname === "/users",
-      visible: hasPermission("manage_users"),
-      group: "admin",
-    },
-    {
-      title: "Client Management",
-      href: "/clients",
-      icon: <UserCircle className="h-5 w-5" />,
-      active: pathname === "/clients" || pathname.startsWith("/clients/"),
-      visible: hasPermission("view_clients"),
-      group: "main",
-    },
-    {
-      title: "Role Management",
-      href: "/roles",
-      icon: <ShieldCheck className="h-5 w-5" />,
-      active: pathname === "/roles",
-      visible: hasPermission("assign_roles"),
-      group: "admin",
-      disabled: true,
-    },
-    {
-      title: "System Security",
-      href: "/security",
-      icon: <Lock className="h-5 w-5" />,
-      active: pathname === "/security",
-      visible: hasPermission("system_configuration"),
-      group: "admin",
-      disabled: true,
     },
     {
       title: "Settings",
       href: "/settings",
       icon: <Settings className="h-5 w-5" />,
       active: pathname === "/settings",
-      visible: hasPermission("view_settings"),
+      visible: hasActivePermission("settings", "main", "view"),
       group: "admin",
       alwaysShow: true,
     },
@@ -240,22 +220,14 @@ export function MainNav({ className }: MainNavProps) {
     },
   ]
 
-  // Filter out items that should not be visible to the current user
-  const visibleNavItems = navItems.filter((item) => item.visible || item.alwaysShow)
+  const visibleNavItems = navItems.filter(item => item.visible || item.alwaysShow)
 
-  // Group the nav items
-  const groupedNavItems = visibleNavItems.reduce(
-    (acc, item) => {
-      if (!acc[item.group]) {
-        acc[item.group] = []
-      }
-      acc[item.group].push(item)
-      return acc
-    },
-    {} as Record<string, typeof navItems>,
-  )
+  const groupedNavItems = visibleNavItems.reduce((acc, item) => {
+    if (!acc[item.group]) acc[item.group] = []
+    acc[item.group].push(item)
+    return acc
+  }, {} as Record<string, typeof navItems>)
 
-  // Group labels
   const groupLabels: Record<string, string> = {
     main: "Main Navigation",
     sales: "Sales Management",
@@ -264,7 +236,6 @@ export function MainNav({ className }: MainNavProps) {
     support: "Support",
   }
 
-  // Role badge color mapping
   const roleBadgeColors: Record<string, string> = {
     super_admin: "bg-red-100 text-red-800 border-red-200",
     admin: "bg-orange-100 text-orange-800 border-orange-200",
@@ -273,7 +244,6 @@ export function MainNav({ className }: MainNavProps) {
     sales_executive: "bg-purple-100 text-purple-800 border-purple-200",
   }
 
-  // Role display names
   const roleDisplayNames: Record<string, string> = {
     super_admin: "Super Admin",
     admin: "Admin",
@@ -282,12 +252,10 @@ export function MainNav({ className }: MainNavProps) {
     sales_executive: "Sales Executive",
   }
 
-  if (!user) return null
-
   return (
     <div className={cn("flex h-screen w-64 flex-col border-r bg-background shadow-sm overflow-hidden", className)}>
+      {/* Header */}
       <div className="flex h-16 items-center border-b px-6">
-        {/* <Layers className="mr-2 h-6 w-6 text-primary" /> */}
         <Image
           src="/logo.png"
           alt="Seven Seas Lands"
@@ -298,11 +266,12 @@ export function MainNav({ className }: MainNavProps) {
         <span className="font-semibold">Sevenseas Admin</span>
       </div>
 
+      {/* User info */}
       <div className="border-b px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="relative h-10 w-10 overflow-hidden rounded-full bg-muted">
             {user.avatar && (
-              <img src={user.avatar || "/placeholder.svg"} alt={user.name} className="h-full w-full object-cover" />
+              <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
             )}
           </div>
           <div className="flex-1 overflow-hidden">
@@ -317,6 +286,7 @@ export function MainNav({ className }: MainNavProps) {
         </div>
       </div>
 
+      {/* Navigation */}
       <ScrollArea className="flex-1 px-2 overflow-y-auto">
         <nav className="grid gap-1 p-2">
           {Object.entries(groupedNavItems).map(([group, items], groupIndex) => (
@@ -328,7 +298,7 @@ export function MainNav({ className }: MainNavProps) {
                 </p>
               </div>
               <div className="grid gap-1">
-                {items.map((item) => (
+                {items.map(item => (
                   <Button
                     key={item.href}
                     variant={item.active ? "secondary" : "ghost"}
@@ -337,23 +307,15 @@ export function MainNav({ className }: MainNavProps) {
                       item.active
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                      item.highlight && !item.active && "text-primary",
-                      item.disabled && "opacity-50 pointer-events-none",
-                      "transition-all duration-200",
+                      item.highlight && !item.active && "text-foreground font-semibold"
                     )}
                     asChild
-                    disabled={item.disabled}
                   >
-                    <Link 
-                      href={item.href} 
-                      className={cn("flex items-center w-full", item.disabled ? "cursor-not-allowed" : "")}
-                      aria-disabled={item.disabled}
-                      onClick={(e) => item.disabled ? e.preventDefault() : null}
-                    >
-                      <div className="flex items-center w-full">
-                        <span className="mr-3">{item.icon}</span>
+                    <Link href={item.href}>
+                      <div className="flex items-center gap-2">
+                        {item.icon}
                         <span>{item.title}</span>
-                        {item.active && <ChevronRight className="ml-auto h-4 w-4 text-primary opacity-70" />}
+                        {item.disabled && <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />}
                       </div>
                     </Link>
                   </Button>
@@ -363,11 +325,11 @@ export function MainNav({ className }: MainNavProps) {
           ))}
         </nav>
       </ScrollArea>
+
+      {/* Footer */}
       <div className="border-t p-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs text-muted-foreground">Admin Protal</span>
-          </div>
+          <span className="text-xs text-muted-foreground">Admin Portal</span>
           <Badge variant="outline" className="text-xs bg-primary/5 text-primary">
             v1.2.0
           </Badge>

@@ -69,6 +69,10 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  permissions: {
+    type: Object,
+    default: {}
+  },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
   createdAt: {
