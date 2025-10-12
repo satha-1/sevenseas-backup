@@ -568,7 +568,7 @@ export default function SiteLibraryPage() {
                         </div>
                         <RoleGuard
                   requiredPermission={[
-                    { module: "sales_management", submodule: "Cost Management", action: "create" }
+                    { module: "main_navigation", submodule: "Cost Management", action: "create" }
                   ]}
                 >
                         <Button onClick={handleAddCost}>
@@ -810,7 +810,7 @@ export default function SiteLibraryPage() {
                             <p className="text-muted-foreground mb-4">No cost entries added yet</p>
                             <RoleGuard
                   requiredPermission={[
-                    { module: "sales_management", submodule: "Cost Management", action: "create" }
+                    { module: "main_navigation", submodule: "Cost Management", action: "create" }
                   ]}
                 >
                             <Button onClick={handleAddCost}>
@@ -858,7 +858,7 @@ export default function SiteLibraryPage() {
                                       <TableCell className="text-right">
                                       <RoleGuard
                   requiredPermission={[
-                    { module: "sales_management", submodule: "Cost Management", action: "delete" }
+                    { module: "main_navigation", submodule: "Cost Management", action: "delete" }
                   ]}
                 >
                                         <Button
@@ -891,7 +891,7 @@ export default function SiteLibraryPage() {
       {/* Add Cost Dialog */}
       <RoleGuard
                   requiredPermission={[
-                    { module: "sales_management", submodule: "Cost Management", action: "create" }
+                    { module: "main_navigation", submodule: "Cost Management", action: "create" }
                   ]}
                 >
       <Dialog open={isAddCostDialogOpen} onOpenChange={setIsAddCostDialogOpen}>

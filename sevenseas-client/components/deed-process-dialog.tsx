@@ -409,21 +409,16 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
 
       await mutateDeed()
 
-      toast({
-        id: "date-updated",
-        title: "Date Updated",
-        description: `${editingDate.stage} date has been updated to ${format(editingDate.date, "MMM d, yyyy")}.`,
+      toast.success(`${editingDate.stage} date has been updated to ${format(editingDate.date, "MMM d, yyyy")}.`, {
+        id: "date-updated"
       })
 
       setIsEditDateOpen(false)
       setEditingDate(null)
     } catch (error) {
       console.error("Error updating date:", error)
-      toast({
-        id: "error",
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to update date. Please try again.",
+      toast.error("Failed to update date. Please try again.", {
+        id: "error"
       })
     } finally {
       setIsUpdating(false)

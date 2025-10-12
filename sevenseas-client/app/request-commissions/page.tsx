@@ -129,10 +129,8 @@ const AgreementCard = ({ agreement }: { agreement: Agreement }) => {
   const eligibility = calculateCommissionEligibility()
 
   const handleDownloadAgreement = () => {
-    toast(
-      id: "download",
-      title: "Download Initiated",
-      description: `Downloading agreement ${agreement.id.slice(-8)}.`,
+    toast.success(`Download Initiated - Downloading agreement ${agreement.id.slice(-8)}.`, {
+      id: "download"
     })
   }
 
