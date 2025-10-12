@@ -25,7 +25,9 @@ import {
   Signature,
   CalendarClock,
   Percent,
-  User
+  User,
+  DollarSign,
+  HandCoins
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -198,6 +200,22 @@ export function MainNav({ className }: MainNavProps) {
       icon: <Signature className="h-5 w-5" />,
       active: pathname === "/commission-requests",
       visible: hasActivePermission("users", "main", "manage"),
+      group: "sales",
+    },
+ {
+      title: "My Commissions",
+      href: "/my-commissions",
+      icon: <DollarSign className="h-5 w-5" />,
+      active: pathname === "/my-commissions",
+      visible: hasPermission("view_reports"),
+      group: "sales",
+    },
+    {
+      title: "Withdrawal Requests",
+      href: "/withdrawal-requests",
+      icon: <HandCoins className="h-5 w-5" />,
+      active: pathname === "/withdrawal-requests",
+      visible: hasPermission("view_reports"),
       group: "sales",
     },
     {
