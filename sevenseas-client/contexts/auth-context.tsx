@@ -104,13 +104,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(token)
         setUser(user)
 
-        // First-login redirect
-        if (user.logged_before === false) {
-          router.replace('/profile') // redirect to profile for first-time users
-        } else {
-          router.replace('/') // redirect to dashboard for returning users
-        }
-
         return { success: true, user }
       }
     } catch (error) {

@@ -136,18 +136,20 @@ export const MODULES: Record<string, { label: string; submodules: string[] }> = 
     ],
   },
 
-  // --- Sales Management ---
-  sales_management: {
-    label: "Sales Management",
-    submodules: [
-      "Team Assignment",
-      "Team Management",
-      "Discount Management",
-      "Request Commission",
-      "Commission Requests",
-    ],
-  },
-
+    // --- Sales Management ---
+    sales_management: {
+      label: "Sales Management",
+      submodules: [
+        "Team Assignment",
+        "Team Management",
+        "Discount Management",
+        "Request Commission",
+        "Commission Requests",
+        "My Commissions",         
+        "Withdrawal Requests",    
+      ],
+    },
+  
   // --- Analytics & Reporting ---
   analytics_reporting: {
     label: "Analytics & Reporting",

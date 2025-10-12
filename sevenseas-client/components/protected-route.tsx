@@ -12,22 +12,12 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading) {
-      // Redirect unauthenticated users
-      if (!user && pathname !== "/login") {
-        router.push("/login")
-              }
-
-      // Prevent logged-in users from visiting login page
-      if (user && pathname === "/login") {
-        router.push("/")
-      }
-
-      // Force password change before accessing any route except /profile
-      if (user?.mustChangePassword && pathname !== "/profile") {
-        router.push("/profile")
-      }
+      if (!user && pathname !== "/login") router.push("/login")
+      if (user && pathname === "/login") router.push("/")
+      if (user?.mustChangePassword && pathname !== "/profile") router.push("/profile")
+      if (user?.logged_before === false && pathname !== "/profile") router.push("/profile")
     }
-  }, [user, isLoading, router, pathname])
+  }, [user, isLoading, pathname])  
 
   // Show a spinner while checking auth
   if (isLoading) {
