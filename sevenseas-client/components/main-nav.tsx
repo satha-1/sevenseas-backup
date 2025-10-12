@@ -182,7 +182,7 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("administration", "User Management", "index"),
       group: "administration",
     },
-{
+    {
       title: "Request Commission",
       href: "/request-commissions",
       icon: <GitPullRequestCreateArrow className="h-5 w-5" />,
@@ -203,16 +203,16 @@ export function MainNav({ className }: MainNavProps) {
       href: "/my-commissions",
       icon: <DollarSign className="h-5 w-5" />,
       active: pathname === "/my-commissions",
-      visible: hasActivePermission("sales_management", "Commission Requests", "index"),
-      group: "sales",
+      visible: hasActivePermission("sales_management", "My Commissions", "index"),
+      group: "sales_management",
     },
     {
       title: "Withdrawal Requests",
       href: "/withdrawal-requests",
       icon: <HandCoins className="h-5 w-5" />,
       active: pathname === "/withdrawal-requests",
-      visible: hasActivePermission("sales_management", "Commission Requests", "index"),
-      group: "sales",
+      visible: hasActivePermission("sales_management", "Withdrawal Requests", "index"),
+      group: "sales_management",
     },
     {
       title: "Settings",
@@ -263,6 +263,12 @@ disabled: true,
     sales_manager: "Sales Manager",
     assistant_sales_manager: "Asst. Manager",
     sales_executive: "Sales Executive",
+    recovery_officer: "Recovery Officer",
+    accountant: "Accountant",
+    customer: "Customer",
+    legal_officer: "Legal Officer",
+    assistant_accountant: "Asst. Accountant",
+    development_officer: "Development Officer",
   }
 
   return (

@@ -22,6 +22,8 @@ type AuthContextType = {
   updateUser: (userData: Partial<User>) => Promise<void>
   refreshUser: () => void
   createUser: (userData: Partial<User>) => Promise<User | null>
+  resetPassword: (email: string) => Promise<boolean>
+  changePassword: (email: string, password: string) => Promise<boolean>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -93,22 +95,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true)
     try {
       const response = await axios.post(`${API_URL}/auth/login`, { email, password })
-  
+
       if (response.data.token && response.data.user) {
         const { token, user } = response.data
-  
+
         safeLocalStorage.setItem('sevenseas_token', token)
         safeLocalStorage.setItem('sevenseas_user', JSON.stringify(user))
         setToken(token)
         setUser(user)
-  
-        // First-login redirect
-        if (user.logged_before === false) {
-          router.replace('/profile') // redirect to profile for first-time users
-        } else {
-          router.replace('/') // redirect to dashboard for returning users
-        }
-  
+
         return { success: true, user }
       }
     } catch (error) {
@@ -116,10 +111,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false)
     }
-  
+
     return { success: false }
   }
-  
+
 
 // Logout function
   const logout = () => {
@@ -146,7 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const getAllUsers = async () => {
-    if (!user) return
+if (!user) return
 
     try {
       const response = await api.get('/auth/')
@@ -154,11 +149,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 return allUsers
     } catch (error) {
       console.error('Failed to fetch all users:', error)
-    }
+          }
   }
 
   const getUserById = async (userId: string) => {
-    if (!user) return
+if (!user) return
 
     try {
       const response = await api.get(`/auth/${userId}`)
@@ -166,7 +161,7 @@ return allUsers
 return userData
     } catch (error) {
       console.error('Failed to fetch user by ID:', error)
-    }
+          }
   }
 
   const refreshUser = async () => {
@@ -210,7 +205,7 @@ return userData
   }
 
   const createUser = async (userData: Partial<User>): Promise<User | null> => {
-    if (!user) return null
+if (!user) return null
 
     try {
       const response = await api.post(`/auth/create`, userData)
@@ -220,6 +215,27 @@ return userData
       return null
     }
   }
+
+  const resetPassword = async (email: string): Promise<boolean> => {
+    try {
+      await api.post("/auth/forgot-password", { email })
+      return true
+    } catch (error) {
+      console.error("Password reset failed:", error)
+      return false
+    }
+  }
+
+  // PUT /auth/change-password (with JWT in headers)
+  const changePassword = async (email: string, password: string): Promise<boolean> => {
+  try {
+    await api.put(`/auth/reset-password`, { email, password });
+    return true;
+  } catch (error) {
+    console.error("Change password failed:", error);
+    return false;
+  }
+};
 
   return (
     <AuthContext.Provider
@@ -235,6 +251,8 @@ return userData
         updateUser,
         refreshUser,
         createUser,
+        resetPassword,
+        changePassword,
       }}
     >
       {children}

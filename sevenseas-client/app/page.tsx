@@ -11,9 +11,6 @@ import { MobileNav } from "@/components/mobile-nav";
 export default function HomePage() {
   const { user, isLoading } = useAuth();
 
-  // centralized first-login redirect
-  useFirstLoginRedirect();
-
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">

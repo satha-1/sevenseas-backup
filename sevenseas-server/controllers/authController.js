@@ -148,6 +148,7 @@ exports.login = asyncHandler(async (req, res, next) => {
   }
 
   const isFirstLogin = user.logged_before === false;
+  const mustChangePassword = isFirstLogin
 
   if (isFirstLogin) {
     user.logged_before = true;
@@ -173,6 +174,7 @@ exports.login = asyncHandler(async (req, res, next) => {
       contactNumber: user.contactNumber,
       permissions: user.permissions,
       logged_before: isFirstLogin ? false : true,
+      mustChangePassword: mustChangePassword
     }
   });
 });
@@ -250,28 +252,24 @@ exports.forgotPassword = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Reset password
-// @route   PUT /api/auth/reset-password/:token
-// @access  Public
+// Reset password (via email + new password)
+// @route   PUT /api/auth/reset-password
+// @access  Public (or protected if you want only logged-in users)
 exports.resetPassword = asyncHandler(async (req, res, next) => {
-  // Get hashed token
-  const resetPasswordToken = crypto
-    .createHash('sha256')
-    .update(req.params.token)
-    .digest('hex');
+  const { email, password } = req.body;
 
-  const user = await User.findOne({
-    resetPasswordToken,
-    resetPasswordExpire: { $gt: Date.now() }
-  });
-
-  if (!user) {
-    return next(new ErrorResponse('Invalid token', 400));
+  if (!email || !password) {
+    return next(new ErrorResponse("Please provide email and new password", 400));
   }
 
+  const user = await User.findOne({ email });
+  if (!user) return next(new ErrorResponse("User not found with this email", 404));
+
   // Set new password
-  user.password = req.body.password;
-  user.resetPasswordToken = undefined;
-  user.resetPasswordExpire = undefined;
+  user.password = password;
+  user.logged_before = true;         // mark as logged in
+  user.mustChangePassword = false;   // clear force-change flag
+
   await user.save();
 
   // Create token
@@ -285,7 +283,9 @@ exports.resetPassword = asyncHandler(async (req, res, next) => {
       name: user.name,
       email: user.email,
       role: user.role,
-      avatar: user.avatar
+      avatar: user.avatar,
+      permissions: user.permissions,
+      logged_before: user.logged_before
     }
   });
 });
