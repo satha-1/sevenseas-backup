@@ -22,6 +22,7 @@ import { useToast } from "@/components/ui/use-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { UserRole } from "@/types/User"
 import { safeLocalStorage } from "@/lib/safeLocalStorage";
+import * as Dialog from "@radix-ui/react-dialog"
 
 // Extended user type with additional profile fields
 type ExtendedUser = {
@@ -38,7 +39,7 @@ type ExtendedUser = {
 }
 
 export default function ProfilePage() {
-  const { user, isLoading, updateUser } = useAuth()
+  const { user, isLoading, updateUser,changePassword } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
   const [isSaving, setIsSaving] = useState(false)
@@ -46,7 +47,10 @@ export default function ProfilePage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [profileData, setProfileData] = useState<ExtendedUser | null>(null)
   const [date, setDate] = useState<Date | undefined>(undefined)
-
+  const [showPasswordModal, setShowPasswordModal] = useState(false)
+  const [newPassword, setNewPassword] = useState("")
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const [resetToken, setResetToken] = useState<string | null>(null)
   // Initialize profile data from user context
   useEffect(() => {
     if (user) {
@@ -71,9 +75,11 @@ export default function ProfilePage() {
         }
 
         setProfileData(extendedUser)
+        setResetToken(safeLocalStorage.getItem('sevenseas_token'));
       } else {
         console.log("No extended user data found in localStorage")
         setProfileData(user)
+        setResetToken(safeLocalStorage.getItem('sevenseas_token'));
       }
     }
   }, [user])
@@ -186,6 +192,39 @@ export default function ProfilePage() {
       setIsSaving(false)
     }
   }
+
+  const handleChangePassword = async () => {
+    if (!user || !newPassword) return;
+    setIsChangingPassword(true);
+  
+    try {
+      const success = await changePassword(user.email, newPassword);
+      if (success) {
+        toast({
+          title: "Password Changed",
+          description: "Your password has been updated successfully.",
+        });
+        setShowPasswordModal(false);
+        setNewPassword("");
+        router.push("/");
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to change password. Try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: "Something went wrong while changing your password.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };  
 
   if (isLoading) {
     return (
@@ -385,8 +424,33 @@ export default function ProfilePage() {
                       Your password was last changed on {format(new Date(), "MMMM d, yyyy")}
                     </p>
                   </div>
-                  <Button variant="outline">Change password</Button>
-
+                  <Button variant="outline" onClick={() => setShowPasswordModal(true)}>
+  Change password
+</Button>
+<Dialog.Root open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+  <Dialog.Overlay className="fixed inset-0 bg-black/50" />
+  <Dialog.Content className="fixed top-1/2 left-1/2 w-[90%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-lg">
+    <Dialog.Title className="text-lg font-bold">Change Password</Dialog.Title>
+    <Dialog.Description className="text-sm text-muted-foreground mb-4">
+      Enter a new password for your account.
+    </Dialog.Description>
+    <Input
+      type="password"
+      placeholder="New password"
+      value={newPassword}
+      onChange={(e) => setNewPassword(e.target.value)}
+      className="mb-4"
+    />
+    <div className="flex justify-end gap-2">
+      <Button variant="outline" onClick={() => setShowPasswordModal(false)}>
+        Cancel
+      </Button>
+      <Button onClick={handleChangePassword} disabled={isChangingPassword}>
+        {isChangingPassword ? "Saving..." : "Save"}
+      </Button>
+    </div>
+  </Dialog.Content>
+</Dialog.Root>
                   <Separator className="my-4" />
 
                   <div className="space-y-2">

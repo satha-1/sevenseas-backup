@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
@@ -13,16 +12,24 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading) {
+      // Redirect unauthenticated users
       if (!user && pathname !== "/login") {
         router.push("/login")
-      }
+              }
 
+      // Prevent logged-in users from visiting login page
       if (user && pathname === "/login") {
         router.push("/")
+      }
+
+      // Force password change before accessing any route except /profile
+      if (user?.mustChangePassword && pathname !== "/profile") {
+        router.push("/profile")
       }
     }
   }, [user, isLoading, router, pathname])
 
+  // Show a spinner while checking auth
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -31,9 +38,9 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     )
   }
 
-  if (pathname === "/login" || user) {
-    return <>{children}</>
-  }
+if (pathname === "/login" || user) {
+  return <>{children}</>
+}
 
   return null
 }

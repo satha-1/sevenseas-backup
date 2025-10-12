@@ -25,7 +25,7 @@ router.post('/login', login);
 router.post('/logout', protect, logout);
 router.post('/verify-token', protect, verifyToken);
 router.post('/forgot-password', forgotPassword);
-router.put('/reset-password/:token', resetPassword);
+router.put('/reset-password', resetPassword);
 router.put('/set-permissions/:id', saveUserPermissions);
 router.post('/create', protect, createUser);
 

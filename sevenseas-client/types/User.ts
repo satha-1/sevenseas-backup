@@ -83,6 +83,7 @@ export interface User {
    */
   permissions: Record<string, SubModulePermissions>;
   logged_before?: boolean;
+  mustChangePassword?: boolean;
 }
 
 // -----------------------------

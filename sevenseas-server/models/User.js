@@ -87,6 +87,10 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  mustChangePassword: {
+    type: Boolean,
+    default: false
+  },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
   createdAt: {
