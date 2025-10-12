@@ -1,11 +1,12 @@
 export type AgreementStatus = 'Pending' | 'Reserved' | 'Completed' | 'Cancelled' | 'Signed' 
-export type AgreementType = 'downpayment' | 'regular' | 'advancedpayment'
+export type AgreementType = 'downpayment' | 'regular' | 'advancedpayment' | 'overduepayment'
 
 export type Installment = {
   date: string | Date
   amount: number
   paid: boolean
   type?: AgreementType
+  id?: string
 }
 
 export interface InstallmentWithError extends Installment {
@@ -51,6 +52,7 @@ export type Agreement = {
   totalPayment: number;
   downPayment: number;
   advancePaid?: boolean;
+  extraPayment?: number;
   teamId?: {
     _id: string;
     name: string;

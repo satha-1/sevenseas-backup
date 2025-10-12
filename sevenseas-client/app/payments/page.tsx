@@ -90,6 +90,34 @@ const StatusBadge = ({ status }: { status: string }) => {
   return <Badge className={cn("text-xs font-medium", getStatusColor(status))}>{status}</Badge>
 }
 
+const ExtraPaymentBadge = ({ extraPayment }: { extraPayment: number }) => {
+  if (!extraPayment || extraPayment === 0) return null
+
+  const isOverdue = extraPayment < 0
+  const amount = Math.abs(extraPayment)
+
+  return (
+    <div className={cn(
+      "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium",
+      isOverdue 
+        ? "bg-red-50 text-red-700 border border-red-200" 
+        : "bg-green-50 text-green-700 border border-green-200"
+    )}>
+      {isOverdue ? (
+        <>
+          <AlertCircle className="h-3 w-3" />
+          <span>Overdue: LKR {amount.toLocaleString()}</span>
+        </>
+      ) : (
+        <>
+          <CheckCircle2 className="h-3 w-3" />
+          <span>Credit: LKR {amount.toLocaleString()}</span>
+        </>
+      )}
+    </div>
+  )
+}
+
 const PaymentStatusBadge = ({ status }: { status: PaymentStatus }) => {
   const getStatusColor = (status: PaymentStatus) => {
     switch (status) {
@@ -143,7 +171,10 @@ const AgreementCard = ({
                 </div>
               </div>
             </div>
-            <StatusBadge status={agreement.status} />
+            <div className="flex flex-col items-end gap-1">
+              <StatusBadge status={agreement.status} />
+              <ExtraPaymentBadge extraPayment={agreement.extraPayment || 0} />
+            </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs">
@@ -164,7 +195,7 @@ const AgreementCard = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-2">
+          <div className="grid grid-cols-3 gap-2 pt-2">
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Total Value</p>
               <p className="text-sm font-semibold">LKR {agreement.totalPayment.toLocaleString()}</p>
@@ -172,6 +203,36 @@ const AgreementCard = ({
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Pending</p>
               <p className="text-sm font-semibold">{unpaidInstallments.length}</p>
+            </div>
+            <div className={cn(
+              "p-3 rounded-lg",
+              agreement.extraPayment && agreement.extraPayment < 0
+                ? "bg-red-50 border border-red-200"
+                : agreement.extraPayment && agreement.extraPayment > 0
+                ? "bg-green-50 border border-green-200"
+                : "bg-muted/30"
+            )}>
+              <p className="text-xs text-muted-foreground">
+                {agreement.extraPayment && agreement.extraPayment < 0 
+                  ? "Overdue" 
+                  : agreement.extraPayment && agreement.extraPayment > 0 
+                  ? "Credit" 
+                  : "Balance"
+                }
+              </p>
+              <p className={cn(
+                "text-sm font-semibold",
+                agreement.extraPayment && agreement.extraPayment < 0 
+                  ? "text-red-700"
+                  : agreement.extraPayment && agreement.extraPayment > 0
+                  ? "text-green-700"
+                  : ""
+              )}>
+                {agreement.extraPayment 
+                  ? `LKR ${Math.abs(agreement.extraPayment).toLocaleString()}`
+                  : "LKR 0"
+                }
+              </p>
             </div>
           </div>
 
@@ -214,6 +275,7 @@ const InstallmentSelector = ({
           const installmentNumber = agreement.installments.indexOf(installment) + 1
           const isOverdue = new Date(installment.date) < new Date()
           const isSelected = selectedInstallment === installment
+          const isOverduePayment = installment.type === 'overduepayment'
 
           return (
             <Card
@@ -222,6 +284,7 @@ const InstallmentSelector = ({
                 "cursor-pointer transition-all duration-200 hover:shadow-md border",
                 isSelected && "ring-2 ring-primary shadow-lg",
                 isOverdue && !isSelected && "border-red-200 bg-red-50/50",
+                isOverduePayment && "border-red-300 bg-red-50 shadow-sm",
               )}
               onClick={() => onSelect(installment)}
             >
@@ -232,21 +295,32 @@ const InstallmentSelector = ({
                       className={cn(
                         "h-10 w-10 rounded-full flex items-center justify-center text-sm font-medium",
                         isSelected && "bg-primary text-primary-foreground",
-                        isOverdue && !isSelected && "bg-red-100 text-red-700",
-                        !isOverdue && !isSelected && "bg-muted text-muted-foreground",
+                        isOverduePayment && !isSelected && "bg-red-200 text-red-800",
+                        isOverdue && !isSelected && !isOverduePayment && "bg-red-100 text-red-700",
+                        !isOverdue && !isSelected && !isOverduePayment && "bg-muted text-muted-foreground",
                       )}
                     >
-                      {installmentNumber}
+                      {isOverduePayment ? <AlertCircle className="h-4 w-4" /> : installmentNumber}
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium">Installment #{installmentNumber}</p>
+                        <p className="text-sm font-medium">
+                          {isOverduePayment ? "Overdue Amount" : `Installment #${installmentNumber}`}
+                        </p>
                         {installment.type && (
-                          <Badge variant="outline" className="text-xs capitalize">
-                            {installment.type}
+                          <Badge 
+                            variant="outline" 
+                            className={cn(
+                              "text-xs capitalize",
+                              isOverduePayment && "bg-red-100 text-red-800 border-red-300"
+                            )}
+                          >
+                            {installment.type === 'overduepayment' ? 'Overdue Payment' : installment.type}
                           </Badge>
                         )}
-                        {isOverdue && <Badge className="text-xs bg-red-500">Overdue</Badge>}
+                        {isOverdue && !isOverduePayment && (
+                          <Badge className="text-xs bg-red-500">Overdue</Badge>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
                         <CalendarIcon className="h-3 w-3" />
@@ -255,10 +329,24 @@ const InstallmentSelector = ({
                     </div>
                   </div>
                   <div className="text-right space-y-1">
-                    <p className="text-lg font-semibold">LKR {installment.amount.toLocaleString()}</p>
+                    <p className={cn(
+                      "text-lg font-semibold",
+                      isOverduePayment && "text-red-700"
+                    )}>
+                      LKR {installment.amount.toLocaleString()}
+                    </p>
                     <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-orange-500" />
-                      <span className="text-xs text-orange-600 font-medium">Pending</span>
+                      {isOverduePayment ? (
+                        <>
+                          <AlertCircle className="h-3 w-3 text-red-500" />
+                          <span className="text-xs text-red-600 font-medium">Overdue</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="h-3 w-3 text-orange-500" />
+                          <span className="text-xs text-orange-600 font-medium">Pending</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -523,7 +611,7 @@ export default function PaymentsPage() {
     if (!confirmationPayment || !confirmationAction) return
 
     try {
-      await updatePayment(confirmationPayment._id, { status: confirmationAction })
+      await updatePayment(confirmationPayment._id, { status: confirmationAction}  )
       
       // If payment is approved, update installment status
       if (confirmationAction === "approved") {
@@ -655,17 +743,42 @@ export default function PaymentsPage() {
     }
 
     try {
+ console.log("lotttttttttttttttttttttttttt", selectedAgreement.lotIds.map(lot => lot._id).join(", "));
+ 
+      
       const formData = new FormData()
       formData.append("paymentType", paymentType)
-      formData.append("installmentId", selectedAgreement.id)
+      formData.append("installmentId", selectedInstallment?.id || "")
       formData.append("agreementId", selectedAgreement.id)
       formData.append("paymentMethod", paymentMethod)
       formData.append("paymentAmount", paymentAmount)
       formData.append("date", paymentDate.toISOString())
       formData.append("notes", specialNotes)
+      formData.append("type", selectedInstallment?.type || "")
+      formData.append("lots", selectedAgreement.lotIds.map(lot => lot._id).join(", "))
+      formData.append("installmentValue", selectedInstallment ? selectedInstallment.amount.toString() : "")
+
+
+
 
       if (uploadedImage) {
         formData.append("file", uploadedImage)
+      }
+
+      console.log("=== PAYMENT FORM SUBMISSION ===")
+      console.log("Payment Type:", paymentType)
+      console.log("Selected Agreement:", selectedAgreement)
+      console.log("Payment Method:", paymentMethod)
+      console.log("Payment Amount:", paymentAmount)
+      console.log("Payment Date:", paymentDate)
+      console.log("Special Notes:", specialNotes)
+      console.log("Uploaded Image:", uploadedImage)
+      console.log("Selected Installment:", selectedInstallment)
+
+      // Log FormData contents (FormData doesn't show contents in console.log directly)
+      console.log("=== FORM DATA CONTENTS ===")
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value)
       }
 
       await createPayment(formData)
@@ -704,7 +817,7 @@ export default function PaymentsPage() {
       }
 
       // Mark installment as paid if it's an installment payment
-      if (paymentType === "installment" && selectedInstallment) {
+      if (selectedInstallment) {
         try {
           const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment)
           if (installmentIndex >= 0) {

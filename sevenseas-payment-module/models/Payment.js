@@ -19,6 +19,14 @@ const PaymentSchema = new mongoose.Schema(
       required: true,
       enum: ['cheque', 'cash', 'online_transfer', 'cash_deposit', 'other']
     },
+    lots: {
+      type: String
+     
+    },
+    installmentValue: {
+      type: Number,
+      required: false
+    },
     paymentAmount: {
       type: Number,
       required: true
