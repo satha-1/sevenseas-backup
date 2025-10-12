@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -145,7 +145,7 @@ const DiscountRangeForm = ({
     siteId: (discount as any)?.siteId || "",
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const { toast } = useToast()
+  
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
@@ -197,15 +197,7 @@ const DiscountRangeForm = ({
       }
 
       onSave(discountData)
-      toast({
-        id: "updated",
-        title: discount ? "Range updated" : "Range created",
-        description: `Discount ${
-          formData.type === "range"
-            ? `range ${formatPercentage(formData.minValue)} - ${formatPercentage(formData.maxValue)}`
-            : "setting"
-        } (${formData.percentage}%) has been ${discount ? "updated" : "created"}${discountMode === "site-specific" ? " for selected site" : " globally"}.`,
-      })
+      toast.success(discount ? "Discount updated successfully" : "Discount created successfully")
     }
   }
 
@@ -306,7 +298,7 @@ export default function DiscountManagement() {
   const [showRangeForm, setShowRangeForm] = useState(false)
   const [editingDiscount, setEditingDiscount] = useState<Discount | undefined>()
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
-  const { toast } = useToast()
+  
 
   const [discountMode, setDiscountMode] = useState<"global" | "site-specific">("global")
   const [selectedSiteId, setSelectedSiteId] = useState<string>("")
@@ -396,12 +388,7 @@ export default function DiscountManagement() {
       setShowRangeForm(false)
       setEditingDiscount(undefined)
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to save discount. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to save discount. Please try again.")
     }
   }
 
@@ -416,18 +403,9 @@ export default function DiscountManagement() {
       // Optimistically remove from local state
       setLocalDiscounts((prev) => prev.filter((d) => d._id !== id))
       setDeleteConfirm(null)
-      toast({
-        id: "deleted",
-        title: "Discount deleted",
-        description: "The discount has been removed.",
-      })
+      toast.success("Discount deleted successfully")
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to delete discount. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to delete discount. Please try again.")
     }
   }
 
@@ -438,18 +416,9 @@ export default function DiscountManagement() {
       setLocalDiscounts((prev) =>
         prev.map((d) => (d._id === id ? { ...d, type: isActive ? "range" : "inactive", updatedAt: new Date() } : d)),
       )
-      toast({
-        id: "activated/deactivated",
-        title: isActive ? "Discount activated" : "Discount deactivated",
-        description: `The discount has been ${isActive ? "activated" : "deactivated"}.`,
-      })
+      toast.success(`Discount ${isActive ? "activated" : "deactivated"} successfully`)
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to update discount status. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to update discount status. Please try again.")
     }
   }
 
@@ -495,18 +464,9 @@ export default function DiscountManagement() {
         setLocalDiscounts((prev) => [...prev, newDiscount])
       }
 
-      toast({
-        id: "full-payment-toggled",
-        title: isActive ? "Full payment discount enabled" : "Full payment discount disabled",
-        description: `Full payment discount has been ${isActive ? "enabled" : "disabled"}${discountMode === "site-specific" ? " for selected site" : " globally"}.`,
-      })
+      toast.success(`Full payment discount ${isActive ? "enabled" : "disabled"} successfully`)
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to toggle full payment discount. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to update full payment discount. Please try again.")
     }
   }
 

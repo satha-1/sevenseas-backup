@@ -51,9 +51,10 @@ import {
 } from "lucide-react"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { commission_api } from "@/lib/swr-config"
 import axios from "axios"
+import { RoleGuard } from "@/components/role-guard"
 
 // Types
 interface WithdrawalRequest {
@@ -137,7 +138,7 @@ const getStatusIcon = (status: string) => {
 }
 
 export default function WithdrawalRequestsPage() {
-  const { toast } = useToast()
+  
   
   // State management
   const [withdrawalRequests, setWithdrawalRequests] = useState<WithdrawalRequest[]>([])
@@ -221,11 +222,7 @@ export default function WithdrawalRequestsPage() {
         setStats(calculateStats(data.data))
         
         if (showRefreshIndicator) {
-          toast({
-            id: "data-refreshed",
-            title: "✅ Data Refreshed",
-            description: "Withdrawal requests have been updated successfully.",
-          })
+          toast.success("Withdrawal requests refreshed")
         }
       } else {
         throw new Error(data.error || "Failed to fetch withdrawal requests")
@@ -243,12 +240,7 @@ export default function WithdrawalRequestsPage() {
         errorMessage = error.message || errorMessage
       }
       
-      toast({
-        id: "fetch-error",
-        title: "❌ Error",
-        description: errorMessage,
-        variant: "destructive",
-      })
+      toast.error(errorMessage)
     } finally {
       setIsLoading(false)
       setIsRefreshing(false)
@@ -278,11 +270,7 @@ export default function WithdrawalRequestsPage() {
           )
         )
 
-        toast({
-          id: "status-updated",
-          title: "✅ Status Updated",
-          description: data.message || `Withdrawal request ${newStatus} successfully.`,
-        })
+        toast.success(`Withdrawal request ${newStatus}`)
 
         // Close dialogs
         setShowApproveDialog(false)
@@ -311,12 +299,7 @@ export default function WithdrawalRequestsPage() {
         errorMessage = error.message || errorMessage
       }
       
-      toast({
-        id: "update-error",
-        title: "❌ Update Failed",
-        description: errorMessage,
-        variant: "destructive",
-      })
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
     }
@@ -331,12 +314,7 @@ export default function WithdrawalRequestsPage() {
   // Handle reject
   const handleReject = () => {
     if (!selectedRequest || !rejectionReason.trim()) {
-      toast({
-        id: "rejection-reason-required",
-        title: "Rejection Reason Required",
-        description: "Please provide a reason for rejecting this withdrawal request.",
-        variant: "destructive",
-      })
+      toast.error("Please provide a reason for rejection")
       return
     }
     handleStatusUpdate(selectedRequest._id, 'rejected', rejectionReason)
@@ -552,6 +530,11 @@ export default function WithdrawalRequestsPage() {
                                 </TableCell>
                                 <TableCell className="text-right">
                                   <div className="flex justify-end gap-2">
+                                  <RoleGuard
+  requiredPermission={[
+    { module: "sales_management", submodule: "Withdrawal Requests", action: "view" }
+  ]}
+>
                                     <Button
                                       variant="ghost"
                                       size="sm"
@@ -562,9 +545,14 @@ export default function WithdrawalRequestsPage() {
                                     >
                                       <Eye className="h-4 w-4" />
                                     </Button>
-                                    
+                                    </RoleGuard>
                                     {request.status === 'pending' && (
                                       <>
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "sales_management", submodule: "Withdrawal Requests", action: "approve" }
+  ]}
+>
                                         <Button
                                           variant="ghost"
                                           size="sm"
@@ -587,10 +575,16 @@ export default function WithdrawalRequestsPage() {
                                         >
                                           <XCircle className="h-4 w-4" />
                                         </Button>
+                                        </RoleGuard>
                                       </>
                                     )}
                                     
                                     {request.status === 'approved' && (
+                                      <RoleGuard
+                                      requiredPermission={[
+                                        { module: "sales_management", submodule: "Withdrawal Requests", action: "update" }
+                                      ]}
+                                    >
                                       <Button
                                         variant="ghost"
                                         size="sm"
@@ -602,6 +596,7 @@ export default function WithdrawalRequestsPage() {
                                       >
                                         <DollarSign className="h-4 w-4" />
                                       </Button>
+                                      </RoleGuard>
                                     )}
                                   </div>
                                 </TableCell>

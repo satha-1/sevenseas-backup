@@ -45,7 +45,7 @@ import {
 } from "lucide-react"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { safeLocalStorage } from "@/lib/safeLocalStorage"
 import { commission_api } from "@/lib/swr-config"
 import axios from "axios"
@@ -164,7 +164,7 @@ const getWithdrawalStatusBadge = (status: string) => {
 
 export default function MyCommissionsPage() {
   const router = useRouter()
-  const { toast } = useToast()
+  
   
   // State management
   const [commissions, setCommissions] = useState<Commission[]>([])
@@ -238,12 +238,7 @@ export default function MyCommissionsPage() {
   const fetchCommissions = async (showRefreshIndicator = false) => {
     const userId = getCurrentUserId()
     if (!userId) {
-      toast({
-        id: "auth-error",
-        title: "Authentication Error",
-        description: "Please log in to view your commissions.",
-        variant: "destructive",
-      })
+      toast.error("You must be logged in to view your commissions.")
       router.push("/login")
       return
     }
@@ -269,11 +264,7 @@ export default function MyCommissionsPage() {
         await fetchWithdrawalRecords(userId)
         
         if (showRefreshIndicator) {
-          toast({
-            id: "data-refreshed",
-            title: "✅ Data Refreshed",
-            description: "Commission data has been updated successfully.",
-          })
+          toast.success("Commission data refreshed.")
         }
       } else {
         throw new Error(data.error || "Failed to fetch commissions")
@@ -292,12 +283,7 @@ export default function MyCommissionsPage() {
         errorMessage = error.message || errorMessage
       }
       
-      toast({
-        id: "fetch-error",
-        title: "❌ Error",
-        description: errorMessage,
-        variant: "destructive",
-      })
+      toast.error(errorMessage)
     } finally {
       setIsLoading(false)
       setIsRefreshing(false)
@@ -310,22 +296,12 @@ export default function MyCommissionsPage() {
 
     // Validation
     if (withdrawalForm.amount <= 0) {
-      toast({
-        id: "invalid-amount",
-        title: "Invalid Amount",
-        description: "Please enter a valid withdrawal amount.",
-        variant: "destructive",
-      })
+      toast.error("Please enter a valid withdrawal amount.")
       return
     }
 
     if (withdrawalForm.amount > stats.availableForWithdrawal) {
-      toast({
-        id: "insufficient-balance",
-        title: "Insufficient Balance",
-        description: `You can only withdraw up to ${formatCurrency(stats.availableForWithdrawal)}.`,
-        variant: "destructive",
-      })
+      toast.error("Withdrawal amount exceeds available balance.")
       return
     }
 
@@ -343,11 +319,7 @@ export default function MyCommissionsPage() {
       const data = response.data
 
       if (data.success) {
-        toast({
-          id: "withdrawal-submitted",
-          title: "🎉 Withdrawal Request Submitted",
-          description: "Your withdrawal request has been submitted successfully. You will be notified once it's processed.",
-        })
+        toast.success("Withdrawal request submitted successfully.")
         
         setShowWithdrawalDialog(false)
         setWithdrawalForm({
@@ -374,12 +346,7 @@ export default function MyCommissionsPage() {
         errorMessage = error.message || errorMessage
       }
       
-      toast({
-        id: "withdrawal-failed",
-        title: "❌ Withdrawal Failed",
-        description: errorMessage,
-        variant: "destructive",
-      })
+      toast.error(errorMessage)
     } finally {
       setIsSubmittingWithdrawal(false)
     }

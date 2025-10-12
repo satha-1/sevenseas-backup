@@ -148,7 +148,6 @@ exports.login = asyncHandler(async (req, res, next) => {
   }
 
   const isFirstLogin = user.logged_before === false;
-  const mustChangePassword = isFirstLogin
 
   if (isFirstLogin) {
     user.logged_before = true;
@@ -174,7 +173,7 @@ exports.login = asyncHandler(async (req, res, next) => {
       contactNumber: user.contactNumber,
       permissions: user.permissions,
       logged_before: isFirstLogin ? false : true,
-      mustChangePassword: mustChangePassword
+      mustChangePassword: user.mustChangePassword
     }
   });
 });
@@ -205,7 +204,8 @@ exports.verifyToken = asyncHandler(async (req, res, next) => {
       role: user.role,
       avatar: user.avatar,
       permissions: user.permissions,
-      logged_before: user.logged_before
+      logged_before: user.logged_before,
+      mustChangePassword: user.mustChangePassword
     }
   });
 });

@@ -35,7 +35,7 @@ import { Separator } from "@/components/ui/separator"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { useTeams } from "@/hooks/use-teams"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { CreateTeamDialog } from "@/components/create-team-dialog"
 import { EditTeamDialog } from "@/components/edit-team-dialog"
 import { DeleteTeamDialog } from "@/components/delete-team-dialog"
@@ -56,7 +56,7 @@ interface TeamWithMembers extends Omit<Team, "memberIds"> {
 
 export default function TeamManagementPage() {
   const router = useRouter()
-  const { toast } = useToast()
+  
   const { teams, isLoading, createTeam, updateTeam, deleteTeam } = useTeams()
   const {} = useAuth()
   const [teamsWithMembers, setTeamsWithMembers] = useState<TeamWithMembers[]>([])
@@ -189,25 +189,14 @@ export default function TeamManagementPage() {
         ),
       )
 
-      setTimeout(() => {
-        toast({
-          id: "create-success",
-          title: "Team created",
-          description: `${newTeam.name} has been successfully created.`,
-        })
-      }, 100)
+      toast.success(`${createdTeam.name} created successfully`)
     } catch (error) {
       // Remove optimistic team on error
       setTeamsWithMembers((prev) =>
   prev.filter((team) => !team._id || !team._id.startsWith("temp-"))
 )
 
-      toast({
-        id: "create-error",
-        title: "Creation failed",
-        description: "Failed to create team. Please try again.",
-        variant: "destructive",
-      })
+      toast.error(error instanceof Error ? error.message : "Failed to create team")
     }
   }
 
@@ -232,14 +221,7 @@ export default function TeamManagementPage() {
 
       // Perform actual API call
       await updateTeam(updatedTeam._id, updatedTeam)
-
-      setTimeout(() => {
-        toast({
-          id: "update-success",
-          title: "Team updated",
-          description: `${updatedTeam.name} has been successfully updated.`,
-        })
-      }, 100)
+      toast.success(`${updatedTeam.name} updated successfully`);
     } catch (error) {
       // Revert optimistic update on error - refetch from teams hook
       setTeamsWithMembers(
@@ -249,12 +231,7 @@ export default function TeamManagementPage() {
         }))
       )      
 
-      toast({
-        id: "update-error",
-        title: "Update failed",
-        description: error instanceof Error ? error.message : "Failed to update team",
-        variant: "destructive",
-      })
+      toast.error(error instanceof Error ? error.message : "Failed to update team")
     }
   }
 
@@ -278,11 +255,7 @@ export default function TeamManagementPage() {
       await deleteTeam(teamId)
 
       setTimeout(() => {
-        toast({
-          id: "delete-success",
-          title: "Team deleted",
-          description: "Team has been successfully deleted.",
-        })
+        toast.success(`${teamToDelete?.name || "Team"} deleted successfully`)
       }, 100)
     } catch (error) {
       // Revert optimistic update on error - refetch from teams hook
@@ -291,14 +264,9 @@ export default function TeamManagementPage() {
           ...team,
           memberIds: formatMemberIds(team.memberIds || []),
         }))
-      )      
+      )   ;   
 
-      toast({
-        id: "delete-error",
-        title: "Delete failed",
-        description: error instanceof Error ? error.message : "Failed to delete team",
-        variant: "destructive",
-      })
+      toast.error(error instanceof Error ? error.message : "Failed to delete team")
     }
   }
 

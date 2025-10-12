@@ -16,7 +16,7 @@ import { format, isAfter, isBefore, startOfDay } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useToast } from "@/components/ui/use-toast"
+import {toast} from "react-hot-toast" 
 import {
   Dialog,
   DialogContent,
@@ -89,7 +89,6 @@ const DeedStageIcon = ({ stage }: { stage: DeedProcessStage }) => {
 }
 
 export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDialogProps) => {
-  const { toast } = useToast()
   const { deed: currentDeed, isLoading: isDeedLoading, mutate: mutateDeed } = useDeedByAgreementId(agreement?.id || "")
   const { createDeed, isMutating } = useCreateDeed()
   const { updateDeed } = useDeed(currentDeed?._id || null)
@@ -224,11 +223,7 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
 
       updateDeed({ agreementId, status: "Processing" })
         .then(() => {
-          toast({
-            id: "updated",
-            title: "Status Updated",
-            description: `${currentDeed.stage} status automatically updated to Processing.`,
-          })
+          toast("Deed status auto-updated to Processing", { id: "auto-update" })
         })
         .catch((error) => {
           console.error("Failed to auto-update status:", error)
@@ -258,21 +253,12 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
       })
 
       // Refresh the deed data after creation
-      await mutateDeed()
+      await mutateDeed();
 
-      toast({
-        id: "started",
-        title: "Deed Process Started",
-        description: "Deed process has been initialized successfully.",
-      })
+      toast("Deed process started successfully", { id: "deed-started" });
     } catch (error) {
       console.error("Error creating deed:", error)
-      toast({
-        id: "error",
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to start deed process. Please try again.",
-      })
+      toast.error("Failed to start deed process. Please try again.", { id: "deed-error" })
     }
   }
 
@@ -306,21 +292,12 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
         }
 
         // Refresh the deed data
-        await mutateDeed()
+        await mutateDeed();
 
-        toast({
-          id: "completed",
-          title: "Stage Completed",
-          description: `${stage} has been marked as completed.`,
-        })
+        toast.success("Stage completed successfully", { id: "stage-completed" });
       } catch (error) {
         console.error("Error completing stage:", error)
-        toast({
-          id: "error",
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to complete stage. Please try again.",
-        })
+        toast.error("Failed to complete stage. Please try again.", { id: "stage-error" });
       } finally {
         setIsUpdating(false)
       }
@@ -376,26 +353,17 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
           setTimeout(() => {
             mutateDeed()
           }, 500)
-        }, 200)
+        }, 200);
 
-        toast({
-          id: "started",
-          title: "Stage Started",
-          description: `${currentAction.stage} has been started with date ${format(selectedDate, "MMM d, yyyy")}.`,
-        })
+        toast.success(`${currentAction.stage} started successfully`, { id: "stage-started" });
       }
 
       setIsDatePickerOpen(false)
       setCurrentAction(null)
       setSelectedDate(undefined)
     } catch (error) {
-      console.error("Error updating stage:", error)
-      toast({
-        id: "error",
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to update stage. Please try again.",
-      })
+      console.error("Error updating stage:", error);
+      toast.error("Failed to update stage. Please try again.", { id: "stage-update-error" });
     } finally {
       setIsUpdating(false)
     }

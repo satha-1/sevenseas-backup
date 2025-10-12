@@ -8,7 +8,7 @@ import { SWRProvider } from "@/providers/swr-provider"
 import { AgreementProvider } from "@/contexts/agreement-context"
 import { DiscountsProvider } from "@/contexts/discount-context"
 import { QuotationProvider } from "@/contexts/quotation-context"
-import { Toaster } from "@/components/ui/toaster"
+import { Toaster } from "react-hot-toast";
 import { RoleGuard } from "@/components/role-guard"
 import { MobileLogoutButton } from "@/components/mobile-logout-button"
 import { MainNav } from "@/components/main-nav"
@@ -36,7 +36,36 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <MainNav />
                       <div className="flex flex-1 flex-col overflow-auto">
                         <RoleGuard>
-                          <SWRProvider>{children}</SWRProvider>
+                          <SWRProvider>
+                            {children}
+                            <Toaster
+  position="top-right"
+  toastOptions={{
+    duration: 4000,
+    style: {
+      borderRadius: "12px",
+      background: "#ffffff",
+      color: "#333333",
+      fontSize: "14px",
+      padding: "14px 18px",
+      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
+      border: "1px solid #e5e7eb",
+    },
+    success: {
+      iconTheme: {
+        primary: "#16a34a", // green-600
+        secondary: "#ffffff",
+      },
+    },
+    error: {
+      iconTheme: {
+        primary: "#dc2626", // red-600
+        secondary: "#ffffff",
+      },
+    },
+  }}
+/>
+                            </SWRProvider>
                         </RoleGuard>
                         <div className="fixed bottom-4 right-4 md:hidden">
                           <MobileLogoutButton />
@@ -49,7 +78,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </ProtectedRoute>
           </UserProvider>
         </AuthProvider>
-        <Toaster />
       </body>
     </html>
   )

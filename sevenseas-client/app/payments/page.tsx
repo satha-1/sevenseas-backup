@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 import { format } from "date-fns"
 import Link from "next/link"
 import Image from "next/image"
@@ -328,7 +328,7 @@ export default function PaymentsPage() {
   const { agreements, isLoading, isError, error, refresh, updateAgreement } = useAgreements()
   const { createPayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
-  const { toast } = useToast()
+  
 
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
@@ -443,20 +443,12 @@ export default function PaymentsPage() {
     if (!selectedAgreement) return
 
     if (paymentType === "installment" && !selectedInstallment) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please select an installment to pay.",
-      })
+      toast.error
       return
     }
 
     if (!paymentAmount || Number.parseFloat(paymentAmount) <= 0) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please enter a valid payment amount.",
-      })
+      toast.error("Please enter a valid payment amount")
       return
     }
 
@@ -475,10 +467,7 @@ export default function PaymentsPage() {
 
       await createPayment(formData)
 
-      toast({
-        title: "Payment Recorded",
-        description: `Payment of LKR${Number.parseFloat(paymentAmount).toLocaleString()} has been recorded successfully.`,
-      })
+      toast.success("Payment recorded successfully")
 
       setSelectedAgreement(null)
       setSelectedInstallment(null)
@@ -489,11 +478,7 @@ export default function PaymentsPage() {
 
       refreshPayments()
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error?.message || "Failed to record payment. Please try again.",
-      })
+      toast.error(error?.message || "Failed to record payment")
     }
   }
 

@@ -19,7 +19,7 @@ import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { useSignedAgreementsByCurrentUser } from "@/hooks/use-agreements"
 import { useCommissionRequests } from "@/hooks/use-commission-requests"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import type { Agreement } from "@/types/Agreement"
 import { CommissionRequestDialog } from "@/components/commission-request-dialog"
 
@@ -42,7 +42,7 @@ const formatDate = (dateString?: string) => {
 }
 
 const AgreementCard = ({ agreement }: { agreement: Agreement }) => {
-  const { toast } = useToast()
+  
   const [showCommissionDialog, setShowCommissionDialog] = useState(false)
 
   const {
@@ -129,7 +129,7 @@ const AgreementCard = ({ agreement }: { agreement: Agreement }) => {
   const eligibility = calculateCommissionEligibility()
 
   const handleDownloadAgreement = () => {
-    toast({
+    toast(
       id: "download",
       title: "Download Initiated",
       description: `Downloading agreement ${agreement.id.slice(-8)}.`,
@@ -137,7 +137,7 @@ const AgreementCard = ({ agreement }: { agreement: Agreement }) => {
   }
 
   const handleCommissionRequestSuccess = () => {
-    // toast({
+    // toast(
     //   id: "success",
     //   title: "Success",
     //   description: "Commission request created successfully!",

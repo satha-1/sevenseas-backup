@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { UserNav } from "@/components/user-nav"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -57,7 +57,7 @@ export default function ManageSiteTeamPage() {
 function ManageSiteTeamContent() {
   const params = useParams()
   const router = useRouter()
-  const { toast } = useToast()
+  
   const siteId = params.id as string
 
   // Fetch site data using useSite hook
@@ -123,18 +123,9 @@ function ManageSiteTeamContent() {
         })
       }
 
-      toast({
-        title: "Team assignment updated",
-        description: selectedTeam
-          ? `Team "${selectedTeam.name}" has been assigned to this site.`
-          : "Team assignment has been removed from this site.",
-      })
+      toast.success("Team assignment updated successfully!")
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update team assignment. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to update team assignment. Please try again.")
     } finally {
       setIsSubmitting(false)
     }

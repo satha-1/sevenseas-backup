@@ -10,14 +10,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { safeLocalStorage } from "@/lib/safeLocalStorage"
 import { RoleGuard } from "@/components/role-guard"
 
 export default function SettingsPage() {
   const { user } = useAuth()
-  const { toast } = useToast()
+  
   const [theme, setTheme] = useState<"light" | "dark" | "system">("system")
   const [isLoading, setIsLoading] = useState(false)
 
@@ -52,18 +52,9 @@ export default function SettingsPage() {
         }),
       )
 
-      toast({
-        id: "saved",
-        title: "Settings saved",
-        description: "Your preferences have been updated successfully.",
-      })
+      toast.success("Settings saved successfully!")
     } catch (error) {
-      toast({
-        id: "error-saving",
-        title: "Error",
-        description: "Failed to save settings. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to save settings. Please try again.")
     } finally {
       setIsLoading(false)
     }

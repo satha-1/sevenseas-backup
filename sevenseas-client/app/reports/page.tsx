@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -697,7 +697,7 @@ const ProjectFeasibilityReport = ({
   isLoadingCosts: boolean
 }) => {
   const { updateSite } = useSites()
-  const { toast } = useToast()
+  
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [editableData, setEditableData] = useState<EditableSiteData>({
@@ -727,18 +727,9 @@ const ProjectFeasibilityReport = ({
       })
       
       setIsEditing(false)
-      toast({
-        id: "updated",
-        title: "Site Updated",
-        description: "Site data has been successfully updated.",
-      })
+      toast.success("Site data updated successfully.")
     } catch (error) {
-      toast({
-        id: "failed",
-        variant: "destructive",
-        title: "Update Failed",
-        description: "Failed to update site data. Please try again.",
-      })
+      toast.error("Failed to update site data. Please try again.")
     } finally {
       setIsSaving(false)
     }
@@ -964,7 +955,7 @@ const ProjectFeasibilityReport = ({
 
 export default function ReportsPage() {
   const { sites, isLoading, isError, error, refresh } = useSites()
-  const { toast } = useToast()
+  
   const isMobile = useMediaQuery("(max-width: 768px)")
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedSite, setSelectedSite] = useState<AdvancedSite | null>(null)
@@ -1171,12 +1162,7 @@ export default function ReportsPage() {
   const siteToExport = activeTab === "initialization" ? selectedSite : selectedFeasibilitySite;
   
   if (!siteToExport) {
-    toast({
-      id: "no-site-selected",
-      variant: "destructive",
-      title: "No Site Selected",
-      description: "Please select a site from the left panel to export the report.",
-    });
+    toast.success("Please select a site to export the report.");
     return;
   }
 
@@ -1184,11 +1170,7 @@ export default function ReportsPage() {
   //const costData = buildCostData(fullSiteData);
 
   if (!fullSiteData) {
-    toast({
-      id: "site-not-found",
-      variant: "destructive",
-      title: "Site Data Not Found",
-    });
+    toast.error("Failed to retrieve full site data.");
     return;
   }
   

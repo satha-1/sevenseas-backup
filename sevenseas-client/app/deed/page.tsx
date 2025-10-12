@@ -30,7 +30,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -441,7 +441,7 @@ const AnalyticsSummaryCard = ({
 export default function CompletedAgreementsPage() {
   const { getAgreementsByStatus, isLoading, isError, refresh } = useAgreements()
   const prefetchAgreement = usePrefetchAgreement()
-  const { toast } = useToast()
+  
   const isMobile = useMediaQuery("(max-width: 768px)")
 
   const [searchTerm, setSearchTerm] = useState("")
@@ -622,11 +622,7 @@ export default function CompletedAgreementsPage() {
 
   const handleDownload = useCallback(
     (agreementId: string) => {
-      toast({
-        id: "download",
-        title: "Download started",
-        description: `Agreement ${agreementId} is being downloaded.`,
-      })
+      toast.success("Download feature coming soon!")
     },
     [toast],
   )
@@ -644,20 +640,11 @@ export default function CompletedAgreementsPage() {
 
   const handleViewFullAgreement = async () => {
     if (!selectedAgreement) {
-      toast({
-        id: "no-agreement-selected",
-        variant: "destructive",
-        title: "No Agreement Selected",
-        description: "Please select an agreement to view.",
-      })
+      toast.error("No agreement selected")
       return
     }
 
-    toast({
-      id: "view-agreement-loading",
-      title: "Opening full agreement",
-      description: "Loading agreement document...",
-    })
+    toast.loading("Loading agreement...", { id: "view-agreement" })
 
     try {
       const response = await fetch("/agreement-template.html")
@@ -703,21 +690,11 @@ export default function CompletedAgreementsPage() {
         newWindow.document.write(htmlTemplate)
         newWindow.document.close()
       } else {
-        toast({
-          id: "popup-blocked",
-          variant: "destructive",
-          title: "Popup Blocked",
-          description: "Please allow popups for this site to view the agreement.",
-        })
+        toast.error("Could not open new window", { id: "view-agreement" })
       }
     } catch (error) {
       console.error("Error viewing full agreement:", error)
-      toast({
-        id: "view-agreement-error",
-        variant: "destructive",
-        title: "Error Displaying Agreement",
-        description: error instanceof Error ? error.message : "Could not load or display the agreement.",
-      })
+      toast.error("Failed to load agreement template", { id: "view-agreement" })
     }
   }
 

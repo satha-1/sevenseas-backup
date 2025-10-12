@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -240,7 +240,7 @@ interface CostEntry {
 }
 
 export default function SiteLibraryPage() {
-  const { toast } = useToast()
+  
   const isMobile = useMediaQuery("(max-width: 768px)")
   const { sites, isLoading, isError, refresh, getSiteById } = useSites()
   const { createSiteCost, isMutating } = useCreateSiteCost()
@@ -282,12 +282,7 @@ export default function SiteLibraryPage() {
 
   const handleSearch = () => {
     if (!searchTerm.trim()) {
-      toast({
-        id: "empty-search",
-        variant: "destructive",
-        title: "Search query required",
-        description: "Please enter a search term to find sites.",
-      })
+      toast.error("Please enter a search term")
       return
     }
     // Search is handled by the filteredSites memo
@@ -306,21 +301,12 @@ export default function SiteLibraryPage() {
     setSelectedSite(site)
     setActiveTab("costs")
     setActiveSite(activeSite)
-    toast({
-      id: "site-selected",
-      title: "Site selected",
-      description: `Now managing costs for ${site.name}`,
-    })
+    toast.success(`Selected site: ${site.name}`)
   }
 
   const handleAddCost = () => {
     if (!selectedSite) {
-      toast({
-        id: "no-site-selected",
-        variant: "destructive",
-        title: "No site selected",
-        description: "Please select a site first to add costs.",
-      })
+      toast.error("Please select a site first")
       return
     }
     setIsAddCostDialogOpen(true)
@@ -328,23 +314,13 @@ export default function SiteLibraryPage() {
 
   const handleSaveCost = async () => {
     if (!selectedCategory || !selectedType || !costValue || !selectedSite) {
-      toast({
-        id: "incomplete-form",
-        variant: "destructive",
-        title: "Incomplete form",
-        description: "Please fill in all required fields.",
-      })
+      toast.error("Please fill in all required fields")
       return
     }
 
     const numericValue = Number.parseFloat(costValue)
     if (isNaN(numericValue) || numericValue <= 0) {
-      toast({
-        id: "invalid-amount",
-        variant: "destructive",
-        title: "Invalid amount",
-        description: "Please enter a valid positive number.",
-      })
+      toast.error("Please enter a valid positive number for the cost value")
       return
     }
 
@@ -376,21 +352,12 @@ export default function SiteLibraryPage() {
       setCostDescription("")
       setIsAddCostDialogOpen(false)
 
-      toast({
-        id: "cost-added",
-        title: "Cost added successfully",
-        description: `Added ${selectedType} to ${selectedSite.name}`,
-      })
+      toast.success("Cost entry added successfully")
 
       // Refresh costs
       refreshCosts()
     } catch (error) {
-      toast({
-        id: "cost-add-error",
-        variant: "destructive",
-        title: "Failed to add cost",
-        description: "There was an error adding the cost entry. Please try again.",
-      })
+      toast.error("Failed to add cost entry. Please try again.")
     }
   }
 
@@ -400,19 +367,9 @@ export default function SiteLibraryPage() {
     try {
       await deleteSiteCost(costId)
 
-      toast({
-        id: "cost-delete-success",
-        variant: "destructive",
-        title: "Cost deleted",
-        description: "The site cost entry has been successfully deleted.",
-      })
+      toast.success("Cost entry deleted successfully")
     } catch (error) {
-      toast({
-        id: "cost-delete-error",
-        variant: "destructive",
-        title: "Failed to delete cost",
-        description: "There was an error deleting the cost entry. Please try again.",
-      })
+      toast.error("Failed to delete cost entry. Please try again.")
     }
   }
 

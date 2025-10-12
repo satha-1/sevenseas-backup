@@ -22,7 +22,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import type { Lot } from "@/types/Lot"
@@ -236,7 +236,7 @@ const FORM_STEPS = [
 
 export default function NewPropertyPage() {
   const router = useRouter()
-  const { toast } = useToast()
+  
   const [siteId] = useState("new")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLotDialogOpen, setIsLotDialogOpen] = useState(false)
@@ -425,12 +425,7 @@ export default function NewPropertyPage() {
   // Save lot (only to local state, not to backend)
   const saveLot = () => {
     if (!lotFormData.lotNumber || !lotFormData.size || !lotFormData.listingPrice) {
-      toast({
-        id: "lot-validation-error",
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Please fill in all required fields for the lot.",
-      })
+      toast.error("Please fill in all required lot fields.")
       return
     }
 
@@ -460,18 +455,9 @@ export default function NewPropertyPage() {
       // Close dialog
       setIsLotDialogOpen(false)
 
-      toast({
-        id: "lot-saved",
-        title: editingLot ? "Lot Updated" : "Lot Added",
-        description: `Lot ${lotFormData.lotNumber} has been ${editingLot ? "updated" : "added"} to the form.`,
-      })
+      toast.success(`Lot ${editingLot ? "updated" : "added"} successfully.`)
     } catch (error) {
-      toast({
-        id: "lot-save-error",
-        variant: "destructive",
-        title: "Error",
-        description: `An error occurred while ${editingLot ? "updating" : "adding"} the lot.`,
-      })
+      toast.error("An error occurred while saving the lot.")
     }
   }
 
@@ -482,18 +468,9 @@ export default function NewPropertyPage() {
       setLocalLots(filteredLots)
       updateFormData({ lots: filteredLots, totalLots: filteredLots.length })
 
-      toast({
-        id: "lot-deleted",
-        title: "Lot Deleted",
-        description: "The lot has been removed from the form.",
-      })
+      toast.success("Lot removed successfully.")
     } catch (error) {
-      toast({
-        id: "lot-delete-error",
-        variant: "destructive",
-        title: "Error",
-        description: "An error occurred while removing the lot.",
-      })
+      toast.error("An error occurred while removing the lot.")
     }
   }
 
@@ -516,24 +493,14 @@ export default function NewPropertyPage() {
         !formData.surveyorName ||
         !formData.planDate
       ) {
-        toast({
-          id: "form-validation-error",
-          variant: "destructive",
-          title: "Validation Error",
-          description: "Please fill in all required fields.",
-        })
+        toast.error("Please fill in all required fields.")
         setIsSubmitting(false)
         return
       }
 
       // Check if lots are defined
       if (localLots.length === 0) {
-        toast({
-          id: "no-lots-error",
-          variant: "destructive",
-          title: "No Lots Defined",
-          description: "Please define at least one lot for the site.",
-        })
+        toast.error("Please define at least one lot for the site.")
         setIsSubmitting(false)
         return
       }
@@ -582,21 +549,12 @@ export default function NewPropertyPage() {
       // Create the site with lots - this is the only API call we make
       const newSite = await createSite(siteData)
 
-      toast({
-        id: "property-created",
-        title: "Site Created Successfully",
-        description: "The new land site and all lots have been created.",
-      })
+      toast.success("Site created successfully.")
 
       // Redirect to property management page
       router.push("/property-management")
     } catch (error) {
-      toast({
-        id: "property-creation-error",
-        variant: "destructive",
-        title: "Error",
-        description: "An error occurred while creating the site.",
-      })
+      toast.error("An error occurred while creating the site.")
     } finally {
       setIsSubmitting(false)
     }

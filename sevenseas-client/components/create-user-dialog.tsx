@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useToast } from "@/components/ui/use-toast"
+import {toast} from "react-hot-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth} from "@/contexts/auth-context"
 import { UserRole } from "@/types/User"
@@ -27,7 +27,6 @@ interface CreateUserDialogProps {
 
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
   const { createUser } = useAuth()
-  const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [formData, setFormData] = useState({
@@ -52,12 +51,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
 
     try {
       if (!formData.name || !formData.email || !formData.role) {
-        toast({
-          id: crypto.randomUUID(),
-          variant: "destructive",
-          title: "Validation Error",
-          description: "Please fill in all required fields.",
-        })
+        toast("Please fill in all required fields.")
         setIsSubmitting(false)
         return
       }
@@ -68,27 +62,13 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
       })
 
       if (newUser) {
-        toast({
-          id: crypto.randomUUID(),
-          title: "User Created",
-          description: `${formData.name} has been added successfully.`,
-        })
+        toast(`${formData.name} has been added successfully.`)
         onOpenChange(false)
       } else {
-        toast({
-          id: crypto.randomUUID(),
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to create user. Please try again.",
-        })
+        toast("Failed to create user. Please try again.")
       }
     } catch (error) {
-      toast({
-        id: crypto.randomUUID(),
-        variant: "destructive",
-        title: "Error",
-        description: "An unexpected error occurred.",
-      })
+      toast("An unexpected error occurred.")
     } finally {
       setIsSubmitting(false)
     }
@@ -138,6 +118,12 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                   <SelectItem value="sales_manager">Sales Manager</SelectItem>
                   <SelectItem value="assistant_sales_manager">Assistant Sales Manager</SelectItem>
                   <SelectItem value="sales_executive">Sales Executive</SelectItem>
+                  <SelectItem value="recovery_officer">Recovery Officer</SelectItem>
+                  <SelectItem value="accountant">Accountant</SelectItem>
+                  <SelectItem value="assistant_accountant">Assistant Accountant</SelectItem>
+                  <SelectItem value="legal_officer">Legal Officer</SelectItem>
+                  <SelectItem value="development_officer">Development Officer</SelectItem>
+                  <SelectItem value="customer">Customer</SelectItem>
                 </SelectContent>
               </Select>
             </div>
