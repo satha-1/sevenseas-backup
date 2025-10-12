@@ -133,6 +133,7 @@ export const MODULES: Record<string, { label: string; submodules: string[] }> = 
       "Payments",
       "Cost Management",
       "Account Management",
+      "Clients",
     ],
   },
 

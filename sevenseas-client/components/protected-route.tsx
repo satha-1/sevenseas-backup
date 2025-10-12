@@ -11,15 +11,33 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
 
   useEffect(() => {
-    if (!isLoading) {
-      if (!user && pathname !== "/login") router.push("/login")
-      if (user && pathname === "/login") router.push("/")
-      if (user?.mustChangePassword && pathname !== "/profile") router.push("/profile")
-      if (user?.logged_before === false && pathname !== "/profile") router.push("/profile")
-    }
-  }, [user, isLoading, pathname])  
+    if (isLoading) return
 
-  // Show a spinner while checking auth
+    // Redirect unauthenticated users away from protected pages
+    if (!user && pathname !== "/login") {
+      router.replace("/login")
+      return
+    }
+
+    // Redirect logged-in users away from login page
+    if (user && pathname === "/login") {
+      router.replace("/")
+      return
+    }
+
+    // Force password/profile update if required
+    if (user?.mustChangePassword && pathname !== "/profile") {
+      router.replace("/profile")
+      return
+    }
+
+    if (user?.logged_before === false && pathname !== "/profile") {
+      router.replace("/profile")
+      return
+    }
+  }, [user, isLoading, pathname, router])
+
+  // Show loading spinner while auth is loading
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -28,9 +46,12 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     )
   }
 
-if (pathname === "/login" || user) {
-  return <>{children}</>
-}
+  // Render login page freely
+  if (pathname === "/login") return <>{children}</>
 
+  // **Render children if the user is logged in**
+  if (user) return <>{children}</>
+
+  // Default fallback (while redirecting)
   return null
 }

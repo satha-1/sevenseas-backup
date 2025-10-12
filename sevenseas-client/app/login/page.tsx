@@ -11,10 +11,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
+console.log("✅ LoginPage rendered");
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -22,7 +23,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const { login, user } = useAuth()
   const router = useRouter()
-  const { toast } = useToast()
+  
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -33,31 +34,17 @@ export default function LoginPage() {
   
       if (success && user) {
         if (user.logged_before === false) {
-          toast({
-            title: "Welcome!",
-            description: "Reset your password to keep safe your account.",
-          })
+          toast("Welcome! Please update your profile.")
           router.push("/profile")
         } else {
-          toast({
-            title: "Login successful",
-            description: "Welcome to SevenSeas Lands Admin Dashboard",
-          })
+          toast.success("Login successful!")
           router.push("/")
         }
       } else {
-        toast({
-          variant: "destructive",
-          title: "Login failed",
-          description: "Invalid email or password.",
-        })
+        toast.error("Invalid email or password. Please try again.")
       }
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Login error",
-        description: "An unexpected error occurred. Please try again.",
-      })
+      toast.error("An error occurred during login. Please try again.")
     } finally {
       setIsLoading(false)
     }

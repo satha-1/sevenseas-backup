@@ -15,7 +15,7 @@ import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 import { format } from "date-fns"
 import Link from "next/link"
 import Image from "next/image"
@@ -486,7 +486,7 @@ export default function PaymentsPage() {
   const { agreements, isLoading, isError, error, refresh, updateAgreement } = useAgreements()
   const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
-  const { toast } = useToast()
+  
 
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
@@ -652,10 +652,7 @@ export default function PaymentsPage() {
         }
       }
       
-      toast({
-        title: "Payment Updated",
-        description: `Payment has been ${confirmationAction}.`,
-      })
+      toast.success(`Payment has been ${confirmationAction}`)
       refreshPayments()
       refresh() // Refresh agreements as well
       
@@ -663,11 +660,7 @@ export default function PaymentsPage() {
       setConfirmationPayment(null)
       setConfirmationAction(null)
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error?.message || "Failed to update payment status.",
-      })
+      toast.error(error?.message || "Failed to update payment")
     }
   }
 
@@ -683,11 +676,7 @@ export default function PaymentsPage() {
     const agreement = agreements?.find(a => a.id === (payment.agreementId || payment.installmentId))
 
     if (!agreement) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Could not find agreement for this payment.",
-      })
+      toast.error("Could not find agreement for this payment.")
       return
     }
 
@@ -708,16 +697,9 @@ export default function PaymentsPage() {
 
     try {
       await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-      toast({
-        title: "Receipt Downloaded",
-        description: "Payment receipt has been downloaded successfully.",
-      })
+      toast.success("Payment receipt has been downloaded successfully.")
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Download Failed",
-        description: "Failed to download receipt. Please try again.",
-      })
+      toast.error("Failed to download receipt. Please try again.")
     }
   }
 
@@ -725,26 +707,16 @@ export default function PaymentsPage() {
     if (!selectedAgreement) return
 
     if (paymentType === "installment" && !selectedInstallment) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please select an installment to pay.",
-      })
+      toast.error
       return
     }
 
     if (!paymentAmount || Number.parseFloat(paymentAmount) <= 0) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please enter a valid payment amount.",
-      })
+      toast.error("Please enter a valid payment amount")
       return
     }
 
     try {
- console.log("lotttttttttttttttttttttttttt", selectedAgreement.lotIds.map(lot => lot._id).join(", "));
- 
       
       const formData = new FormData()
       formData.append("paymentType", paymentType)
@@ -808,11 +780,7 @@ export default function PaymentsPage() {
           await downloadReceiptAsImage(receiptData, `receipt-${receiptData.receiptNumber}`)
         } catch (fallbackError) {
           console.error("Both receipt methods failed:", fallbackError)
-          toast({
-            variant: "destructive", 
-            title: "Download Failed",
-            description: "Payment recorded successfully but receipt download failed.",
-          })
+          toast.error("Payment recorded but failed to generate receipt. Please try downloading it from the payment history.")
         }
       }
 
@@ -837,25 +805,15 @@ export default function PaymentsPage() {
             
             await updateAgreement(selectedAgreement.id, updates)
             
-            toast({
-              title: "Installment Updated",
-              description: `Installment ${installmentIndex + 1} marked as paid.${allPaid ? " Agreement completed!" : ""}`,
-            })
+            toast.success("Installment marked as paid")
           }
         } catch (error) {
           console.error("Failed to mark installment as paid:", error)
-          toast({
-            variant: "destructive",
-            title: "Warning",
-            description: "Payment recorded but failed to update installment status. Please refresh the page.",
-          })
+          toast.error("Payment recorded but failed to update installment status. Please check the agreement details.")
         }
       }
 
-      toast({
-        title: "Payment Recorded",
-        description: `Payment of LKR${Number.parseFloat(paymentAmount).toLocaleString()} has been recorded successfully. Receipt downloaded automatically.`,
-      })
+      toast.success("Payment recorded successfully")
 
       setSelectedAgreement(null)
       setSelectedInstallment(null)
@@ -868,11 +826,7 @@ export default function PaymentsPage() {
       refreshPayments()
       refresh()
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error?.message || "Failed to record payment. Please try again.",
-      })
+      toast.error(error?.message || "Failed to record payment")
     }
   }
 

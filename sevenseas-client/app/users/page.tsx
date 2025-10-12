@@ -40,9 +40,11 @@ import { ChangeRoleDialog } from "@/components/change-role-dialog"
 import { DeleteUserDialog } from "@/components/delete-user-dialog"
 import { User } from "@/types/User"
 import { UserPermission, PermissionAction, MODULES, STANDARD_ACTIONS,SubModulePermissions } from "@/types/User";
-import { useToast } from "@/components/ui/use-toast"
 import { ChevronDown } from "lucide-react"
 import PermissionModal from "@/components/permission-modal"
+import { toast } from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import { useSearchParams } from 'next/navigation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 interface UserWithUIPermissions extends User {
@@ -50,7 +52,6 @@ interface UserWithUIPermissions extends User {
 }
 
 export default function UsersPage() {
-  const { toast } = useToast()
   const { getAllUsers/*, hasPermission*/ } = useAuth()
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedRole, setSelectedRole] = useState<string>("all")
@@ -63,6 +64,7 @@ export default function UsersPage() {
 
   const [allUsers, setAllUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
+  const router = useRouter()
 
   React.useEffect(() => {
     const initialExpanded: Record<string, Record<string, boolean>> = {};
@@ -171,17 +173,21 @@ export default function UsersPage() {
         role: user.role,
         permissions: user.permissions,
       })
-
-      toast({
+      toast.success("Permissions updated successfully for");
+      // Redirect to same page but with tab query
+      router.push("/users?tab=set-permissions");
+      window.location.reload();
+      /*toast(
         title: "User Updated",
         description: `Permissions for ${user.name} updated.`,
-      })
+      })*/
     } catch (err: any) {
-      toast({
+      toast.error(err.response?.data?.error || "An error occurred while saving");
+      /*toast(
         title: "Failed to Save",
         description: err.response?.data?.error || "An error occurred while saving.",
         variant: "destructive",
-      })
+      })*/
     }
   }
 
@@ -338,9 +344,10 @@ const getUserPermissionsForModalNested = (user: User) => {
       })
     })
   })
-
   return perms
 }
+const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab") || "all-users";
 
   return (
     <RoleGuard 
@@ -372,13 +379,13 @@ const getUserPermissionsForModalNested = (user: User) => {
           )}
         </div>
 
-        <Tabs defaultValue="all-users" className="space-y-4">
+        <Tabs defaultValue={initialTab} className="space-y-4">
           <div className="flex items-center justify-between">
             <TabsList>
-              <TabsTrigger value="all-users">All Users</TabsTrigger>
-              <TabsTrigger value="active-users">Active Users</TabsTrigger>
-              <TabsTrigger value="user-activity">User Activity</TabsTrigger>
-              <TabsTrigger value="set-permissions">Set Permissions</TabsTrigger>
+            <TabsTrigger value="all-users">All Users</TabsTrigger>
+        <TabsTrigger value="active-users">Active Users</TabsTrigger>
+        <TabsTrigger value="user-activity">User Activity</TabsTrigger>
+        <TabsTrigger value="set-permissions">Set Permissions</TabsTrigger>
             </TabsList>
 
             <div className="flex items-center gap-2">

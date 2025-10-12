@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { useUsers } from "@/contexts/user-context"
 import type { ClientTitle } from "@/types/Client"
 
@@ -39,7 +39,7 @@ export default function EditClientPage() {
   const params = useParams()
   const router = useRouter()
   const { users, updateUser } = useUsers()
-  const { toast } = useToast()
+  
 
   const [client, setClient] = useState<any | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -132,12 +132,7 @@ export default function EditClientPage() {
       if (!client || isSaving) return
 
       if (!validateForm()) {
-        toast({
-          id: "validation-error",
-          title: "Validation Error",
-          description: "Please fill in all required fields correctly.",
-          variant: "destructive",
-        })
+        toast("Please fix the errors in the form.")
         return
       }
 
@@ -153,21 +148,12 @@ export default function EditClientPage() {
 
         await updateUser(client._id, updatedData)
 
-        toast({
-          id: "client-updated",
-          title: "Client updated",
-          description: "The client information has been successfully updated.",
-        })
+        toast("Client updated successfully!")
 
         router.push("/clients")
       } catch (error) {
         console.error("Error updating client:", error)
-        toast({
-          id: "update-error",
-          title: "Error",
-          description: "Failed to update client. Please try again.",
-          variant: "destructive",
-        })
+        toast("Failed to update client. Please try again.")
       } finally {
         setIsSaving(false)
       }

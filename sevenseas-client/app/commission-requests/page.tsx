@@ -44,7 +44,7 @@ import { Separator } from "@/components/ui/separator"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { useCommissionRequests } from "@/hooks/use-commission-requests"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import type { CommissionRequest, CommissionEntry } from "@/types/CommissionRequest"
 import type { Agreement, Installment } from "@/types/Agreement"
 import { Textarea } from "@/components/ui/textarea"
@@ -1525,7 +1525,7 @@ const Pagination = ({
 // Main Page Component
 export default function CommissionRequestsManagementPage() {
   const router = useRouter()
-  const { toast } = useToast()
+  
   const [searchQuery, setSearchQuery] = useState("")
   const [activeTab, setActiveTab] = useState("all")
   const [statusFilter, setStatusFilter] = useState<string | null>(null)
@@ -1552,19 +1552,10 @@ export default function CommissionRequestsManagementPage() {
       // Automatically refresh data after successful action (non-blocking)
       mutate()
 
-      toast({
-        id: "success",
-        title: "✅ Manager Approval Successful",
-        description: "Commission request has been approved by sales manager and is now ready for admin review.",
-      })
+      toast.success("Commission request has been approved by sales manager and is now ready for admin review.")
     } catch (error: any) {
       console.error("Error approving commission request:", error)
-      toast({
-        id: "error",
-        title: "❌ Manager Approval Failed", 
-        description: error.message || "Failed to approve commission request as manager",
-        variant: "destructive",
-      })
+      toast.error(error.message || "Failed to approve commission request as manager")
     } finally {
       setIsUpdating(false)
     }
@@ -1588,22 +1579,10 @@ export default function CommissionRequestsManagementPage() {
       // Automatically refresh data after successful action (non-blocking)
       mutate()
 
-      toast({
-        id: "success",
-        title: "🎉 Final Approval Complete",
-        description: `Commission request has been fully processed! Payments of ${new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "LKR",
-        }).format(agreementAmount * ((request?.commissionTotalPercentageInRequest || 0) / 100))} have been created.`,
-      })
+      toast.success("✅ Commission request has been fully approved and processed.")
     } catch (error: any) {
       console.error("Error approving commission request:", error)
-      toast({
-        id: "error",
-        title: "❌ Admin Approval Failed",
-        description: error.message || "Failed to process final admin approval",
-        variant: "destructive",
-      })
+      toast.error(error.message || "Failed to approve commission request as admin")
     } finally {
       setIsUpdating(false)
     }
@@ -1621,19 +1600,10 @@ export default function CommissionRequestsManagementPage() {
       // Automatically refresh data after successful action (non-blocking)
       mutate()
 
-      toast({
-        id: "success",
-        title: "🚫 Request Rejected",
-        description: `Commission request has been rejected${rejectionMessage ? ': ' + rejectionMessage.substring(0, 50) + (rejectionMessage.length > 50 ? '...' : '') : '.'}`,
-      })
+      toast.success("Commission request has been rejected.")
     } catch (error: any) {
       console.error("Error rejecting commission request:", error)
-      toast({
-        id: "error",
-        title: "❌ Rejection Failed",
-        description: error.message || "Failed to reject commission request",
-        variant: "destructive",
-      })
+      toast.error(error.message || "Failed to reject commission request")
     } finally {
       setIsUpdating(false)
     }

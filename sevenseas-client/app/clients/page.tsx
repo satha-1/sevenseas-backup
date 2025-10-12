@@ -40,7 +40,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserProvider, useUsers } from "@/contexts/user-context"
@@ -92,7 +92,7 @@ function ClientsPageContent() {
     nic: "",
   })
   const [isFilterExpanded, setIsFilterExpanded] = useState(false)
-  const { toast } = useToast()
+  
 
   // Memoized filtered users to prevent unnecessary recalculations
   const filteredUsers = useMemo(() => {
@@ -178,12 +178,7 @@ function ClientsPageContent() {
 
   const handleDeleteClient = useCallback(() => {
     if (!clientToDelete) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "No client selected for deletion.",
-        variant: "destructive",
-      })
+      toast("No client selected for deletion.")
       return
     }
 
@@ -191,20 +186,11 @@ function ClientsPageContent() {
       deleteUser(clientToDelete)
       setIsDeleteDialogOpen(false)
       setClientToDelete(null)
-      toast({
-        id: "deleted",
-        title: "Client deleted",
-        description: "The client has been successfully removed from the system.",
-      })
+      toast("The client has been successfully removed from the system.")
     } else {
       setIsDeleteDialogOpen(false)
       setClientToDelete(null)
-      toast({
-        id: "denied",
-        title: "Permission denied",
-        description: "You don't have permission to delete clients.",
-        variant: "destructive",
-      })
+      toast("You don't have permission to delete clients.")
     }
   }, [clientToDelete, , deleteUser, toast])
 

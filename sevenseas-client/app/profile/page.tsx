@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { UserRole } from "@/types/User"
 import { safeLocalStorage } from "@/lib/safeLocalStorage";
@@ -41,7 +41,7 @@ type ExtendedUser = {
 export default function ProfilePage() {
   const { user, isLoading, updateUser,changePassword } = useAuth()
   const router = useRouter()
-  const { toast } = useToast()
+  
   const [isSaving, setIsSaving] = useState(false)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -172,22 +172,13 @@ export default function ProfilePage() {
       }
 
       // Show success message
-      toast({
-        id: "profile-update",
-        title: "Profile updated",
-        description: "Your profile has been updated successfully.",
-      })
+      toast.success("Profile updated successfully")
 
       // Force a reload to update the UI with new user data
       window.location.reload()
     } catch (error) {
       console.error("Error saving profile:", error)
-      toast({
-        id: "profile-update-error",
-        title: "Error",
-        description: "Failed to update profile. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to save profile. Please try again.")
     } finally {
       setIsSaving(false)
     }
@@ -200,27 +191,16 @@ export default function ProfilePage() {
     try {
       const success = await changePassword(user.email, newPassword);
       if (success) {
-        toast({
-          title: "Password Changed",
-          description: "Your password has been updated successfully.",
-        });
+        toast.success("Password changed successfully. Please log in again.");
         setShowPasswordModal(false);
         setNewPassword("");
         router.push("/");
       } else {
-        toast({
-          title: "Error",
-          description: "Failed to change password. Try again.",
-          variant: "destructive",
-        });
+        toast.error("Failed to change password. Please try again.");
       }
     } catch (err) {
       console.error(err);
-      toast({
-        title: "Error",
-        description: "Something went wrong while changing your password.",
-        variant: "destructive",
-      });
+      toast.error("An error occurred while changing the password.");
     } finally {
       setIsChangingPassword(false);
     }

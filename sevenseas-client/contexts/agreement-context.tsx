@@ -66,9 +66,9 @@ export function AgreementProvider({ children, options = {} }: AgreementProviderP
   const { refresh: refreshUpcoming } = useUpcomingPayments()
   const { refresh: refreshStats } = useAgreementStats()
 
-  const getAgreementsByStatus = (status: AgreementStatus) => agreements.filter((a) => a.status === status)
+  const getAgreementsByStatus = (status: AgreementStatus) => agreements.filter((a: Agreement) => a.status === status)
 
-  const getAgreementsByBuyer = (buyerId: string) => agreements.filter((a) => a.buyerId._id === buyerId)
+  const getAgreementsByBuyer = (buyerId: string) => agreements.filter((a: Agreement) => a.buyerId._id === buyerId)
 
   const getSignedAgreementsByCurrentUser = () => {
     const storedUser = safeLocalStorage.getItem("sevenseas_user")
@@ -79,7 +79,7 @@ export function AgreementProvider({ children, options = {} }: AgreementProviderP
 
     if (!userId) return []
 
-    return agreements.filter((a) => a.status === "Signed" && a.createdBy === userId)
+    return agreements.filter((a: Agreement) => a.status === "Signed" && a.createdBy === userId)
   }
 
   const handleMarkInstallmentPaid = async (agreementId: string, installmentIndex: number) => {

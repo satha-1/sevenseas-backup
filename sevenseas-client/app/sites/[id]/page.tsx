@@ -9,7 +9,7 @@ import { useSite } from "@/hooks/use-sites"
 import { useSiteLots } from "@/hooks/use-lots"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -423,7 +423,7 @@ export default function SiteDetailsPage() {
   const [selectedLotsDetails, setSelectedLotsDetails] = useState<any[]>([])
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState<boolean>(false)
 
-  const { toast } = useToast()
+  
 
   useEffect(() => {
     if (!siteLoading && !siteError) {
@@ -460,11 +460,7 @@ export default function SiteDetailsPage() {
       // Check if site has a team assigned
       if (!site.teamId || site.teamId === 'default-team-id' || site.manager === 'N/A' || !site.manager) {
         console.log("Site team or manager not assigned:", site.teamId, site.manager)
-        toast({
-          title: "Team not assigned",
-          description: "This site hasn't been assigned to a team yet. Please assign a team before creating quotations.",
-          variant: "destructive",
-        })
+        toast.error("Cannot create a Quotation. The site does not have a team or manager assigned.")
         return
       }
 

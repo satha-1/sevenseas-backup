@@ -27,13 +27,14 @@ export function RoleGuard({ children, requiredRole, requiredPermission, fallback
   useEffect(() => {
     if (isLoading || redirected.current) return;
 
-    // Not logged in → go to login
-    if (!user) {
+    // Skip redirect if already on login page
+    if (!user && pathname !== "/login") {
       redirected.current = true;
       router.replace("/login");
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, pathname]);
 
+  // Show loading spinner while auth is loading
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -42,6 +43,12 @@ export function RoleGuard({ children, requiredRole, requiredPermission, fallback
     );
   }
 
+  // Always allow login page to render children
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
+
+  // Handle role/permission checks
   const permissionsArray = requiredPermission
     ? Array.isArray(requiredPermission)
       ? requiredPermission
@@ -53,7 +60,9 @@ export function RoleGuard({ children, requiredRole, requiredPermission, fallback
     ((!requiredRole && !requiredPermission) ||
       (requiredRole && hasRole(requiredRole)) ||
       (permissionsArray.length > 0 &&
-        permissionsArray.some(perm => user.permissions?.[perm.module]?.[perm.submodule]?.[perm.action])));
+        permissionsArray.some(
+          (perm) => user.permissions?.[perm.module]?.[perm.submodule]?.[perm.action]
+        )));
 
   if (!hasAccess) return fallback || <div></div>;
 

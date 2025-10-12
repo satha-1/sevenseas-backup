@@ -36,8 +36,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-// import { useToast } from "@/components/ui/use-toast"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -79,6 +78,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Switch } from "@/components/ui/switch"
 import { RoleGuard } from "@/components/role-guard"
+import { errorMonitor } from "events"
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -392,7 +392,7 @@ const EditableAgreementRow = ({
   const [isSaving, setIsSaving] = useState(false)
   const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
-  const { toast } = useToast()
+  
   const { updateAgreement } = useAgreements()
   // const { updateLot } = useSiteLots(typeof agreement.siteId === "string" ? agreement.siteId : null) // This line can be kept or removed if updateLot is not used elsewhere. For safety, let's keep it as per "do not change anything else" but it won't be used for this specific logic.
   const { batchUpdate: batchUpdateLots } = useBatchLotOperations()
@@ -538,12 +538,7 @@ const EditableAgreementRow = ({
               await batchUpdateLots(lotUpdates)
             } catch (error) {
               console.error("Failed to batch update lot statuses:", error)
-              toast({
-                // id: "batch-lot-update-error",
-                variant: "destructive",
-                title: "Error updating lot statuses",
-                description: "Could not update status for associated lots. Agreement will still be saved.",
-              })
+              toast("Could not update status for associated lots. Agreement will still be saved.")
               // Depending on desired behavior, you might re-throw the error
               // or allow onSave(editedAgreement) to proceed.
               // The original code continued on individual lot update errors.
@@ -551,23 +546,13 @@ const EditableAgreementRow = ({
           }
         } else {
           console.warn("Site ID could not be determined for batch lot update. Skipping lot status updates.")
-          toast({
-            // id: "batch-lot-siteid-warning",
-            variant: "default",
-            title: "Lot status update skipped",
-            description: "Site ID could not be determined. Lot statuses were not updated.",
-          })
+          toast( "Site ID could not be determined. Lot statuses were not updated.")
         }
       }
 
       await onSave(editedAgreement)
     } catch (error) {
-      toast({
-        // id: "save-error",
-        variant: "destructive",
-        title: "Error saving changes",
-        description: "There was a problem saving your changes. Please try again.",
-      })
+      toast("There was a problem saving your changes. Please try again.")
     } finally {
       setIsSaving(false)
     }
@@ -1143,7 +1128,7 @@ export default function AgreementsPage() {
   // console.log(`agreements page normal: ${agreements}`)
 
   const prefetchAgreement = usePrefetchAgreement()
-  const { toast } = useToast()
+  
   const isMobile = useMediaQuery("(max-width: 768px)")
   const [filteredAgreements, setFilteredAgreements] = useState<Agreement[]>([])
   const [searchTerm, setSearchTerm] = useState("")
@@ -1339,11 +1324,11 @@ export default function AgreementsPage() {
 const handleDownload = async (agreementId: string) => {
   const agreement = agreements?.find(a => a.id === agreementId)
   if (!agreement) {
-    toast({ variant: "destructive", title: "Agreement not found", description: "Could not find the agreement to download." })
+    toast("Could not find the agreement to download.")
     return
   }
 
-  toast({ title: "Generating PDF", description: "Preparing agreement PDF..." })
+  toast("Preparing agreement PDF...")
 
   try {
     const resp = await fetch("/agreement-template.html")
@@ -1543,13 +1528,10 @@ const handleDownload = async (agreementId: string) => {
     // cleanup
     host.remove()
 
-    toast({
-      title: "Download completed",
-      description: `Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`,
-    })
+    toast(`Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`)
   } catch (err) {
     console.error("PDF generation failed:", err)
-    toast({ variant: "destructive", title: "Download failed", description: "Failed to generate PDF. Please try again." })
+    toast("Failed to generate PDF. Please try again.")
   }
 }
 
@@ -1561,20 +1543,11 @@ const handleDownload = async (agreementId: string) => {
 
   const handleViewFullAgreement = async () => {
     if (!selectedAgreement) {
-      toast({
-        // id: "no-agreement-selected",
-        variant: "destructive",
-        title: "No Agreement Selected",
-        description: "Please select an agreement to view.",
-      })
+      toast("Please select an agreement to view.")
       return
     }
 
-    toast({
-      // id: "view-agreement-loading",
-      title: "Opening full agreement",
-      description: "Loading agreement document...",
-    })
+    toast("Loading agreement document...")
 
     try {
       // Load the HTML template
@@ -2043,21 +2016,11 @@ const handleDownload = async (agreementId: string) => {
         newWindow.document.write(completeHtml)
         newWindow.document.close()
       } else {
-        toast({
-          // id: "popup-blocked",
-          variant: "destructive",
-          title: "Popup blocked",
-          description: "Please allow popups for this site to view the full agreement.",
-        })
+        toast("Please allow popups for this site to view the full agreement.")
       }
     } catch (error) {
       console.error("Error loading agreement template:", error)
-      toast({
-        // id: "template-load-error",
-        variant: "destructive",
-        title: "Error loading template",
-        description: "Could not load the agreement template. Please try again.",
-      })
+      toast("Could not load the agreement template. Please try again.")
     }
   }
 
@@ -2311,20 +2274,11 @@ const handleDownload = async (agreementId: string) => {
                                   onSave={async (updatedAgreement) => {
                                     try {
                                       await updateAgreement(agreement.id, updatedAgreement)
-                                      toast({
-                                        // id: "updated",
-                                        title: "Agreement updated",
-                                        description: "The agreement has been successfully updated.",
-                                      })
+                                      toast("The agreement has been successfully updated.")
                                       setEditingAgreementId(null)
                                       refresh()
                                     } catch (error) {
-                                      toast({
-                                        // id: "error",
-                                        title: "Error updating agreement",
-                                        description: "There was an error updating the agreement. Please try again.",
-                                        variant: "destructive",
-                                      })
+                                      toast("There was an error updating the agreement. Please try again.")
                                     }
                                   }}
                                 />
@@ -2449,20 +2403,11 @@ const handleDownload = async (agreementId: string) => {
                                       onSave={async (updatedAgreement) => {
                                         try {
                                           await updateAgreement(agreement.id, updatedAgreement)
-                                          toast({
-                                            // id: "updated",
-                                            title: "Agreement updated",
-                                            description: "The agreement has been successfully updated.",
-                                          })
+                                          toast("The agreement has been successfully updated.")
                                           setEditingAgreementId(null)
                                           refresh()
                                         } catch (error) {
-                                          toast({
-                                            // id: "error",
-                                            title: "Error updating agreement",
-                                            description: "There was an error updating the agreement. Please try again.",
-                                            variant: "destructive",
-                                          })
+                                          toast("There was an error updating the agreement. Please try again.")
                                         }
                                       }}
                                     />
@@ -2516,20 +2461,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "updated",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -2656,21 +2592,11 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
-                                              // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                            toast("The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
-                                              // id: "updated",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                            toast("There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -2724,20 +2650,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "updated",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -2864,21 +2781,11 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
-                                              // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                            toast("The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
-                                              // id: "updated",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                            toast("There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -2932,20 +2839,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast( "The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "error",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -3071,21 +2969,11 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
-                                              // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                            toast("The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
-                                              // id: "error",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                            toast("There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -3139,20 +3027,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "error",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -3279,21 +3158,18 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
+                                            toast(
                                               // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                              
+                                               "The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
+                                            toast(
                                               // id: "error",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                              
+                                              
+                                                "There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -3347,20 +3223,18 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
+                                        toast(
                                           // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                          
+                                           "The agreement has been successfully updated."
+                                        )
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
+                                        toast(
                                           // id: "error",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                          
+                                           "There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -3487,21 +3361,21 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
+                                            toast(
                                               // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                              
+                                               "The agreement has been successfully updated."
+                                            )
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
+                                            toast(
                                               // id: "error",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                              
+                                              
+                                                "There was an error updating the agreement. Please try again."
+                                              
+                                          )
                                           }
                                         }}
                                       />
