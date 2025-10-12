@@ -86,6 +86,26 @@ export function usePayments(options?: { paymentType?: string; prefetch?: boolean
     [paymentType],
   )
 
+  // Update payment status
+  const updatePayment = useCallback(
+    async (paymentId: string, updates: Partial<Payment>) => {
+      return optimisticUpdate(
+        [CACHE_KEYS.payments, CACHE_KEYS.payment(paymentId), ...(paymentType ? [CACHE_KEYS.paymentsByType(paymentType)] : [])],
+        async () => {
+          const response = await api.put(`/payments/${paymentId}`, updates)
+          return response.data
+        },
+        // Optimistic update
+        {
+          payments: (data?.payments || []).map((payment) => 
+            payment._id === paymentId ? { ...payment, ...updates } : payment
+          ),
+        }
+      )
+    },
+    [paymentType, data?.payments],
+  )
+
   return {
     payments: data?.payments || [], // Extract payments from response object
     isLoading: !error && !data,
@@ -94,6 +114,7 @@ export function usePayments(options?: { paymentType?: string; prefetch?: boolean
     error,
     mutate,
     createPayment,
+    updatePayment,
     refresh: () => mutate(),
     clear: () => mutate({ payments: [] }, false), // Updated clear function
   }
