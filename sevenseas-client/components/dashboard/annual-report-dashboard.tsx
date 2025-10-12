@@ -61,7 +61,7 @@ const AnnualReportDashboard = () => {
         />
         
         <div className='bg-white rounded-xl shadow-lg p-4 mt-4'>
-          <h3 className='text-lg font-semibold mb-4 text-center'>Monthly Totals for {currentYear}</h3>
+          <h3 className='text-lg font-semibold mb-4 text-center'>Monthly Income  Totals for {currentYear} (LKR)</h3>
           <div className='grid grid-cols-4 lg:grid-cols-8 xl:grid-cols-12 text-sm gap-y-4'>
 <div>
     <div>January</div>

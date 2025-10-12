@@ -92,7 +92,7 @@ const MonthlyReportDashboard = () => {
                         value: data?.reservedBlocksOfTheMonth || 0
                     },
                      {
-                        title: "New Lots of This Month",
+                        title: "New lots bought of this Month",
                         value: data?.newLotsOfMonth || 0
                     }
                 ]}
@@ -109,7 +109,7 @@ const MonthlyReportDashboard = () => {
                     value: Math.round(data?.reservedPerchasesOfTheMonth || 0)
                 },
                 {
-                    title: "Perchases Sold of This Month",
+                    title: "Perchases Sold This Month",
                     value: data?.perchasesSoldOfTheMonth || 0
                 }
                 ]}
@@ -118,11 +118,11 @@ const MonthlyReportDashboard = () => {
              <SummaryCard
                 title="Average Pricing"
                 content={[{
-                    title: "Avg Price per Perchase",
+                    title: "Avg Price per Perchase in this month",
                     value: Math.round(data?.AvgSellingPricePerPerchase || 0)
                 },
                 {
-                    title: "Avg Price per Lot",
+                    title: "Avg Price per land in this month",
                     value: Math.round(data?.AvgSellingPricePerLot || 0)
                 }
                 ]}

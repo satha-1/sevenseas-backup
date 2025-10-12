@@ -68,6 +68,14 @@ export function MainNav({ className }: MainNavProps) {
       group: "main_navigation",
     },
     {
+      title: "Analytics",
+      href: "/analitics",
+      icon: <BarChart3 className="h-5 w-5" />,
+      active: pathname === "/analitics",
+        visible: hasActivePermission("main_navigation", "Dashboard", "index"),
+      group: "main_navigation",
+    },
+    {
       title: "Sites",
       href: "/sites",
       icon: <Map className="h-5 w-5" />,
