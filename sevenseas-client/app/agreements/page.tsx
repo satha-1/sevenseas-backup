@@ -1698,316 +1698,447 @@ const handleDownload = async (agreementId: string) => {
 
       // Create the complete HTML document with PDF functionality
       const completeHtml = `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Sevenseas Real Estate - Sales Quotation</title>
-          <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-          <style>
-            body {
-              font-family: Arial, sans-serif;
-              margin: 0;
-              padding: 20px;
-              color: #333;
-              line-height: 1.4;
-            }
-            
-            .container {
-              max-width: none;
-              width: 100%;
-              margin: 0 auto;
-              border: 1px solid #ccc;
-              padding: 20px;
-              box-sizing: border-box;
-            }
-            
-            .header {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              border-bottom: 1px solid #4a7c39;
-              padding-bottom: 10px;
-              margin-bottom: 15px;
-            }
-            
-            .logo-container {
-              display: flex;
-              align-items: center;
-            }
-            
-            .logo {
-              width: 60px;
-              height: 60px;
-              margin-right: 10px;
-            }
-            
-            .company-name {
-              color: #4a7c39;
-            }
-            
-            .company-name h1 {
-              margin: 0;
-              font-size: 24px;
-              font-weight: normal;
-            }
-            
-            .company-name p {
-              margin: 0;
-              font-size: 14px;
-            }
-            
-            .slogan {
-              background-color: #4a7c39;
-              color: white;
-              padding: 10px 15px;
-              border-radius: 5px;
-              text-align: center;
-              max-width: 250px;
-            }
-            
-            .slogan p {
-              margin: 0;
-              font-size: 14px;
-            }
-            
-            .title {
-              text-align: center;
-              border: 1px solid #333;
-              padding: 8px;
-              margin: 15px 0;
-              font-weight: bold;
-              font-size: 16px;
-            }
-            
-            .project {
-              background-color: #b8c4e5;
-              text-align: center;
-              padding: 8px;
-              margin: 15px 0;
-              font-weight: bold;
-              font-size: 14px;
-            }
-            
-            .section-title {
-              background-color: #c2e0b2;
-              text-align: center;
-              padding: 8px;
-              margin: 15px 0;
-              font-weight: bold;
-              font-size: 14px;
-            }
-            
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 15px;
-              font-size: 13px;
-            }
-            
-            table, th, td {
-              border: 1px solid #999;
-            }
-            
-            th, td {
-              padding: 10px;
-              text-align: left;
-            }
-            
-            .side-by-side {
-              display: flex;
-              gap: 15px;
-              margin-bottom: 15px;
-              width: 100%;
-            }
-            
-            .side-by-side > div {
-              width: 50%;
-            }
-
-            .side-by-side table {
-              width: 100%;
-            }
-            
-            .footer {
-              margin-top: 16px;
-              font-size: 12px;
-            }
-            
-            .contact-bar {
-              background-color: #4a7c39;
-              color: white;
-              padding: 12px;
-              text-align: center;
-              border-radius: 5px;
-              margin: 15px 0;
-              font-size: 12px;
-            }
-            
-            .disclaimer {
-              font-size: 10px;
-              margin-top: 5px;
-              border-top: 1px solid #ccc;
-              padding-top: 5px;
-              display: flex;
-              justify-content: space-between;
-            }
-            
-            .date-section {
-              text-align: right;
-              margin: 20px 0;
-              font-size: 12px;
-            }
-            
-            .important-note {
-              font-size: 12px;
-              font-style: italic;
-              margin: 10px 0;
-            }
-            
-            .lot-row {
-              background-color: #e8f4e5;
-            }
-            
-            .total-row {
-              font-weight: bold;
-            }
-
-            .date-format {
-              font-family: "Times New Roman", Times, serif;
-              letter-spacing: 0.5px;
-            }
-
-            /* PDF Controls */
-            .pdf-controls {
-              position: fixed;
-              top: 20px;
-              right: 20px;
-              z-index: 1000;
-              background: white;
-              padding: 15px;
-              border-radius: 8px;
-              box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-              border: 1px solid #ddd;
-            }
-            
-            .pdf-controls button {
-              background: #4a7c39;
-              color: white;
-              border: none;
-              padding: 10px 20px;
-              border-radius: 5px;
-              cursor: pointer;
-              font-size: 14px;
-              margin-left: 8px;
-              font-weight: 500;
-            }
-            
-            .pdf-controls button:hover {
-              background: #3a6329;
-            }
-            
-            .pdf-controls button:disabled {
-              background: #ccc;
-              cursor: not-allowed;
-            }
-
-            /* PDF-specific styles */
-            @media print {
-              .pdf-controls {
-                display: none !important;
-              }
-              body {
-                padding: 0;
-              }
-              .container {
-                border: none;
-                padding: 0;
-                max-width: none;
-              }
-            }
-
-            /* Page break controls for PDF */
-            .page-break-before {
-              page-break-before: always;
-              break-before: page;
-            }
-            
-            .avoid-break {
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="pdf-controls">
-            <button onclick="downloadPDF()" id="downloadBtn">Download PDF</button>
-            <button onclick="window.print()">Print</button>
-          </div>
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Sevenseas Real Estate - Feasibility Report</title>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+        <style>
+          @page {
+            size: A4;
+            margin: 0;
+          }
+      
+          * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+          }
+      
+          body {
+            font-family: 'Arial', sans-serif;
+            color: #333;
+            background-color: #f5f5f5;
+            line-height: 1.4;
+            padding: 20px;
+          }
+      
+          .page-container {
+            width: 210mm;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: white;
+            padding: 12mm 15mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+          }
+      
+          /* PDF Controls */
+          .pdf-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            border: 1px solid #ddd;
+          }
           
-          <div id="agreement-content">
-            ${htmlTemplate
-              .replace("<body>", "")
-              .replace("</body>", "")
-              .replace("</html>", "")
-              .replace(/<!DOCTYPE html>[\s\S]*?<body[^>]*>/, "")}
-          </div>
-
-          <script>
-            function downloadPDF() {
-              const button = document.getElementById('downloadBtn');
-              button.disabled = true;
-              button.textContent = 'Generating PDF...';
-              
-              // Add page break before payment plan section
-              const paymentSection = document.querySelector('.section-title');
-              if (paymentSection && paymentSection.textContent.includes('Land Reservation / Payment Plan Details')) {
-                paymentSection.classList.add('page-break-before');
-              }
-              
-              const element = document.getElementById('agreement-content');
-              
-              const filename = 'Agreement_${selectedAgreement.id ? selectedAgreement.id.slice(-6) : "N/A"}_${buyer.fullName?.replace(/[^a-zA-Z0-9]/g, "_") || "Unknown"}.pdf';
-              
-              const opt = {
-                margin: [15, 15, 15, 15],
-                filename: filename,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { 
-                  scale: 2,
-                  useCORS: true,
-                  allowTaint: true,
-                  letterRendering: true,
-                  backgroundColor: '#ffffff',
-                  width: element.scrollWidth,
-                  height: element.scrollHeight
-                },
-                jsPDF: { 
-                  unit: 'mm', 
-                  format: 'a4', 
-                  orientation: 'portrait'
-                },
-                pagebreak: { 
-                  mode: ['css', 'legacy'],
-                  before: '.page-break-before',
-                  avoid: ['.avoid-break', 'table', 'tr']
-                }
-              };
-              
-              html2pdf().set(opt).from(element).save().then(() => {
-                button.disabled = false;
-                button.textContent = 'Download PDF';
-              }).catch((error) => {
-                console.error('PDF generation failed:', error);
-                button.disabled = false;
-                button.textContent = 'Download PDF';
-                alert('Failed to generate PDF. Please try again.');
-              });
+          .pdf-controls button {
+            background: #4a7c39;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 8px;
+            font-weight: 500;
+          }
+          
+          .pdf-controls button:hover {
+            background: #3a6329;
+          }
+          
+          .pdf-controls button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+          }
+      
+          /* Header */
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #4a7c39;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+          }
+      
+          .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+      
+          .logo {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+          }
+      
+          .company-name {
+            color: #4a7c39;
+          }
+      
+          .company-name h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: normal;
+          }
+      
+          .company-name p {
+            margin: 0;
+            font-size: 12px;
+          }
+      
+          .slogan {
+            background-color: #4a7c39;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 5px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 50px;
+          }
+      
+          .slogan p {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.4;
+          }
+      
+          .slogan em {
+            font-style: italic;
+            font-size: 11px;
+          }
+      
+          /* Title */
+          .title {
+            text-align: center;
+            border: 2px solid #333;
+            padding: 10px;
+            margin: 12px 0;
+            font-weight: bold;
+            font-size: 16px;
+            line-height: 1.2;
+          }
+      
+          /* Section Headers */
+          .section-title {
+            background-color: #c2e0b2;
+            text-align: center;
+            padding: 8px 10px;
+            margin: 10px 0 6px 0;
+            font-weight: bold;
+            font-size: 12px;
+            line-height: 1.2;
+          }
+      
+          /* Tables */
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 11px;
+          }
+      
+          table, th, td {
+            border: 1px solid #999;
+          }
+      
+          th, td {
+            padding: 8px;
+            vertical-align: middle;
+            line-height: 1.2;
+          }
+      
+          th {
+            background-color: #f2f6f2;
+            text-align: center;
+            font-weight: bold;
+            font-size: 11px;
+          }
+      
+          td {
+            font-size: 10.5px;
+          }
+      
+          td:first-child {
+            font-weight: 500;
+          }
+      
+          td strong {
+            font-weight: bold;
+          }
+      
+          .num {
+            text-align: right;
+            font-family: 'Consolas', 'Courier New', monospace;
+          }
+      
+          .category-row {
+            background-color: #e6f2e6;
+            font-weight: bold;
+            text-align: left;
+          }
+      
+          .category-row td {
+            vertical-align: middle;
+            padding: 8px;
+            line-height: 1.2;
+          }
+      
+          .subtotal-row {
+            background-color: #f9f9f9;
+            font-weight: bold;
+          }
+      
+          .subtotal-row td {
+            vertical-align: middle;
+            padding: 8px;
+            line-height: 1.2;
+          }
+      
+          /* Footer */
+          .footer {
+            margin-top: auto;
+            padding-top: 10px;
+          }
+      
+          .date-section {
+            text-align: right;
+            margin: 10px 0;
+            font-size: 11px;
+          }
+      
+          .date-section p {
+            margin: 2px 0;
+          }
+      
+          .date-section small {
+            font-size: 9px;
+            color: #666;
+          }
+      
+          .contact-bar {
+            background-color: #4a7c39;
+            color: white;
+            padding: 8px 10px;
+            text-align: center;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 9px;
+            line-height: 1.5;
+          }
+      
+          .disclaimer {
+            font-size: 9px;
+            margin-top: 8px;
+            border-top: 1px solid #ccc;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+      
+          /* Page break controls */
+          .page-break-before {
+            page-break-before: always;
+            break-before: page;
+          }
+          
+          .avoid-break {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+      
+          /* Print Styles */
+          @media print {
+            body {
+              margin: 0;
+              padding: 0;
+              background-color: #ffffff;
             }
-          </script>
-        </body>
-        </html>
+            
+            .page-container {
+              width: 210mm;
+              min-height: 297mm;
+              margin: 0;
+              box-shadow: none;
+              page-break-after: always;
+            }
+      
+            .pdf-controls {
+              display: none !important;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="pdf-controls">
+          <button onclick="downloadPDF()" id="downloadBtn">Download PDF</button>
+          <button onclick="window.print()">Print</button>
+        </div>
+      
+        <div id="report-content">
+          <div class="page-container">
+      
+            <!-- Header -->
+            <div class="header">
+              <div class="logo-container">
+                <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Logo" />
+                <div class="company-name">
+                  <h1>sevenseas</h1>
+                  <p>Residence (Pvt) Ltd</p>
+                </div>
+              </div>
+              <div class="slogan">
+                <p>Sevenseas Real Estate</p>
+                <p><em>Feasibility Report</em></p>
+              </div>
+            </div>
+      
+            <!-- Title -->
+            <div class="title">Feasibility Report - {{ProjectName}}</div>
+      
+            <!-- Project Details -->
+            <div class="section-title">Project Details</div>
+            <table class="avoid-break">
+              <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
+              <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
+              <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
+              <tr><td><strong>Land Perch Purchasing Price</strong></td><td>{{LandPerchPurchasingPrice}}</td></tr>
+              <tr><td><strong>Total Land Purchasing Value</strong></td><td>{{TotalLandPurchasingValue}}</td></tr>
+              <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}} perch</td></tr>
+              <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}} perch</td></tr>
+              <tr><td><strong>Common Reserve Area</strong></td><td>{{CommonReserveArea}} perch</td></tr>
+              <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}} perch</td></tr>
+            </table>
+      
+            <!-- Cost Breakdown -->
+            <div class="section-title">Cost Breakdown</div>
+            <table class="avoid-break">
+              <thead>
+                <tr>
+                  <th>Category / Item</th>
+                  <th style="width: 20%;">Type</th>
+                  <th style="width: 20%;">Amount (LKR)</th>
+                  <th style="width: 12%;">% of Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{CostBreakdownRows}}
+                <tr class="subtotal-row">
+                  <td colspan="2"><strong>Total Project Cost</strong></td>
+                  <td class="num"><strong>{{TotalProjectCost}}</strong></td>
+                  <td class="num"><strong>100%</strong></td>
+                </tr>
+              </tbody>
+            </table>
+      
+            <!-- Sales & Profitability -->
+            <div class="section-title">Sales & Profitability</div>
+            <table class="avoid-break">
+              <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
+              <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">{{DiscountAmount}}</td></tr>
+              <tr><td><strong>After Discount Sale Income</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
+              <tr><td><strong>Total Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
+              <tr><td><strong>Return on Investment (ROI)</strong></td><td class="num">{{ROI}}%</td></tr>
+              <tr><td><strong>Profit Margin</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
+              <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+            </table>
+      
+            <!-- Footer -->
+            <div class="footer">
+              <div class="date-section">
+                <p><strong>{{ReportDate}}</strong></p>
+                <p><small>Date of Issue</small></p>
+              </div>
+              <div class="contact-bar">
+                <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | sevenseasresidence@outlook.com | sevenseasresidence/facebook.lk<br>
+                <strong>No 387B, Vipulasara Mawatha, Hokandara South, Hokandara.</strong><br>
+                No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+                Contact: 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+                Email: info@sevenseasislands.lk | Web: www.sevenseasislands.lk
+              </div>
+              <div class="disclaimer">
+                <div>This is a computer-generated report and does not require a signature</div>
+                <div>Report ID: {{ReportID}}</div>
+              </div>
+            </div>
+      
+          </div>
+        </div>
+      
+        <script>
+          function downloadPDF() {
+            const button = document.getElementById('downloadBtn');
+            button.disabled = true;
+            button.textContent = 'Generating PDF...';
+            
+            const element = document.getElementById('report-content');
+            
+            const projectName = '{{ProjectName}}'.replace(/[^a-zA-Z0-9]/g, '_');
+            const reportId = '{{ReportID}}'.slice(-6) || 'N/A';
+            const filename = \`Feasibility_Report_\${projectName}_\${reportId}.pdf\`;
+            
+            const opt = {
+              margin: [10, 10, 10, 10],
+              filename: filename,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { 
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                letterRendering: true,
+                backgroundColor: '#ffffff',
+                width: element.scrollWidth,
+                height: element.scrollHeight
+              },
+              jsPDF: { 
+                unit: 'mm', 
+                format: 'a4', 
+                orientation: 'portrait'
+              },
+              pagebreak: { 
+                mode: ['css', 'legacy'],
+                before: '.page-break-before',
+                avoid: ['.avoid-break', 'table', 'tr']
+              }
+            };
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+              button.disabled = false;
+              button.textContent = 'Download PDF';
+            }).catch((error) => {
+              console.error('PDF generation failed:', error);
+              button.disabled = false;
+              button.textContent = 'Download PDF';
+              alert('Failed to generate PDF. Please try again.');
+            });
+          }
+        </script>
+      </body>
+      </html>
       `
 
       // Open in new window

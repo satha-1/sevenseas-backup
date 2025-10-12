@@ -23,6 +23,7 @@ import { ProtectedRoute } from "@/components/protected-route"
 import { UserRole } from "@/types/User"
 import { safeLocalStorage } from "@/lib/safeLocalStorage";
 import * as Dialog from "@radix-ui/react-dialog"
+import { Lock, Eye, EyeOff } from "lucide-react"
 
 // Extended user type with additional profile fields
 type ExtendedUser = {
@@ -51,6 +52,7 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("")
   const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [resetToken, setResetToken] = useState<string | null>(null)
+  const [showNewPassword, setShowNewPassword] = useState(false);
   // Initialize profile data from user context
   useEffect(() => {
     if (user) {
@@ -408,19 +410,37 @@ export default function ProfilePage() {
   Change password
 </Button>
 <Dialog.Root open={showPasswordModal} onOpenChange={setShowPasswordModal}>
-  <Dialog.Overlay className="fixed inset-0 bg-black/50" />
-  <Dialog.Content className="fixed top-1/2 left-1/2 w-[90%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-lg">
+  <Dialog.Portal>
+    <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm" />
+    <Dialog.Content className="fixed left-1/2 top-1/2 z-[9999] w-[90%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-lg">
     <Dialog.Title className="text-lg font-bold">Change Password</Dialog.Title>
     <Dialog.Description className="text-sm text-muted-foreground mb-4">
       Enter a new password for your account.
     </Dialog.Description>
-    <Input
-      type="password"
-      placeholder="New password"
-      value={newPassword}
-      onChange={(e) => setNewPassword(e.target.value)}
-      className="mb-4"
-    />
+
+    <div className="relative mb-4">
+      <Lock className="absolute left-3 top-[0.865rem] h-4 w-4 text-muted-foreground" />
+      <Input
+        type={showNewPassword ? "text" : "password"}
+        placeholder="New password"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        className="pl-9 pr-10"
+        required
+      />
+      <button
+        type="button"
+        onClick={() => setShowNewPassword(!showNewPassword)}
+        className="absolute right-3 top-[0.865rem] text-muted-foreground hover:text-foreground transition-colors"
+      >
+        {showNewPassword ? (
+          <EyeOff className="h-4 w-4" />
+        ) : (
+          <Eye className="h-4 w-4" />
+        )}
+      </button>
+    </div>
+
     <div className="flex justify-end gap-2">
       <Button variant="outline" onClick={() => setShowPasswordModal(false)}>
         Cancel
@@ -430,6 +450,7 @@ export default function ProfilePage() {
       </Button>
     </div>
   </Dialog.Content>
+  </Dialog.Portal>
 </Dialog.Root>
                   <Separator className="my-4" />
 

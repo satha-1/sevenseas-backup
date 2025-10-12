@@ -15,7 +15,7 @@ import { toast } from "react-hot-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-console.log("✅ LoginPage rendered");
+import { Eye, EyeOff } from "lucide-react"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -23,6 +23,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const { login, user } = useAuth()
   const router = useRouter()
+  const [showPassword, setShowPassword] = useState(false)
   
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -103,17 +104,28 @@ export default function LoginPage() {
                   </Button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-[0.865rem] h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    className="pl-9"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
+      <Lock className="absolute left-3 top-[0.865rem] h-4 w-4 text-muted-foreground" />
+      <Input
+        id="password"
+        type={showPassword ? "text" : "password"}
+        placeholder="••••••••"
+        className="pl-9 pr-10"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        required
+      />
+      <button
+        type="button"
+        onClick={() => setShowPassword(!showPassword)}
+        className="absolute right-3 top-[0.865rem] text-muted-foreground hover:text-foreground transition-colors"
+      >
+        {showPassword ? (
+          <EyeOff className="h-4 w-4" />
+        ) : (
+          <Eye className="h-4 w-4" />
+        )}
+      </button>
+    </div>
               </div>
             </CardContent>
             <CardFooter>
