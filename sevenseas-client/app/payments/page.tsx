@@ -44,6 +44,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { Agreement, Installment } from "@/types/Agreement"
 import type { Payment } from "@/types/Payment"
+import{ RoleGuard} from "@/components/role-guard"
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
@@ -292,11 +293,16 @@ const PaymentHistoryCard = ({ payment }: { payment: Payment }) => {
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Receipt className="h-4 w-4" />
               Receipt attached
-            </div>
+            </div>                   
+<RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Payments", action: "view" }
+                  ]}
+                >
             <Button variant="ghost" size="sm" className="h-8 px-3 text-sm" onClick={() => setShowImage(!showImage)}>
               <Eye className="h-4 w-4 mr-1" />
               {showImage ? "Hide" : "View"}
             </Button>
+            </RoleGuard>
           </div>
         )}
 
@@ -664,7 +670,10 @@ export default function PaymentsPage() {
                       </CardContent>
                     </Card>
                   </div>
-
+                  <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Payments", action: "view" }
+                  ]}
+                >
                   <div className="lg:col-span-3 space-y-6">
                     {selectedAgreement && (
                       <Card>
@@ -813,7 +822,10 @@ export default function PaymentsPage() {
                               rows={3}
                             />
                           </div>
-
+                          <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Payments", action: "update" }
+                  ]}
+                >
                           <Button
                             onClick={handleSubmitPayment}
                             className="w-full font-semibold py-3"
@@ -835,6 +847,7 @@ export default function PaymentsPage() {
                               </>
                             )}
                           </Button>
+                          </RoleGuard>
                         </CardContent>
                       </Card>
                     )}
@@ -853,6 +866,7 @@ export default function PaymentsPage() {
                       </Card>
                     )}
                   </div>
+                  </RoleGuard>
                 </div>
               </TabsContent>
 

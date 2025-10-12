@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { safeLocalStorage } from "@/lib/safeLocalStorage"
+import { RoleGuard } from "@/components/role-guard"
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -319,12 +320,16 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
         </Tabs>
-
+        <RoleGuard requiredPermission={[
+                        { module: "administration", submodule: "Settings", action: "update" }
+                      ]}
+                    >
         <div className="mt-6 flex justify-end">
           <Button onClick={handleSaveSettings} disabled={isLoading}>
             {isLoading ? "Saving..." : "Save settings"}
           </Button>
         </div>
+        </RoleGuard>
       </div>
     </ProtectedRoute>
   )

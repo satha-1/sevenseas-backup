@@ -12,6 +12,7 @@ import { DialogHeader, DialogFooter } from "./ui/dialog"
 import { Textarea } from "./ui/textarea"
 import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
+import { RoleGuard } from "./role-guard"
 const formatCurrency = (amount?: number) => {
   if (amount === undefined || amount === null) return "N/A"
   return new Intl.NumberFormat("en-US", {
@@ -167,15 +168,27 @@ export const CommissionRequestCard = ({
             {/* This div will push the buttons to the bottom */}
             <div className="mt-auto">
               <div className="flex items-center justify-between">
+              <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Account Management", action: "view" }
+  ]}
+>
                 <Button variant="ghost" size="sm" onClick={() => setShowDetails(true)}>
                   <Eye className="mr-1 h-3 w-3" />
                   Details
                 </Button>
+                </RoleGuard>
 
                 {onConfirmApproval && request.status === "pending" && (
+                  <RoleGuard
+                    requiredPermission={[
+                      { module: "main_navigation", submodule: "Account Management", action: "approve" }
+                    ]}
+                  >
                   <Button onClick={() => onConfirmApproval(request._id)} disabled={isUpdating}>
                     Confirm Approval
                   </Button>
+                  </RoleGuard>
                 )}
               </div>
             </div>

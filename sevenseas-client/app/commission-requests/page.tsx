@@ -48,6 +48,7 @@ import { useToast } from "@/components/ui/use-toast"
 import type { CommissionRequest, CommissionEntry } from "@/types/CommissionRequest"
 import type { Agreement, Installment } from "@/types/Agreement"
 import { Textarea } from "@/components/ui/textarea"
+import { RoleGuard } from "@/components/role-guard"
 
 // Helper functions
 const formatCurrency = (amount?: number) => {
@@ -327,11 +328,21 @@ const CommissionRequestCard = ({
             {/* This div will push the buttons to the bottom */}
             <div className="mt-auto">
               <div className="flex items-center justify-between">
+              <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Commission Requests", action: "view" }
+                  ]}
+                >
                 <Button variant="ghost" size="sm" onClick={() => setShowDetails(true)}>
                   <Eye className="mr-1 h-3 w-3" />
                   Details
                 </Button>
-
+                </RoleGuard>
+                <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Commission Requests", action: "approve" }
+                  ]}
+                >
                 {(request.status === "pending" || request.status === "approvedManager") && (
                   <div className="flex gap-1">
                     <Button
@@ -367,6 +378,7 @@ const CommissionRequestCard = ({
                     )}
                   </div>
                 )}
+                </RoleGuard>
               </div>
             </div>
           </CardContent>
@@ -821,11 +833,16 @@ const CommissionRequestCard = ({
         </CardContent>
 
         <CardFooter className="flex justify-between pt-4 bg-muted/20">
+        <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "req_commission", action: "view" }
+                  ]}
+                >
           <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
             <Eye className="mr-2 h-4 w-4" />
             View Details
           </Button>
-
+          </RoleGuard>
           {request.status === "pending" && (
             <div className="flex gap-2">
               <Button

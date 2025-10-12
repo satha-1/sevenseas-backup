@@ -518,7 +518,12 @@ export default function SiteDetailsPage() {
   }
 
   return (
-    <RoleGuard requiredPermission="manage_sites">
+    <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Sites (All)", action: "index" },
+    { module: "main_navigation", submodule: "Sites (Assigned)", action: "index" },
+  ]}
+>
       <div className="flex h-screen overflow-hidden">
         <div className="flex flex-1 flex-col overflow-hidden">
           <Header site={safeSite} />

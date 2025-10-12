@@ -13,7 +13,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL
 type AuthContextType = {
   user: User | null
   isLoading: boolean
-  login: (email: string, password: string) => Promise<boolean>
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: User }>
   logout: () => void
   hasPermission: (permission: PermissionAction) => boolean
   hasRole: (role: UserRole) => boolean
@@ -28,19 +28,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 // Role-based permissions
 const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
-  super_admin: [
-    "index","view", "create", "update", "delete", "approve", "manage", "assign"
-  ],
-  admin: [
-    "index","view", "create", "update", "delete", "approve", "manage"
-  ],
-  sales_manager: [
-    "index","view", "create", "update", "approve", "manage"
-  ],
-  assistant_sales_manager: [
-    "index","view", "create", "update"
-  ],
-  sales_executive: ["index","view", "create"]
+  super_admin: ['view', 'update', 'delete', 'create', 'assign'],
+  admin: ['view', 'update', 'delete', 'create', 'assign'],
+  sales_manager: ['view', 'update', 'create', 'assign'],
+  assistant_sales_manager: ['view', 'update', 'create'],
+  sales_executive: ['view', 'create'],
+  recovery_officer: ['view', 'update'],
+  accountant: ['view', 'update'],
+  customer: ['view'],
+  legal_officer: ['view', 'update'],
+  assistant_accountant: ['view', 'update'],
+  development_officer: ['view', 'update'],
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -91,31 +89,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initializeAuth()
   }, [])
 
-// Login function with role-based authentication
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; user?: User }> => {
     setIsLoading(true)
     try {
       const response = await axios.post(`${API_URL}/auth/login`, { email, password })
-
+  
       if (response.data.token && response.data.user) {
         const { token, user } = response.data
-
-        // Store token and user
+  
         safeLocalStorage.setItem('sevenseas_token', token)
         safeLocalStorage.setItem('sevenseas_user', JSON.stringify(user))
-
         setToken(token)
         setUser(user)
-        setIsLoading(false)
-        return true
+  
+        // First-login redirect
+        if (user.logged_before === false) {
+          router.replace('/profile') // redirect to profile for first-time users
+        } else {
+          router.replace('/') // redirect to dashboard for returning users
+        }
+  
+        return { success: true, user }
       }
     } catch (error) {
       console.error('Login failed:', error)
+    } finally {
+      setIsLoading(false)
     }
-
-    setIsLoading(false)
-    return false
+  
+    return { success: false }
   }
+  
 
 // Logout function
   const logout = () => {
@@ -194,6 +198,12 @@ return userData
       sales_manager: 3,
       assistant_sales_manager: 2,
       sales_executive: 1,
+      recovery_officer: 1,
+      accountant: 1,
+      customer: 0,
+      legal_officer: 1,
+      assistant_accountant: 1,
+      development_officer: 1,
     }
 
     return roleHierarchy[user.role] >= roleHierarchy[requiredRole]

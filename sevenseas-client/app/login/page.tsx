@@ -20,43 +20,42 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
+  const { login, user } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+    e.preventDefault();
+    setIsLoading(true);
 
     try {
-      const success = await login(email, password)
+      const { success, user } = await login(email, password);
 
-      if (success) {
+      if (success && user) {
         toast({
-          id: "success",
           title: "Login successful",
           description: "Welcome to SevenSeas Lands Admin Dashboard",
-        })
-        router.push("/")
+        });
+
+        // Let useFirstLoginRedirect handle first-login redirect
+        router.replace("/"); // Normal users will go to dashboard
       } else {
         toast({
-          id: "failed",
           variant: "destructive",
           title: "Login failed",
-          description: "Invalid email or password. Try one of the demo accounts.",
-        })
+          description: "Invalid email or password.",
+        });
       }
     } catch (error) {
       toast({
-        id: "error",
         variant: "destructive",
         title: "Login error",
         description: "An unexpected error occurred. Please try again.",
-      })
+      });
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const setDemoAccount = (demoEmail: string) => {
     setEmail(demoEmail)

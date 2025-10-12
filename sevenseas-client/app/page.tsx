@@ -1,18 +1,20 @@
 "use client"
 
-import { useAuth } from "@/contexts/auth-context"
-import { UserNav } from "@/components/user-nav"
-import { MobileNav } from "@/components/mobile-nav"
-import { CommissionAnalytics } from "@/components/commission-analytics"
-import { Layers, Bell } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { useAuth } from "@/contexts/auth-context";
+import { useFirstLoginRedirect } from "@/hooks/use-first-login-redirect";
+import { CommissionAnalytics } from "@/components/commission-analytics";
+import { Layers, Bell } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { UserNav } from "@/components/user-nav";
+import { MobileNav } from "@/components/mobile-nav";
 
 export default function HomePage() {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading } = useAuth();
 
-  // Show loading state while auth is initializing
+  // centralized first-login redirect
+  useFirstLoginRedirect();
+
   if (isLoading) {
-    console.log("Loading user data...", user)
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-2">
@@ -20,16 +22,14 @@ export default function HomePage() {
           <p className="text-lg font-medium">Loading dashboard...</p>
         </div>
       </div>
-    )
+    );
   }
 
-  if (!user) return null
+  if (!user) return null;
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Main Content */}
       <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Header */}
         <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
           <div className="flex h-16 items-center justify-between px-6">
             <div className="flex items-center gap-2 lg:hidden">
@@ -49,19 +49,16 @@ export default function HomePage() {
           </div>
         </header>
 
-        {/* Main Dashboard Content */}
         <main className="flex-1 overflow-y-auto">
           <div className="container py-6 md:py-8">
             <div className="mb-6 md:mb-8">
               <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Commission Analytics</h2>
               <p className="text-muted-foreground">Track your commission performance and earnings.</p>
             </div>
-
-            {/* Commission Analytics */}
             <CommissionAnalytics />
           </div>
         </main>
       </div>
     </div>
-  )
+  );
 }

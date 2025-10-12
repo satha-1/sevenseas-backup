@@ -6,7 +6,14 @@ export type UserRole =
   | "admin"
   | "sales_manager"
   | "assistant_sales_manager"
-  | "sales_executive";
+  | "sales_executive"
+  | "recovery_officer"
+  | "accountant"
+  | "customer"
+  | "legal_officer"
+  | "assistant_accountant"
+  | "development_officer"
+
 
 export type UserTitle =
   | "Mr."
@@ -42,6 +49,9 @@ export type SubModulePermissions = {
   [submodule: string]: ModulePermissions;
 };
 
+// -----------------------------
+//  User Interface
+// -----------------------------
 export interface User {
   id: string;
   name: string;
@@ -62,30 +72,27 @@ export interface User {
    * Hierarchical permissions
    * Example:
    * permissions = {
-   *   dashboard: {
-   *     main: { view: true },
-   *     analytics: { view: true, manage: false },
+   *   "Main Navigation": {
+   *     Dashboard: { view: true },
+   *     Sites: { view: true },
    *   },
-   *   sites: {
-   *     all: { view: true, create: true },
-   *     assigned: { view: true },
-   *   },
-   *   users: {
-   *     main: { view: true, create: true, update: true },
+   *   "Sales Management": {
+   *     "Team Assignment": { assign: true },
    *   },
    * }
    */
   permissions: Record<string, SubModulePermissions>;
+  logged_before?: boolean;
 }
 
 // -----------------------------
 //  UI-Friendly Structure for Permission Modals
 // -----------------------------
 export interface UserPermission {
-  label: string; // Module label
-  module: string; // e.g. 'dashboard'
+  label: string; // Module label (e.g. 'Main Navigation')
+  module: string; // Key for the module (e.g. 'main_navigation')
   submodules: {
-    name: string; // e.g. 'analytics'
+    name: string; // e.g. 'Dashboard'
     actions: Record<PermissionAction, boolean>;
   }[];
 }
@@ -107,16 +114,54 @@ export const STANDARD_ACTIONS: PermissionAction[] = [
 // -----------------------------
 //  Modules & Submodules Definition
 // -----------------------------
-export const MODULES: Record<
-  string,
-  { label: string; submodules: string[] }
-> = {
-  dashboard: { label: "Dashboard", submodules: ["main", "analytics"] },
-  sites: { label: "Sites", submodules: ["all", "assigned"] },
-  agreements: { label: "Agreements", submodules: ["all", "assigned"] },
-  users: { label: "Users", submodules: ["main"] },
-  clients: { label: "Clients", submodules: ["main"] },
-  teams: { label: "Teams", submodules: ["main"] },
-  reports: { label: "Reports", submodules: ["main", "team", "personal"] },
-  settings: { label: "Settings", submodules: ["main"] },
+//
+//  Main modules = Sidebar groups
+//  Submodules = Individual pages/features
+//
+export const MODULES: Record<string, { label: string; submodules: string[] }> = {
+  // --- Main Navigation ---
+  main_navigation: {
+    label: "Main Navigation",
+    submodules: [
+      "Dashboard",
+      "Sites (All)",
+      "Sites (Assigned)",
+      "Property Management",
+      "Agreements",
+      "Deed Process",
+      "Payments",
+      "Cost Management",
+      "Account Management",
+    ],
+  },
+
+  // --- Sales Management ---
+  sales_management: {
+    label: "Sales Management",
+    submodules: [
+      "Team Assignment",
+      "Team Management",
+      "Discount Management",
+      "Request Commission",
+      "Commission Requests",
+    ],
+  },
+
+  // --- Analytics & Reporting ---
+  analytics_reporting: {
+    label: "Analytics & Reporting",
+    submodules: ["Sales Performance", "Reports", "Reports New"],
+  },
+
+  // --- Administration ---
+  administration: {
+    label: "Administration",
+    submodules: ["User Management", "Settings"],
+  },
+
+  // --- Support ---
+  support: {
+    label: "Support",
+    submodules: ["Help & Support"],
+  },
 };
