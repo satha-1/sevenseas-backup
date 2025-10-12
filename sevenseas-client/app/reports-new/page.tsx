@@ -244,15 +244,15 @@ async function downloadPDFReport(html: string, filename: string) {
     ]);
 
     // Convert HTML to canvas
-    const canvas = await html2canvas(container, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      width: container.scrollWidth,
-      height: container.scrollHeight
-    });
+        const canvas = await html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          width: container.scrollWidth,
+          height: container.scrollHeight
+        } as any);
 
     // Remove temporary container
     document.body.removeChild(container);
