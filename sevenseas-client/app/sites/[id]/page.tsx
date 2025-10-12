@@ -66,9 +66,13 @@ function LotStatusBadge({ status }: { status: Lot["status"] }) {
     Available: { className: "bg-green-100 text-green-800", label: "Available" },
     Sold: { className: "bg-red-100 text-red-800", label: "Sold" },
     Reserved: { className: "bg-amber-100 text-amber-800", label: "Reserved" },
+    reserved: { className: "bg-amber-100 text-amber-800", label: "Reserved" }, // lowercase variant
   }
 
-  return <Badge className={statusConfig[status].className}>{statusConfig[status].label}</Badge>
+  // Fallback for undefined or unexpected status values
+  const config = statusConfig[status] || { className: "bg-gray-100 text-gray-800", label: status || "Unknown" }
+
+  return <Badge className={config.className}>{config.label}</Badge>
 }
 
 // Amenities List Component
@@ -518,7 +522,12 @@ export default function SiteDetailsPage() {
   }
 
   return (
-    <RoleGuard requiredPermission="manage_sites">
+    <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Sites (All)", action: "index" },
+    { module: "main_navigation", submodule: "Sites (Assigned)", action: "index" },
+  ]}
+>
       <div className="flex h-screen overflow-hidden">
         <div className="flex flex-1 flex-col overflow-hidden">
           <Header site={safeSite} />

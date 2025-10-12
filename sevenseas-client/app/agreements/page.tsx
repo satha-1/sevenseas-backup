@@ -78,6 +78,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Switch } from "@/components/ui/switch"
+import { RoleGuard } from "@/components/role-guard"
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -586,7 +587,13 @@ const EditableAgreementRow = ({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Pencil className="h-5 w-5 text-primary" />
+            <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
             <h3 className="text-lg font-semibold">Edit Agreement #{agreement.id.slice(-6)}</h3>
+            </RoleGuard>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handleCancel} disabled={isSaving}>
@@ -1005,9 +1012,15 @@ const AgreementCard = ({
         </div>
       </CardContent>
       <CardFooter>
+      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
         <Button variant="outline" size="sm" className="w-full bg-transparent" onClick={onView}>
           View Details
         </Button>
+      </RoleGuard>
       </CardFooter>
     </Card>
   )
@@ -2392,15 +2405,26 @@ const handleDownload = async (agreementId: string) => {
                                       </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
+                                    <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                       <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                         <FileText className="mr-2 h-4 w-4" />
                                         View Details
                                       </DropdownMenuItem>
+</RoleGuard>
                                       <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                         <Download className="mr-2 h-4 w-4" />
                                         Download
                                       </DropdownMenuItem>
                                       <DropdownMenuSeparator />
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                       <DropdownMenuItem
                                         onClick={() =>
                                           setEditingAgreementId(
@@ -2411,6 +2435,7 @@ const handleDownload = async (agreementId: string) => {
                                         <Filter className="mr-2 h-4 w-4" />
                                         {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                       </DropdownMenuItem>
+</RoleGuard>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
                                 </TableCell>
@@ -2587,15 +2612,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -2606,6 +2642,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+</RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -2783,15 +2820,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -2802,6 +2850,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+</RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -2979,15 +3028,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -2997,7 +3057,7 @@ const handleDownload = async (agreementId: string) => {
                                         >
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
-                                        </DropdownMenuItem>
+                                        </DropdownMenuItem></RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -3175,15 +3235,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -3194,6 +3265,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+                                        </RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -3371,15 +3443,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+                                        </RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -3390,6 +3473,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+                                        </RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>

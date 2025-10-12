@@ -54,6 +54,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSites } from "@/hooks/use-sites"
 import type { Site, SiteStatus } from "@/types/Site"
+import { RoleGuard } from "@/components/role-guard"
 
 export default function PropertyManagementPage() {
   const router = useRouter()
@@ -786,6 +787,10 @@ export default function PropertyManagementPage() {
                               <TableCell className="text-right">{formatDate(property.updatedAt)}</TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-1">
+                                <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Property Management", action: "view" }
+                  ]}
+                >
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -795,6 +800,7 @@ export default function PropertyManagementPage() {
                                     <Eye className="h-4 w-4" />
                                     <span className="sr-only">View</span>
                                   </Button>
+                                  </RoleGuard>
                                   {/* <Button
                                     variant="ghost"
                                     size="icon"
@@ -804,6 +810,10 @@ export default function PropertyManagementPage() {
                                     <Edit className="h-4 w-4" />
                                     <span className="sr-only">Edit</span>
                                   </Button> */}
+                                  <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Payments", action: "delete" }
+                  ]}
+                >
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -813,6 +823,7 @@ export default function PropertyManagementPage() {
                                     <Trash2 className="h-4 w-4" />
                                     <span className="sr-only">Delete</span>
                                   </Button>
+                                  </RoleGuard>
                                 </div>
                               </TableCell>
                             </TableRow>

@@ -23,6 +23,7 @@ import type { AdvancedSite, Cost } from "@/types/Site"
 import type { SiteCost } from "@/types/Cost"
 import html2pdf from "html2pdf.js"
 import { Area } from "recharts"
+import { RoleGuard } from "@/components/role-guard"
 
 interface EditableSiteData {
   landExtent: number
@@ -191,6 +192,7 @@ const MetricCard = ({
   }
 
   return (
+    
     <Card className="overflow-hidden border-l-4" style={{ borderLeftColor: "var(--primary)" }}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
@@ -875,7 +877,6 @@ const ProjectFeasibilityReport = ({
           />
         </div>
       </div>
-
       {/* Performance Metrics Section */}
       <div>
         <h3 className="text-lg font-semibold mb-4 flex items-center">
@@ -1387,7 +1388,12 @@ export default function ReportsPage() {
                   {/* Report Content */}
                   <div className="lg:col-span-3">
                     {selectedSite ? (
+                      <RoleGuard requiredPermission={[
+                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
+                      ]}
+                    >
                       <ProjectInitializationReport site={selectedSite} />
+                      </RoleGuard>
                     ) : (
                       <Card className="h-[400px] flex items-center justify-center">
                         <CardContent className="text-center">
@@ -1397,8 +1403,8 @@ export default function ReportsPage() {
                             Choose a site from the list to view its project initialization report
                           </p>
                         </CardContent>
-                      </Card>
-                    )}
+                      </Card>)
+                    }
                   </div>
                 </div>
               </TabsContent>
@@ -1452,11 +1458,16 @@ export default function ReportsPage() {
                   {/* Report Content */}
                   <div className="lg:col-span-3">
                     {selectedFeasibilitySite ? (
+                      <RoleGuard requiredPermission={[
+                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
+                      ]}
+                      >
                       <ProjectFeasibilityReport 
                         site={selectedFeasibilitySite} 
                         costs={costs}
                         isLoadingCosts={isLoadingCosts}
                       />
+                      </RoleGuard>
                     ) : (
                       <Card className="h-[400px] flex items-center justify-center">
                         <CardContent className="text-center">

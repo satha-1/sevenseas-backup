@@ -10,10 +10,22 @@ const PaymentSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    agreementId: {
+      type: String,
+ 
+    },
     paymentMethod: {
       type: String,
       required: true,
       enum: ['cheque', 'cash', 'online_transfer', 'cash_deposit', 'other']
+    },
+    lots: {
+      type: String
+     
+    },
+    installmentValue: {
+      type: Number,
+      required: false
     },
     paymentAmount: {
       type: Number,
@@ -30,6 +42,12 @@ const PaymentSchema = new mongoose.Schema(
     filePath: {
       type: String,
       default: null
+    },
+    status: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'pending',
+      required: false
     }
   },
   { timestamps: true }

@@ -108,9 +108,9 @@ const getDeeds = async (req, res) => {
       .sort(sort)
       .skip(skip)
       .limit(limitInt)
-      .populate('agreementId')
-      .populate('createdBy')
-      .populate('assignedTo');
+    
+  
+let data = deeds
     
     res.status(200).json({
       success: true,
@@ -118,7 +118,7 @@ const getDeeds = async (req, res) => {
       total,
       totalPages: Math.ceil(total / limitInt),
       currentPage: pageInt,
-      data: deeds
+      data 
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -274,6 +274,23 @@ const updateDeed = async (req, res) => {
       }
 
       deed.status = req.body.status;
+    }
+
+    // Handle date updates (even without status change)
+    if (Array.isArray(req.body.dates) && req.body.dates.length > 0) {
+      for (const { stage, date } of req.body.dates) {
+        if (!stage || !date) continue;
+
+        const existingIndex = deed.dates.findIndex(d => d.stage === stage);
+
+        if (existingIndex > -1) {
+          // Update existing date
+          deed.dates[existingIndex].date = date;
+        } else {
+          // Add new stage-date entry
+          deed.dates.push({ stage, date });
+        }
+      }
     }
 
     // Optional fields

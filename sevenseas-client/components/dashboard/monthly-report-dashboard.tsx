@@ -1,106 +1,140 @@
-import React from 'react'
-import AmountCard from './amount-card'
+'use client'
+import { useMonthlyReport } from '@/hooks/use-monthly-report'
+import { BsPeopleFill } from "react-icons/bs"
 import { MdOutlineAttachMoney } from 'react-icons/md'
-import { Icon } from 'lucide-react'
-import { Card } from '../ui/card'
-import { BsPeopleFill } from "react-icons/bs";
-import SummaryCard from './summary-card'
+import AmountCard from './amount-card'
 import MonthlyReportTable from './monthly-report-table'
 import StaticsCard from './statics-card'
+import SummaryCard from './summary-card'
 
 const MonthlyReportDashboard = () => {
+  const { data, records, isLoading, isError, filterData, filtersLoading } = useMonthlyReport()
+
+  // Helper function to format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'LKR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount)
+  }
+
+  // Helper function to format numbers
+  const formatNumber = (num: number) => {
+    return new Intl.NumberFormat('en-US').format(num)
+  }
+
+  if (isLoading) {
+    return (
+      <div className=" p-4 flex flex-col">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg">Loading monthly report...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="bg-[#e2f7f0] p-4 flex flex-col">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg text-red-500">Error loading monthly report. Please try again.</div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className=' bg-[#e2f7f0] p-4 flex flex-col'>
-
-
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
             <AmountCard
-                amount={500000}
+                amount={data?.totalSalesOfTheMonth || 0}
                 topic="Total Sales Value"
                 icon={MdOutlineAttachMoney}
             />
 
-                      <AmountCard
-                amount={500000434}
+            <AmountCard
+                amount={data?.receivedPaymentsOfTheMonth || 0}
                 topic="Received"
                 icon={MdOutlineAttachMoney}
             />
 
-                      <AmountCard
-                amount={500000}
+            <AmountCard
+                amount={data?.pendingPaymentsOfTheMonth || 0}
                 topic="To Receive"
                 icon={MdOutlineAttachMoney}
             />
 
-                    <StaticsCard
-                        value={209}
-                        label="No of Buyers"
-                        icon={BsPeopleFill}
-                    />
-
+            <StaticsCard
+                value={data?.NoOfBuyersOfTheMonth || 0}
+                label="No of Buyers"
+                icon={BsPeopleFill}
+            />
         </div>
         <div className='mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 '>
-
             <SummaryCard
                 title="Block Summary"
                 content={[
                     {
-                        title: "Total Blocks",
-                        value: 120
+                        title: "Total Lots",
+                        value: data?.allLotscount || 0
                     },
                     {
-                        title: "Sold Blocks",
-                        value: 80
+                        title: "Available Lots",
+                        value: data?.availableLotsCount || 0
                     },
                     {
-                        title: "Available Blocks",
-                        value: 40
+                        title: "Sold Blocks of This Month",
+                        value: data?.SoldBlocksOfTheMonth || 0
                     },
                     {
-                        title: "Reserved Blocks",
-                        value: 10
+                        title: "Reserved Blocks This Month",
+                        value: data?.reservedBlocksOfTheMonth || 0
                     },
                      {
-                        title: "Reserved Blocks",
-                        value: 10
+                        title: "New Lots of This Month",
+                        value: data?.newLotsOfMonth || 0
                     }
                 ]}
             />
 
             <SummaryCard
-                title="Payment Summary"
+                title="Perchase Summary"
                 content={[{
-                    title: "Total Payments",
-                    value: 150
+                    title: "Total Perchases",
+                    value: Math.round(data?.allPerchases || 0)
                 },
                 {
-                    title: "Completed Payments",
-                    value: 120
-
+                    title: "Reserved Perchases of This Month",
+                    value: Math.round(data?.reservedPerchasesOfTheMonth || 0)
+                },
+                {
+                    title: "Perchases Sold of This Month",
+                    value: data?.perchasesSoldOfTheMonth || 0
                 }
-         
                 ]}
             />
 
              <SummaryCard
-                title="Payment Summary"
+                title="Average Pricing"
                 content={[{
-                    title: "Total Payments",
-                    value: 150
+                    title: "Avg Price per Perchase",
+                    value: Math.round(data?.AvgSellingPricePerPerchase || 0)
                 },
                 {
-                    title: "Completed Payments",
-                    value: 120
-
+                    title: "Avg Price per Lot",
+                    value: Math.round(data?.AvgSellingPricePerLot || 0)
                 }
-         
                 ]}
             />
-                    
         </div>
 
         <div className='mt-4'>
-            <MonthlyReportTable />
+            <MonthlyReportTable 
+              records={records} 
+              filterData={filterData}
+              filtersLoading={filtersLoading}
+            />
         </div>
     </div>
   )

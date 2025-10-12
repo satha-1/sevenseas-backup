@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
+import axios from "axios"
 import {
   UserPlus,
   Search,
@@ -38,9 +39,19 @@ import { EditUserDialog } from "@/components/edit-user-dialog"
 import { ChangeRoleDialog } from "@/components/change-role-dialog"
 import { DeleteUserDialog } from "@/components/delete-user-dialog"
 import { User } from "@/types/User"
+import { UserPermission, PermissionAction, MODULES, STANDARD_ACTIONS,SubModulePermissions } from "@/types/User";
+import { useToast } from "@/components/ui/use-toast"
+import { ChevronDown } from "lucide-react"
+import PermissionModal from "@/components/permission-modal"
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL
+interface UserWithUIPermissions extends User {
+  _uiPermissions: Record<PermissionAction, boolean>;
+}
 
 export default function UsersPage() {
-  const { getAllUsers, hasPermission } = useAuth()
+  const { toast } = useToast()
+  const { getAllUsers/*, hasPermission*/ } = useAuth()
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedRole, setSelectedRole] = useState<string>("all")
   const [showCreateDialog, setShowCreateDialog] = useState(false)
@@ -48,23 +59,131 @@ export default function UsersPage() {
   const [showRoleDialog, setShowRoleDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [selectedUser, setSelectedUser] = useState<string | null>(null)
+  const [showPermModal, setShowPermModal] = useState(false);
 
   const [allUsers, setAllUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
 
   React.useEffect(() => {
+    const initialExpanded: Record<string, Record<string, boolean>> = {};
+  
+    allUsers.forEach((user) => {
+      const u = user as UserWithUIPermissions; // cast to UserWithUIPermissions
+      initialExpanded[u.id] = {};
+  
+      Object.entries(u._uiPermissions).forEach(([action, isActive]) => {
+        const module = MODULES[action]?.label || "general";
+        initialExpanded[u.id][module] = false;
+      });
+    });
+  
+    setExpandedModules(initialExpanded);
+  }, [allUsers]);  
+
+   // Fetch users
+   React.useEffect(() => {
     let mounted = true
-    setLoading(true)
-    Promise.resolve(getAllUsers()).then((users) => {
-      if (mounted) {
-        setAllUsers(users)
-        setLoading(false)
-      }
+    getAllUsers().then((users) => {
+      if (!mounted) return
+
+      const normalizedUsers: UserWithUIPermissions[] = users.map((user) => ({
+        ...user,
+        _uiPermissions: getUserPermissionsForModal(user),
+      }))
+
+      setAllUsers(normalizedUsers)
     })
+
     return () => {
       mounted = false
     }
   }, [])
+
+  // Helper: Convert User.permissions to flat PermissionAction map for modal
+  const getUserPermissionsForModal = (user: User): Record<PermissionAction, boolean> => {
+    const perms: Record<PermissionAction, boolean> = {} as Record<PermissionAction, boolean>
+
+    Object.entries(MODULES).forEach(([moduleKey, module]) => {
+      module.submodules.forEach((sub) => {
+        STANDARD_ACTIONS.forEach((action) => {
+          perms[action] = user.permissions?.[moduleKey]?.[sub]?.[action] ?? false
+        })
+      })
+    })
+
+    return perms
+  }
+
+  const getUserWithUIPermissions = (user: User): UserWithUIPermissions => {
+    console.log("Getting UI permissions for user:", user)
+    return {
+      ...user,
+      _uiPermissions: getUserPermissionsForModal(user),
+    }
+  }  
+
+  const mapUIPermissionsToModal = (user: UserWithUIPermissions): UserPermission[] => {
+    return Object.entries(MODULES).map(([moduleKey, module]) => {
+      const submodules = module.submodules.map(sub => {
+        const actions: Record<PermissionAction, boolean> = {} as Record<PermissionAction, boolean>;
+        STANDARD_ACTIONS.forEach(action => {
+          actions[action] = user._uiPermissions[action] ?? false;
+        });
+        return { name: sub, actions };
+      });
+  
+      return {
+        label: module.label,
+        module: moduleKey,
+        submodules,
+      };
+    });
+  };  
+
+  // Helper: Update hierarchical permissions from modal
+  const updateUserPermissions = (userId: string, updatedPerms: Record<PermissionAction, boolean>) => {
+    setAllUsers(prev =>
+      prev.map(user => {
+        if (user.id !== userId) return user
+  
+        const newPermissions: Record<string, SubModulePermissions> = { ...user.permissions }
+  
+        Object.entries(updatedPerms).forEach(([action, isActive]) => {
+          Object.entries(MODULES).forEach(([moduleKey, module]) => {
+            module.submodules.forEach((sub) => {
+              if (!newPermissions[moduleKey]) newPermissions[moduleKey] = {}
+              if (!newPermissions[moduleKey][sub]) newPermissions[moduleKey][sub] = {}
+              newPermissions[moduleKey][sub][action as PermissionAction] = isActive
+            })
+          })
+        })        
+  
+        return { ...user, permissions: newPermissions, _uiPermissions: updatedPerms }
+      })
+    )
+  }  
+
+  // Helper: Save permissions to backend
+  const savePermissions = async (user: UserWithUIPermissions) => {
+    try {
+      await axios.put(`${API_URL}/auth/set-permissions/${user.id}`, {
+        userId: user.id,
+        role: user.role,
+        permissions: user.permissions,
+      })
+
+      toast({
+        title: "User Updated",
+        description: `Permissions for ${user.name} updated.`,
+      })
+    } catch (err: any) {
+      toast({
+        title: "Failed to Save",
+        description: err.response?.data?.error || "An error occurred while saving.",
+        variant: "destructive",
+      })
+    }
+  }
 
   const filteredUsers = allUsers.filter((user: User) => {
     const matchesSearch =
@@ -91,6 +210,18 @@ export default function UsersPage() {
         return "bg-green-100 text-green-800 border-green-200"
       case "sales_executive":
         return "bg-purple-100 text-purple-800 border-purple-200"
+      case "recovery_officer":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200"
+      case "customer":
+        return "bg-gray-100 text-gray-800 border-gray-200"
+      case "accountant":
+        return "bg-teal-100 text-teal-800 border-teal-200"
+      case "assistant_accountant":
+        return "bg-cyan-100 text-cyan-800 border-cyan-200"
+      case "legal_officer":
+        return "bg-pink-100 text-pink-800 border-pink-200"
+      case "development_officer":
+        return "bg-lime-100 text-lime-800 border-lime-200"
       default:
         return ""
     }
@@ -99,15 +230,27 @@ export default function UsersPage() {
   const getRoleDisplayName = (role: UserRole) => {
     switch (role) {
       case "super_admin":
-        return "Super Admin"
+        return "Operations Manager"
       case "admin":
-        return "Admin"
+        return "Director"
       case "sales_manager":
         return "Sales Manager"
       case "assistant_sales_manager":
         return "Assistant Sales Manager"
       case "sales_executive":
         return "Sales Executive"
+      case "recovery_officer":
+        return "Recovery Officer"
+      case "customer":
+        return "Customer"
+      case "accountant":
+        return "Accountant"
+      case "assistant_accountant":
+        return "Assistant Accountant"
+      case "legal_officer":
+        return "Legal Officer"
+      case "development_officer":
+        return "Development Officer"
       default:
         return role
     }
@@ -155,7 +298,7 @@ export default function UsersPage() {
     } catch (e) {
       return "Invalid date"
     }
-  }
+  } 
 
   // Handle user selection for dialogs
   const handleUserAction = (userId: string, action: "edit" | "role" | "delete") => {
@@ -174,19 +317,58 @@ export default function UsersPage() {
     }
   }
 
+  const [expandedModules, setExpandedModules] = useState<Record<string, Record<string, boolean>>>({});
+
+  const updateUserRole = (userId: string, newRole: UserRole) => {
+    setAllUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
+    );
+  }; 
+
+  // Returns nested { moduleKey: { submodule: { action: boolean } } } for the modal
+const getUserPermissionsForModalNested = (user: User) => {
+  const perms: Record<string, Record<string, Record<PermissionAction, boolean>>> = {}
+
+  Object.entries(MODULES).forEach(([moduleKey, module]) => {
+    perms[moduleKey] = {}
+    module.submodules.forEach((sub) => {
+      perms[moduleKey][sub] = {} as Record<PermissionAction, boolean>
+      STANDARD_ACTIONS.forEach((action) => {
+        perms[moduleKey][sub][action] = user.permissions?.[moduleKey]?.[sub]?.[action] ?? false
+      })
+    })
+  })
+
+  return perms
+}
+
   return (
-    <RoleGuard requiredPermission="view_users">
+    <RoleGuard 
+  requiredPermission={{ 
+    module: "administration",       // the module name from your MODULES object
+    submodule: "User Management",         // the submodule
+    action: "index"             // the PermissionAction
+  }}
+>
       <div className="container mx-auto py-6">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">User Management</h1>
             <p className="text-muted-foreground">Manage system users and their roles</p>
           </div>
-          {hasPermission("create_user") && (
+          {/*hasPermission("create_user") && */(
+            <RoleGuard
+            requiredPermission={{
+              module: "administration",
+              submodule: "User Management",
+              action: "create"
+            }}
+          >
             <Button onClick={() => setShowCreateDialog(true)}>
               <UserPlus className="mr-2 h-4 w-4" />
               Add User
             </Button>
+            </RoleGuard>
           )}
         </div>
 
@@ -196,6 +378,7 @@ export default function UsersPage() {
               <TabsTrigger value="all-users">All Users</TabsTrigger>
               <TabsTrigger value="active-users">Active Users</TabsTrigger>
               <TabsTrigger value="user-activity">User Activity</TabsTrigger>
+              <TabsTrigger value="set-permissions">Set Permissions</TabsTrigger>
             </TabsList>
 
             <div className="flex items-center gap-2">
@@ -219,15 +402,17 @@ export default function UsersPage() {
                 <DropdownMenuContent align="end" className="w-[200px]">
                   <DropdownMenuItem onClick={() => setSelectedRole("all")}>All Roles</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setSelectedRole("super_admin")}>Super Admin</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedRole("admin")}>Admin</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("super_admin")}>Operations Manager</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("admin")}>Director</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSelectedRole("sales_manager")}>Sales Manager</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedRole("assistant_sales_manager")}>
-                    Assistant Sales Manager
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedRole("sales_executive")}>
-                    Sales Executive
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("assistant_sales_manager")}>Assistant Sales Manager</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("sales_executive")}>Sales Executive</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("recovery_officer")}>Recovery Officer</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("accountant")}>Accountant</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("assistant_accountant")}>Assistant Accountant</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("legal_officer")}>Legal Officer</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("development_officer")}>Development Officer</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("customer")}>Customer</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -295,20 +480,43 @@ export default function UsersPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                {hasPermission("edit_user") && (
+                                {/*hasPermission*/("edit_user") && (
+                                    <RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "update"
+                                    }}
+                                  >
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "edit")}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit User
                                   </DropdownMenuItem>
+                                  </RoleGuard>
                                 )}
-                                {hasPermission("assign_roles") && (
+                                {/*hasPermission*/("assign_roles") && (
+                                  <RoleGuard
+                                  requiredPermission={{
+                                    module: "administration",
+                                    submodule: "User Management",
+                                    action: "update"
+                                  }}
+                                >{/*
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "role")}>
                                     <Shield className="mr-2 h-4 w-4" />
                                     Change Role
-                                  </DropdownMenuItem>
+                                </DropdownMenuItem>*/}
+                                  </RoleGuard>
                                 )}
-                                {hasPermission("delete_user") && (
+                                {/*hasPermission*/("delete_user") && (
                                   <>
+                                  <RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "delete"
+                                    }}
+                                  >
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                       onClick={() => handleUserAction(user.id, "delete")}
@@ -317,6 +525,7 @@ export default function UsersPage() {
                                       <Trash2 className="mr-2 h-4 w-4" />
                                       Delete User
                                     </DropdownMenuItem>
+                                    </RoleGuard>
                                   </>
                                 )}
                               </DropdownMenuContent>
@@ -385,52 +594,179 @@ export default function UsersPage() {
               </CardContent>
             </Card>
           </TabsContent>
-
-          <TabsContent value="user-activity" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>User Activity</CardTitle>
-                <CardDescription>Recent user activity and login history</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {filteredUsers
-                    .sort((a, b) => {
-                      const dateA = a.lastActive ? new Date(a.lastActive).getTime() : 0
-                      const dateB = b.lastActive ? new Date(b.lastActive).getTime() : 0
-                      return dateB - dateA
-                    })
-                    .slice(0, 10)
-                    .map((user) => (
-                      <div key={user.id} className="flex items-center gap-4 p-3 border rounded-md">
-                        <Avatar>
-                          <AvatarImage src={user.avatar || "/placeholder.svg"} />
-                          <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="font-medium">{user.name}</p>
-                            <Badge variant="outline" className={getRoleBadgeStyle(user.role)}>
-                              {getRoleDisplayName(user.role)}
-                            </Badge>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5" />
-                              <span>Joined: {formatDate(user.joinDate)}</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>Last active: {formatDateTime(user.lastActive)}</span>
-                            </div>
-                          </div>
-                        </div>
+          <TabsContent value="set-permissions" className="space-y-4">
+  <Card>
+    <CardContent className="p-0 overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>User</TableHead>
+            <TableHead>Role</TableHead>
+            <TableHead>Permissions</TableHead>
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredUsers.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
+                No users found matching your criteria
+              </TableCell>
+            </TableRow>
+          ) : (
+            filteredUsers.map((user: User) => {
+              const u = getUserWithUIPermissions(user); // u is UserWithUIPermissions
+              const userPermissions = mapUIPermissionsToModal(u);            
+              return (
+                <TableRow key={user.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar>
+                        <AvatarImage src={user.avatar || "/placeholder.svg"} />
+                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-medium">{user.name}</p>
+                        <p className="text-xs text-muted-foreground">{user.email}</p>
                       </div>
-                    ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <Button
+        variant="outline"
+        size="sm"
+        className={`flex items-center gap-2 ${getRoleBadgeStyle(user.role)}`}
+      >
+        {getRoleDisplayName(user.role)}
+        <ChevronDown className="h-4 w-4" />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "super_admin")}
+      >
+        Operations Manager
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "admin")}
+      >
+        Director
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "sales_manager")}
+      >
+        Sales Manager
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "assistant_sales_manager")}
+      >
+        Assistant Sales Manager
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "sales_executive")}
+      >
+        Sales Executive
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "recovery_officer")}
+      >
+        Recovery Officer
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "accountant")}
+      >
+        Accountant
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "assistant_accountant")}
+      >
+        Assistant Accountant
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "legal_officer")}
+      >
+        Legal Officer
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "development_officer")}
+      >
+        Development Officer
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "customer")}
+      >
+        Customer
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+</TableCell>
+<TableCell>
+  <Button
+    variant="outline"
+    size="sm"
+    onClick={() => {
+      setSelectedUser(user.id);
+      setShowPermModal(true);
+    }}    
+  >
+    Permissions
+  </Button>
+</TableCell>
+
+<PermissionModal
+  open={showPermModal && selectedUser === user.id}
+  onClose={() => setShowPermModal(false)}
+  userId={selectedUser}
+  userName={user.name}
+  userRole={user.role}
+  userPermissions={selectedUser === user.id ? getUserPermissionsForModalNested(user) : undefined} // <-- pass nested permissions
+  onSave={(updatedPerms) => {
+    if (!selectedUser) return;
+
+    setAllUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== selectedUser) return u;
+
+        const newPermissions: Record<string, SubModulePermissions> = { ...u.permissions };
+
+        Object.entries(updatedPerms).forEach(([moduleKey, submodules]) => {
+          if (!newPermissions[moduleKey]) newPermissions[moduleKey] = {};
+          Object.entries(submodules).forEach(([sub, actions]) => {
+            if (!newPermissions[moduleKey][sub]) newPermissions[moduleKey][sub] = {};
+            Object.entries(actions).forEach(([action, isActive]) => {
+              newPermissions[moduleKey][sub][action as PermissionAction] = isActive;
+            });
+          });
+        });
+        return { ...user, permissions: newPermissions, _uiPermissions: getUserPermissionsForModal({ ...user, permissions: newPermissions }) };
+      })
+    );
+  }}
+/>
+      <TableCell>
+      <RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "update"
+                                    }}
+                                  >
+        <Button variant="outline" size="sm" onClick={() => savePermissions(u)}>
+          Save
+        </Button>
+        </RoleGuard>
+      </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
+    </CardContent>
+  </Card>
+</TabsContent>
         </Tabs>
       </div>
 

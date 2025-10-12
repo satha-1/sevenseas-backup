@@ -11,6 +11,9 @@ import {
   AlertCircle,
   CalendarIcon,
   Loader2,
+  Edit2,
+  Save,
+  X,
 } from "lucide-react"
 import { format, isAfter, isBefore, startOfDay } from "date-fns"
 import { Button } from "@/components/ui/button"
@@ -26,6 +29,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
 import { Label } from "@/components/ui/label"
@@ -96,6 +100,8 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
+  const [editingDate, setEditingDate] = useState<{ stage: DeedProcessStage; date: Date } | null>(null)
+  const [isEditDateOpen, setIsEditDateOpen] = useState(false)
   const [currentAction, setCurrentAction] = useState<{
     deedId: string
     stage: DeedProcessStage
@@ -401,6 +407,67 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
     }
   }
 
+  const handleEditDate = (stage: DeedProcessStage) => {
+    const currentDate = getStageDate(stage)
+    if (currentDate) {
+      setEditingDate({ stage, date: currentDate })
+      setIsEditDateOpen(true)
+    }
+  }
+
+  const handleSaveEditedDate = async () => {
+    if (!editingDate || !currentDeed || !updateDeed) return
+
+    const agreementId =
+      typeof currentDeed.agreementId === "string"
+        ? currentDeed.agreementId
+        : currentDeed.agreementId._id || currentDeed.agreementId.id
+
+    setIsUpdating(true)
+    try {
+      const newDates: DeedDateEntry[] = currentDeed.dates ? [...currentDeed.dates] : []
+      const existingDateEntryIndex = newDates.findIndex((d: DeedDateEntry) => d.stage === editingDate.stage)
+
+      if (existingDateEntryIndex !== -1) {
+        newDates[existingDateEntryIndex] = { stage: editingDate.stage, date: editingDate.date.toISOString() }
+      } else {
+        newDates.push({ stage: editingDate.stage, date: editingDate.date.toISOString() })
+      }
+
+      await updateDeed({
+        agreementId,
+        dates: newDates,
+      })
+
+      await mutateDeed()
+
+      toast({
+        id: "date-updated",
+        title: "Date Updated",
+        description: `${editingDate.stage} date has been updated to ${format(editingDate.date, "MMM d, yyyy")}.`,
+      })
+
+      setIsEditDateOpen(false)
+      setEditingDate(null)
+    } catch (error) {
+      console.error("Error updating date:", error)
+      toast({
+        id: "error",
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update date. Please try again.",
+      })
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const canEditDate = (stage: DeedProcessStage): boolean => {
+    if (!currentDeed) return false
+    const status = getStageStatus(stage)
+    return status === "Started" || status === "Processing"
+  }
+
   useEffect(() => {
     if (isOpen && agreement?.id) {
       // Small delay to ensure the dialog is fully rendered
@@ -545,6 +612,17 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
                                           <CalendarIcon className="mr-1 h-3 w-3" />
                                           {formatSafeDate(stageDate, "MMM d, yyyy")}
                                         </Badge>
+                                        {canEditDate(stage) && (
+                                          <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            className="h-6 px-2 text-xs"
+                                            onClick={() => handleEditDate(stage)}
+                                            disabled={isLoading}
+                                          >
+                                            <Edit2 className="h-3 w-3" />
+                                          </Button>
+                                        )}
                                         {actualStatus === "Started" && (
                                           <Badge className="bg-yellow-100 text-yellow-800 text-xs">Date Set</Badge>
                                         )}
@@ -554,19 +632,45 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
                               </div>
 
                               {actualStatus === "Processing" && (
-                                <p className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded">
-                                  Ready for completion - date has passed
-                                </p>
+                                <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-md">
+                                  <div className="flex items-center justify-between">
+                                    <p className="text-xs text-blue-600">
+                                      Ready for completion - date has passed
+                                    </p>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-6 px-2 text-xs text-blue-700 hover:bg-blue-100"
+                                      onClick={() => handleEditDate(stage)}
+                                      disabled={isLoading}
+                                    >
+                                      <Edit2 className="h-3 w-3 mr-1" />
+                                      Edit Date
+                                    </Button>
+                                  </div>
+                                </div>
                               )}
 
                               {actualStatus === "Started" && (
                                 <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded-md">
-                                  <div className="flex items-center gap-2 text-sm">
-                                    <CalendarIcon className="h-4 w-4 text-yellow-600" />
-                                    <span className="font-medium text-yellow-800">
-                                      Scheduled Date:{" "}
-                                      {formatSafeDate(getStageDate("Sign Process"), "EEEE, MMMM d, yyyy")}
-                                    </span>
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2 text-sm">
+                                      <CalendarIcon className="h-4 w-4 text-yellow-600" />
+                                      <span className="font-medium text-yellow-800">
+                                        Scheduled Date:{" "}
+                                        {formatSafeDate(stageDate, "EEEE, MMMM d, yyyy")}
+                                      </span>
+                                    </div>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-6 px-2 text-xs text-yellow-700 hover:bg-yellow-100"
+                                      onClick={() => handleEditDate(stage)}
+                                      disabled={isLoading}
+                                    >
+                                      <Edit2 className="h-3 w-3 mr-1" />
+                                      Edit
+                                    </Button>
                                   </div>
                                 </div>
                               )}
@@ -685,7 +789,6 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
               selected={selectedDate}
               onSelect={setSelectedDate}
               disabled={(date) => isBefore(date, startOfDay(new Date()))}
-              initialFocus
             />
           </div>
 
@@ -696,6 +799,54 @@ export const DeedProcessDialog = ({ agreement, isOpen, onClose }: DeedProcessDia
             <Button onClick={handleDateConfirm} disabled={!selectedDate || isUpdating}>
               {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Confirm Date
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Date Dialog */}
+      <Dialog open={isEditDateOpen} onOpenChange={setIsEditDateOpen}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle>Edit Date</DialogTitle>
+            <DialogDescription>Update the date for {editingDate?.stage}</DialogDescription>
+          </DialogHeader>
+
+          <div className="flex justify-center py-4">
+          {/* <div className="flex justify-center py-4"> */}
+            <CalendarComponent
+              mode="single"
+              selected={editingDate?.date}
+              onSelect={(date) => {
+                if (!date || !editingDate) return
+
+                // Normalize the calendar selection to a single Date.
+                // The calendar may return a Date or a DateRange-like object/array depending on configuration.
+                let selected: Date | undefined
+
+                if (date instanceof Date) {
+                  selected = date
+                } else if (Array.isArray(date) && date.length > 0 && date[0] instanceof Date) {
+                  selected = date[0]
+                } else if ((date as any)?.from instanceof Date) {
+                  selected = (date as any).from
+                }
+
+                if (selected) {
+                  setEditingDate({ ...editingDate, date: selected })
+                }
+              }}
+              disabled={(date) => isBefore(date, startOfDay(new Date()))}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDateOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveEditedDate} disabled={!editingDate || isUpdating}>
+              {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Save className="mr-2 h-4 w-4" />
+              Save Date
             </Button>
           </DialogFooter>
         </DialogContent>

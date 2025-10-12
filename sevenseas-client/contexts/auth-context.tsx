@@ -5,7 +5,7 @@ import type React from "react"
 import { createContext, useContext, useEffect, useState } from "react"
 import axios from 'axios'
 import { useRouter } from "next/navigation"
-import { User, Permission, UserRole } from "@/types/User"
+import { User, UserRole, PermissionAction } from "@/types/User"
 import { safeLocalStorage } from "@/lib/safeLocalStorage"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
@@ -13,156 +13,34 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL
 type AuthContextType = {
   user: User | null
   isLoading: boolean
-  login: (email: string, password: string) => Promise<boolean>
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: User }>
   logout: () => void
-  hasPermission: (permission: Permission) => boolean
+  hasPermission: (permission: PermissionAction) => boolean
   hasRole: (role: UserRole) => boolean
   getAllUsers: () => Promise<User[]>
   getUserById: (userId: string) => Promise<User | null>
   updateUser: (userData: Partial<User>) => Promise<void>
   refreshUser: () => void
+  createUser: (userData: Partial<User>) => Promise<User | null>
+  resetPassword: (email: string) => Promise<boolean>
+  changePassword: (email: string, password: string) => Promise<boolean>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-// Define role-based permissions
-const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
-  super_admin: [
-    "view_dashboard",
-    "view_analytics",
-    "view_all_sites",
-    "view_assigned_sites",
-    "manage_sites",
-    "create_site",
-    "edit_site",
-    "delete_site",
-    "view_all_agreements",
-    "view_assigned_agreements",
-    "manage_agreements",
-    "create_agreement",
-    "edit_agreement",
-    "delete_agreement",
-    "approve_agreement",
-    "view_users",
-    "manage_users",
-    "create_user",
-    "edit_user",
-    "delete_user",
-    "assign_roles",
-    "view_clients",
-    "create_client",
-    "edit_client",
-    "delete_client",
-    "view_teams",
-    "manage_teams",
-    "create_team",
-    "edit_team",
-    "delete_team",
-    "assign_teams",
-    "view_reports",
-    "view_team_reports",
-    "view_personal_reports",
-    "export_reports",
-    "view_settings",
-    "manage_settings",
-    "system_configuration",
-  ],
-  admin: [
-    "view_dashboard",
-    "view_analytics",
-    "view_all_sites",
-    "view_assigned_sites",
-    "manage_sites",
-    "create_site",
-    "edit_site",
-    "view_all_agreements",
-    "view_assigned_agreements",
-    "manage_agreements",
-    "create_agreement",
-    "edit_agreement",
-    "approve_agreement",
-    "view_users",
-    "manage_users",
-    "create_user",
-    "edit_user",
-    "delete_user",
-    "view_clients",
-    "create_client",
-    "edit_client",
-    "delete_client",
-    "view_teams",
-    "manage_teams",
-    "create_team",
-    "edit_team",
-    "assign_teams",
-    "view_reports",
-    "view_team_reports",
-    "export_reports",
-    "view_settings",
-    "manage_settings",
-  ],
-  sales_manager: [
-    "view_dashboard",
-    "view_analytics",
-    "view_all_sites",
-    "view_assigned_sites",
-    "manage_sites",
-    "view_all_agreements",
-    "view_assigned_agreements",
-    "manage_agreements",
-    "create_agreement",
-    "edit_agreement",
-    "approve_agreement",
-    "view_users",
-    "create_user",
-    "edit_user",
-    "delete_user",
-    "view_clients",
-    "create_client",
-    "edit_client",
-    "delete_client",
-    "view_teams",
-    "manage_teams",
-    "assign_teams",
-    "view_reports",
-    "view_team_reports",
-    "view_personal_reports",
-    "export_reports",
-    "view_settings",
-  ],
-  assistant_sales_manager: [
-    "view_dashboard",
-    "view_analytics",
-    "view_all_sites",
-    "view_assigned_sites",
-    "view_all_agreements",
-    "view_assigned_agreements",
-    "create_agreement",
-    "edit_agreement",
-    "view_users",
-    "create_user",
-    "edit_user",
-    "view_clients",
-    "create_client",
-    "edit_client",
-    "view_teams",
-    "view_reports",
-    "view_team_reports",
-    "view_personal_reports",
-    "view_settings",
-  ],
-  sales_executive: [
-    "view_dashboard",
-    "view_assigned_sites",
-    "view_assigned_agreements",
-    "create_agreement",
-    "view_users", 
-    "create_user", 
-    "view_clients", 
-    "create_client", 
-    "view_personal_reports",
-    "view_settings",
-  ],
+// Role-based permissions
+const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
+  super_admin: ['view', 'update', 'delete', 'create', 'assign'],
+  admin: ['view', 'update', 'delete', 'create', 'assign'],
+  sales_manager: ['view', 'update', 'create', 'assign'],
+  assistant_sales_manager: ['view', 'update', 'create'],
+  sales_executive: ['view', 'create'],
+  recovery_officer: ['view', 'update'],
+  accountant: ['view', 'update'],
+  customer: ['view'],
+  legal_officer: ['view', 'update'],
+  assistant_accountant: ['view', 'update'],
+  development_officer: ['view', 'update'],
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -171,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const [token, setToken] = useState<string | null>(null)
 
-  // Initialize axios instance with auth token
+// Initialize axios instance with auth token
   const api = axios.create({
     baseURL: API_URL,
     headers: {
@@ -213,33 +91,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initializeAuth()
   }, [])
 
-  // Login function with role-based authentication
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; user?: User }> => {
     setIsLoading(true)
     try {
       const response = await axios.post(`${API_URL}/auth/login`, { email, password })
-      
+
       if (response.data.token && response.data.user) {
         const { token, user } = response.data
-        
-        // Store token and user
+
         safeLocalStorage.setItem('sevenseas_token', token)
         safeLocalStorage.setItem('sevenseas_user', JSON.stringify(user))
-        
         setToken(token)
         setUser(user)
-        setIsLoading(false)
-        return true
+
+        return { success: true, user }
       }
     } catch (error) {
       console.error('Login failed:', error)
+    } finally {
+      setIsLoading(false)
     }
-    
-    setIsLoading(false)
-    return false
+
+    return { success: false }
   }
 
-  // Logout function
+
+// Logout function
   const logout = () => {
     safeLocalStorage.removeItem('sevenseas_token')
     safeLocalStorage.removeItem('sevenseas_user')
@@ -248,14 +125,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push('/login')
   }
 
-  // Update user function
+// Update user function
   const updateUser = async (userData: Partial<User>) => {
     if (!user) return
 
     try {
       const response = await api.put(`/auth/update/${user.id}`, userData)
       const updatedUser = response.data
-      
+
       setUser(updatedUser)
       safeLocalStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
     } catch (error) {
@@ -264,27 +141,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const getAllUsers = async () => {
-    if (!user) return
-    
+if (!user) return
+
     try {
       const response = await api.get('/auth/')
       const allUsers = response.data.data
-      return allUsers
+return allUsers
     } catch (error) {
       console.error('Failed to fetch all users:', error)
-    }
+          }
   }
 
   const getUserById = async (userId: string) => {
-    if (!user) return
+if (!user) return
 
     try {
       const response = await api.get(`/auth/${userId}`)
       const userData = response.data.data
-      return userData
+return userData
     } catch (error) {
       console.error('Failed to fetch user by ID:', error)
-    }
+          }
   }
 
   const refreshUser = async () => {
@@ -293,7 +170,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const response = await api.get(`/users/${user.id}`)
       const updatedUser = response.data
-      
       setUser(updatedUser)
       safeLocalStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
     } catch (error) {
@@ -301,15 +177,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Check if user has a specific permission
-  const hasPermission = (permission: Permission): boolean => {
+  const hasPermission = (permission: PermissionAction): boolean => {
     if (!user) return false
-    return ROLE_PERMISSIONS[user.role].includes(permission)
+    return ROLE_PERMISSIONS[user.role]?.includes(permission) ?? false
   }
 
 
   // Check if user has a specific role or higher
-   const hasRole = (requiredRole: UserRole): boolean => {
+  const hasRole = (requiredRole: UserRole): boolean => {
     if (!user) return false
 
     const roleHierarchy: Record<UserRole, number> = {
@@ -318,10 +193,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sales_manager: 3,
       assistant_sales_manager: 2,
       sales_executive: 1,
+      recovery_officer: 1,
+      accountant: 1,
+      customer: 0,
+      legal_officer: 1,
+      assistant_accountant: 1,
+      development_officer: 1,
     }
 
     return roleHierarchy[user.role] >= roleHierarchy[requiredRole]
   }
+
+  const createUser = async (userData: Partial<User>): Promise<User | null> => {
+if (!user) return null
+
+    try {
+      const response = await api.post(`/auth/create`, userData)
+      return response.data.data
+    } catch (error) {
+      console.error('Failed to create user:', error)
+      return null
+    }
+  }
+
+  const resetPassword = async (email: string): Promise<boolean> => {
+    try {
+      await api.post("/auth/forgot-password", { email })
+      return true
+    } catch (error) {
+      console.error("Password reset failed:", error)
+      return false
+    }
+  }
+
+  // PUT /auth/change-password (with JWT in headers)
+  const changePassword = async (email: string, password: string): Promise<boolean> => {
+  try {
+    await api.put(`/auth/reset-password`, { email, password });
+    return true;
+  } catch (error) {
+    console.error("Change password failed:", error);
+    return false;
+  }
+};
 
   return (
     <AuthContext.Provider
@@ -336,6 +250,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         getUserById,
         updateUser,
         refreshUser,
+        createUser,
+        resetPassword,
+        changePassword,
       }}
     >
       {children}

@@ -3,6 +3,7 @@ const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/asyncHandler');
 const mongoose = require('mongoose');
 const Lot = require('../models/Lot');
+const SiteCost = require('../models/SiteCost');
 const path = require('path');
 const fs = require('fs');
 
@@ -289,5 +290,13 @@ exports.getSiteAvailability = asyncHandler(async (req, res, next) => {
       available: site.availableLots,
       total: site.totalLots
     }
+  });
+});
+
+exports.getSitecosts = asyncHandler(async (req, res, next) => {
+  const SiteCosts = await SiteCost.find({ siteId: req.params.id });
+  res.status(200).json({
+    success: true,
+    data: SiteCosts
   });
 });
