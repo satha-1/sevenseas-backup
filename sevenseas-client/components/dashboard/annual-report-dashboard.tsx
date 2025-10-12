@@ -35,22 +35,22 @@ const AnnualReportDashboard = () => {
 
   if (isLoading) {
     return (
-      <div className='bg-[#e2f7f0] p-4 flex items-center justify-center h-64'>
-        <div className="text-lg">Loading annual report...</div>
+      <div className='bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex items-center justify-center h-64 rounded-lg border border-slate-200'>
+        <div className="text-lg text-slate-600 animate-pulse">Loading annual report...</div>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className='bg-[#e2f7f0] p-4 flex items-center justify-center h-64'>
-        <div className="text-lg text-red-500">Error loading data: {error.message}</div>
+      <div className='bg-gradient-to-br from-red-50 to-red-100 p-6 flex items-center justify-center h-64 rounded-lg border border-red-200'>
+        <div className="text-lg text-red-600">Error loading data: {error.message}</div>
       </div>
     )
   }
 
   return (
-    <div className=' bg-[#e2f7f0] p-4 flex flex-col'>
+    <div className='bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex flex-col min-h-screen'>
         
         <AnnualReportTable 
             data={annualReportData}
@@ -60,72 +60,72 @@ const AnnualReportDashboard = () => {
             filtersLoading={filtersLoading}
         />
         
-        <div className='bg-white rounded-xl shadow-lg p-4 mt-4'>
-          <h3 className='text-lg font-semibold mb-4 text-center'>Monthly Income  Totals for {currentYear} (LKR)</h3>
-          <div className='grid grid-cols-4 lg:grid-cols-8 xl:grid-cols-12 text-sm gap-y-4'>
-<div>
-    <div>January</div>
-    <div>{monthlyTotals.january.toLocaleString()}</div>
+        <div className='bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50 p-8 mt-6 hover:shadow-2xl transition-all duration-500 hover:bg-white/90'>
+          <h3 className='text-xl font-bold mb-8 text-center text-slate-800 tracking-tight'>Monthly Income Totals for {currentYear} (LKR)</h3>
+          <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4'>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>January</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.january.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>February</div>
-    <div>{monthlyTotals.february.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>February</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.february.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>March</div>
-    <div>{monthlyTotals.march.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>March</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.march.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>April</div>
-    <div>{monthlyTotals.april.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>April</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.april.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>May</div>
-    <div>{monthlyTotals.may.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>May</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.may.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>June</div>
-    <div>{monthlyTotals.june.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>June</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.june.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>July</div>
-    <div>{monthlyTotals.july.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>July</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.july.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>August</div>
-    <div>{monthlyTotals.august.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>August</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.august.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>September</div>
-    <div>{monthlyTotals.september.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>September</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.september.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>October</div>
-    <div>{monthlyTotals.october.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>October</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.october.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>November</div>
-    <div>{monthlyTotals.november.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>November</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.november.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>December</div>
-    <div>{monthlyTotals.december.toLocaleString()}</div>
+<div className='group p-5 rounded-xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-100/80 hover:border-slate-300/80 hover:scale-105 transition-all duration-300 hover:shadow-lg min-h-[120px] flex flex-col justify-between'>
+    <div className='text-sm font-medium text-slate-600 mb-3 group-hover:text-slate-800 transition-colors'>December</div>
+    <div className='text-base font-bold text-slate-900 tracking-tight break-words leading-tight'>{monthlyTotals.december.toLocaleString()}</div>
 </div>
 
-<div>
-    <div>Total ({currentYear})</div>
-    <div>{yearlyTotal.toLocaleString()}</div>
+<div className='group p-6 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border-2 border-slate-700 hover:from-slate-700 hover:to-slate-800 hover:scale-105 transition-all duration-300 hover:shadow-xl col-span-full sm:col-span-2 min-h-[140px] flex flex-col justify-between'>
+    <div className='text-sm font-semibold text-slate-300 mb-3 group-hover:text-white transition-colors'>Total ({currentYear})</div>
+    <div className='text-xl lg:text-2xl font-bold text-white tracking-tight break-words leading-tight'>{yearlyTotal.toLocaleString()}</div>
 </div>
           </div>
         </div>
