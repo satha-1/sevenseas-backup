@@ -173,13 +173,11 @@ export default function UsersPage() {
       })
 
       toast({
-        id : "save-permissions-success",
         title: "User Updated",
         description: `Permissions for ${user.name} updated.`,
       })
     } catch (err: any) {
       toast({
-        id: "save-permissions-error",
         title: "Failed to Save",
         description: err.response?.data?.error || "An error occurred while saving.",
         variant: "destructive",
@@ -212,6 +210,18 @@ export default function UsersPage() {
         return "bg-green-100 text-green-800 border-green-200"
       case "sales_executive":
         return "bg-purple-100 text-purple-800 border-purple-200"
+      case "recovery_officer":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200"
+      case "customer":
+        return "bg-gray-100 text-gray-800 border-gray-200"
+      case "accountant":
+        return "bg-teal-100 text-teal-800 border-teal-200"
+      case "assistant_accountant":
+        return "bg-cyan-100 text-cyan-800 border-cyan-200"
+      case "legal_officer":
+        return "bg-pink-100 text-pink-800 border-pink-200"
+      case "development_officer":
+        return "bg-lime-100 text-lime-800 border-lime-200"
       default:
         return ""
     }
@@ -220,15 +230,27 @@ export default function UsersPage() {
   const getRoleDisplayName = (role: UserRole) => {
     switch (role) {
       case "super_admin":
-        return "Super Admin"
+        return "Operations Manager"
       case "admin":
-        return "Admin"
+        return "Director"
       case "sales_manager":
         return "Sales Manager"
       case "assistant_sales_manager":
         return "Assistant Sales Manager"
       case "sales_executive":
         return "Sales Executive"
+      case "recovery_officer":
+        return "Recovery Officer"
+      case "customer":
+        return "Customer"
+      case "accountant":
+        return "Accountant"
+      case "assistant_accountant":
+        return "Assistant Accountant"
+      case "legal_officer":
+        return "Legal Officer"
+      case "development_officer":
+        return "Development Officer"
       default:
         return role
     }
@@ -380,15 +402,17 @@ const getUserPermissionsForModalNested = (user: User) => {
                 <DropdownMenuContent align="end" className="w-[200px]">
                   <DropdownMenuItem onClick={() => setSelectedRole("all")}>All Roles</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setSelectedRole("super_admin")}>Super Admin</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedRole("admin")}>Admin</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("super_admin")}>Operations Manager</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("admin")}>Director</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSelectedRole("sales_manager")}>Sales Manager</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedRole("assistant_sales_manager")}>
-                    Assistant Sales Manager
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedRole("sales_executive")}>
-                    Sales Executive
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("assistant_sales_manager")}>Assistant Sales Manager</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("sales_executive")}>Sales Executive</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("recovery_officer")}>Recovery Officer</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("accountant")}>Accountant</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("assistant_accountant")}>Assistant Accountant</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("legal_officer")}>Legal Officer</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("development_officer")}>Development Officer</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedRole("customer")}>Customer</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -477,11 +501,11 @@ const getUserPermissionsForModalNested = (user: User) => {
                                     submodule: "User Management",
                                     action: "update"
                                   }}
-                                >
+                                >{/*
                                   <DropdownMenuItem onClick={() => handleUserAction(user.id, "role")}>
                                     <Shield className="mr-2 h-4 w-4" />
                                     Change Role
-                                  </DropdownMenuItem>
+                                </DropdownMenuItem>*/}
                                   </RoleGuard>
                                 )}
                                 {/*hasPermission*/("delete_user") && (
@@ -620,20 +644,60 @@ const getUserPermissionsForModalNested = (user: User) => {
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent>
-      <DropdownMenuItem onClick={() => updateUserRole(user.id, "super_admin")}>
-        Super Admin
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "super_admin")}
+      >
+        Operations Manager
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => updateUserRole(user.id, "admin")}>
-        Admin
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "admin")}
+      >
+        Director
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => updateUserRole(user.id, "sales_manager")}>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "sales_manager")}
+      >
         Sales Manager
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => updateUserRole(user.id, "assistant_sales_manager")}>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "assistant_sales_manager")}
+      >
         Assistant Sales Manager
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => updateUserRole(user.id, "sales_executive")}>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "sales_executive")}
+      >
         Sales Executive
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "recovery_officer")}
+      >
+        Recovery Officer
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "accountant")}
+      >
+        Accountant
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "assistant_accountant")}
+      >
+        Assistant Accountant
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "legal_officer")}
+      >
+        Legal Officer
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "development_officer")}
+      >
+        Development Officer
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => updateUserRole(user.id, "customer")}
+      >
+        Customer
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

@@ -6,11 +6,19 @@ import { MobileNav } from "@/components/mobile-nav"
 import { CommissionAnalytics } from "@/components/commission-analytics"
 import { Layers, Bell } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 
 export default function HomePage() {
   const { user, isLoading } = useAuth()
+  const router = useRouter()
 
-  // Show loading state while auth is initializing
+  useEffect(() => {
+    if (!isLoading && user?.logged_before === false) {
+      router.replace("/profile")
+    }
+  }, [user, isLoading, router])
+
   if (isLoading) {
     console.log("Loading user data...", user)
     return (

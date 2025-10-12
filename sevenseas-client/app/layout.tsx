@@ -19,18 +19,12 @@ const inter = Inter({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "",
   description: "",
-  icons: {
-    icon: "/logo.png"
-  }
+  icons: { icon: "/logo.png" },
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-arp="">
+    <html lang="en">
       <body className={inter.className}>
         <AuthProvider>
           <UserProvider>
@@ -38,24 +32,24 @@ export default function RootLayout({
               <QuotationProvider>
                 <DiscountsProvider initialOptions={{ limit: 20 }}>
                   <AgreementProvider>
-                  <div className="flex h-screen overflow-hidden">
-                    <MainNav />
-                    <div className="flex flex-1 flex-col overflow-auto">
-                      <RoleGuard>
-                        <SWRProvider>{children}</SWRProvider>
-                      </RoleGuard>
-                      <Toaster />
-                      <div className="fixed bottom-4 right-4 md:hidden">
-                        <MobileLogoutButton />
+                    <div className="flex h-screen overflow-hidden">
+                      <MainNav />
+                      <div className="flex flex-1 flex-col overflow-auto">
+                        <RoleGuard>
+                          <SWRProvider>{children}</SWRProvider>
+                        </RoleGuard>
+                        <div className="fixed bottom-4 right-4 md:hidden">
+                          <MobileLogoutButton />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </AgreementProvider>
-              </DiscountsProvider>
+                  </AgreementProvider>
+                </DiscountsProvider>
               </QuotationProvider>
             </ProtectedRoute>
           </UserProvider>
         </AuthProvider>
+        <Toaster />
       </body>
     </html>
   )

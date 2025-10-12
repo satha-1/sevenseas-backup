@@ -20,35 +20,40 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
+  const { login, user } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-
+  
     try {
-      const success = await login(email, password)
-
-      if (success) {
-        toast({
-          id: "success",
-          title: "Login successful",
-          description: "Welcome to SevenSeas Lands Admin Dashboard",
-        })
-        router.push("/")
+      const { success, user } = await login(email, password)
+  
+      if (success && user) {
+        if (user.logged_before === false) {
+          toast({
+            title: "Welcome!",
+            description: "Reset your password to keep safe your account.",
+          })
+          router.push("/profile")
+        } else {
+          toast({
+            title: "Login successful",
+            description: "Welcome to SevenSeas Lands Admin Dashboard",
+          })
+          router.push("/")
+        }
       } else {
         toast({
-          id: "failed",
           variant: "destructive",
           title: "Login failed",
-          description: "Invalid email or password. Try one of the demo accounts.",
+          description: "Invalid email or password.",
         })
       }
     } catch (error) {
       toast({
-        id: "error",
         variant: "destructive",
         title: "Login error",
         description: "An unexpected error occurred. Please try again.",
@@ -56,7 +61,7 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }   
 
   const setDemoAccount = (demoEmail: string) => {
     setEmail(demoEmail)

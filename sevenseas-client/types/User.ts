@@ -6,7 +6,14 @@ export type UserRole =
   | "admin"
   | "sales_manager"
   | "assistant_sales_manager"
-  | "sales_executive";
+  | "sales_executive"
+  | "recovery_officer"
+  | "accountant"
+  | "customer"
+  | "legal_officer"
+  | "assistant_accountant"
+  | "development_officer"
+
 
 export type UserTitle =
   | "Mr."
@@ -75,6 +82,7 @@ export interface User {
    * }
    */
   permissions: Record<string, SubModulePermissions>;
+  logged_before?: boolean;
 }
 
 // -----------------------------

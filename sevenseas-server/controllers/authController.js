@@ -73,7 +73,17 @@ exports.register = asyncHandler(async (req, res, next) => {
   }
 
   // Validate role if provided
-  if (role && !['super_admin', 'admin', 'sales_executive', 'sales_manager', 'assistant_sales_manager'].includes(role)) {
+  if (role && !['super_admin',
+  'admin',
+  'sales_executive',
+  'sales_manager',
+  'assistant_sales_manager',
+    'recovery_officer',
+    'accountant',
+    'customer',
+    'legal_officer',
+    'assistant_accountant',
+    'development_officer',].includes(role)) {
     return next(new ErrorResponse('Invalid role specified', 400));
   }
 
@@ -137,7 +147,13 @@ exports.login = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse('Invalid credentials', 401));
   }
 
-  // Create token
+  const isFirstLogin = user.logged_before === false;
+
+  if (isFirstLogin) {
+    user.logged_before = true;
+    await user.save();
+  }
+  
   const token = user.getSignedJwtToken();
 
   res.status(200).json({
@@ -155,7 +171,8 @@ exports.login = asyncHandler(async (req, res, next) => {
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
       contactNumber: user.contactNumber,
-      permissions: user.permissions
+      permissions: user.permissions,
+      logged_before: isFirstLogin ? false : true,
     }
   });
 });
@@ -185,7 +202,8 @@ exports.verifyToken = asyncHandler(async (req, res, next) => {
       email: user.email,
       role: user.role,
       avatar: user.avatar,
-      permissions: user.permissions
+      permissions: user.permissions,
+      logged_before: user.logged_before
     }
   });
 });
@@ -367,9 +385,15 @@ exports.createUser = asyncHandler(async (req, res, next) => {
   const allowedRoles = [
     'super_admin',
     'admin',
+    'sales_executive',
     'sales_manager',
     'assistant_sales_manager',
-    'sales_executive',
+      'recovery_officer',
+      'accountant',
+      'customer',
+      'legal_officer',
+      'assistant_accountant',
+      'development_officer',
   ];
   if (role && !allowedRoles.includes(role)) {
     return next(new ErrorResponse('Invalid role specified', 400));

@@ -33,7 +33,17 @@ const UserSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['super_admin', 'admin', 'sales_executive', 'user', 'sales_manager', 'assistant_sales_manager'],
+    enum: ['super_admin',
+    'admin',
+    'sales_executive',
+    'sales_manager',
+    'assistant_sales_manager',
+      'recovery_officer',
+      'accountant',
+      'customer',
+      'legal_officer',
+      'assistant_accountant',
+      'development_officer'],
     default: 'user'
   },
   avatar: {
@@ -72,6 +82,10 @@ const UserSchema = new mongoose.Schema({
   permissions: {
     type: Object,
     default: {}
+  },
+  logged_before: {
+    type: Boolean,
+    default: false
   },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
