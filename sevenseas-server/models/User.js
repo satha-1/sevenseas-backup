@@ -91,6 +91,23 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  settings: {
+    theme: {
+      type: String,
+      enum: ['light', 'dark', 'system'],
+      default: 'system',
+    },
+    language: {
+      type: String,
+      default: 'en',
+    },
+    notifications: {
+      email: { type: Boolean, default: true },
+      push: { type: Boolean, default: true },
+      marketing: { type: Boolean, default: false },
+      security: { type: Boolean, default: true },
+    },
+  },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
   createdAt: {

@@ -321,6 +321,22 @@ exports.updateUser = asyncHandler(async(req, res, next) => {
   if (req.body.address) user.address = req.body.address
   if (req.body.bio) user.bio = req.body.bio
 
+   // User settings ---
+   if (req.body.settings && typeof req.body.settings === 'object') {
+    const { theme, language, notifications } = req.body.settings;
+
+    if (theme && ['light', 'dark', 'system'].includes(theme))
+      user.settings.theme = theme;
+
+    if (language) user.settings.language = language;
+
+    if (notifications && typeof notifications === 'object') {
+      user.settings.notifications = {
+        ...user.settings.notifications,
+        ...notifications,
+      };
+    }
+  }
   try {
     const updatedUser = await user.save();
     res.status(200).json({

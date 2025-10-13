@@ -171,7 +171,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/reports-new",
       icon: <FileText className="h-5 w-5" />,
       active: pathname === "/reports-new",
-      visible: hasActivePermission("analytics_reporting", "Reports New", "index"),
+      visible: hasActivePermission("analytics_reporting", "Reports", "index"),
       group: "analytics_reporting",
     },
     {

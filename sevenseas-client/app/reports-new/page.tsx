@@ -668,7 +668,7 @@ const LandDevelopmentReportPage = () => {
               onSelect={setSelectedSiteId}
             />
             <RoleGuard requiredPermission={[
-                        { module: "analytics_reporting", submodule: "Reports New", action: "view" }
+                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
                       ]}
                     >
             <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
