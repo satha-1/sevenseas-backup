@@ -84,6 +84,16 @@ export interface User {
   permissions: Record<string, SubModulePermissions>;
   logged_before?: boolean;
   mustChangePassword?: boolean;
+  settings?: {
+    theme?: "light" | "dark" | "system";
+    language?: string;
+    notifications?: {
+      email: boolean;
+      push: boolean;
+      marketing: boolean;
+      security: boolean;
+    };
+  };
 }
 
 // -----------------------------
@@ -154,7 +164,7 @@ export const MODULES: Record<string, { label: string; submodules: string[] }> = 
   // --- Analytics & Reporting ---
   analytics_reporting: {
     label: "Analytics & Reporting",
-    submodules: ["Sales Performance", "Reports", "Reports New"],
+    submodules: ["Sales Performance", "Reports", "Reports"],
   },
 
   // --- Administration ---

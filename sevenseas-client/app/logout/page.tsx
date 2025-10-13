@@ -17,6 +17,7 @@ export default function LogoutPage() {
   useEffect(() => {
     if (!user) {
       router.push("/login")
+      window.location.reload()
     }
   }, [user, router])
 

@@ -7,6 +7,7 @@ import axios from 'axios'
 import { useRouter } from "next/navigation"
 import { User, UserRole, PermissionAction } from "@/types/User"
 import { safeLocalStorage } from "@/lib/safeLocalStorage"
+import { useTheme } from "next-themes"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -48,6 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [token, setToken] = useState<string | null>(null)
+  const { setTheme } = useTheme()
 
 // Initialize axios instance with auth token
   const api = axios.create({
@@ -79,6 +81,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const { user: freshUserData } = response.data
           setUser(freshUserData)
           safeLocalStorage.setItem('sevenseas_user', JSON.stringify(freshUserData))
+          if (freshUserData.settings?.theme) {
+            setTheme(freshUserData.settings.theme)
+          }
         } catch (error) {
           console.error('Session validation failed:', error)
           logout()
@@ -103,7 +108,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         safeLocalStorage.setItem('sevenseas_user', JSON.stringify(user))
         setToken(token)
         setUser(user)
-
+        if (user.settings?.theme) {
+          setTheme(user.settings.theme)
+        }
         return { success: true, user }
       }
     } catch (error) {
@@ -135,6 +142,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(updatedUser)
       safeLocalStorage.setItem('sevenseas_user', JSON.stringify(updatedUser))
+      if (updatedUser.settings?.theme) {
+        setTheme(updatedUser.settings.theme)
+      }
     } catch (error) {
       console.error('Failed to update user:', error)
     }

@@ -710,6 +710,13 @@ const searchParams = useSearchParams();
   </DropdownMenu>
 </TableCell>
 <TableCell>
+<RoleGuard
+                                    requiredPermission={{
+                                      module: "administration",
+                                      submodule: "User Management",
+                                      action: "view"
+                                    }}
+                                  >
   <Button
     variant="outline"
     size="sm"
@@ -720,6 +727,7 @@ const searchParams = useSearchParams();
   >
     Permissions
   </Button>
+  </RoleGuard>
 </TableCell>
 
 <PermissionModal

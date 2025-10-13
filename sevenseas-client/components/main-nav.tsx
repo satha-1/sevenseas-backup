@@ -166,20 +166,20 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("analytics_reporting", "Sales Performance", "index"),
       group: "analytics_reporting",
     },
-    {
+    /*{
       title: "Reports",
       href: "/reports",
       icon: <FileText className="h-5 w-5" />,
       active: pathname === "/reports",
       visible: hasActivePermission("analytics_reporting", "Reports", "index"),
       group: "analytics_reporting",
-    },
+    },*/
     {
-      title: "Reports New",
+      title: "Reports",
       href: "/reports-new",
       icon: <FileText className="h-5 w-5" />,
       active: pathname === "/reports-new",
-      visible: hasActivePermission("analytics_reporting", "Reports New", "index"),
+      visible: hasActivePermission("analytics_reporting", "Reports", "index"),
       group: "analytics_reporting",
     },
     {
