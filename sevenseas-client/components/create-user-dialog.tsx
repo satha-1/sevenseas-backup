@@ -19,6 +19,7 @@ import {toast} from "react-hot-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth} from "@/contexts/auth-context"
 import { UserRole } from "@/types/User"
+import { useRouter } from "next/navigation"
 
 interface CreateUserDialogProps {
   open: boolean
@@ -28,6 +29,7 @@ interface CreateUserDialogProps {
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
   const { createUser } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const router = useRouter()
 
   const [formData, setFormData] = useState({
     name: "",
@@ -62,10 +64,12 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
       })
 
       if (newUser) {
-        toast(`${formData.name} has been added successfully.`)
+        toast.success(`${formData.name} has been added successfully.`)
         onOpenChange(false)
+        router.push("/users")
+        window.location.reload()
       } else {
-        toast("Failed to create user. Please try again.")
+        toast.error("Failed to create user. Please try again.")
       }
     } catch (error) {
       toast("An unexpected error occurred.")

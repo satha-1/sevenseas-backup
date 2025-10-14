@@ -1483,209 +1483,184 @@ const reportTemplate = `
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sevenseas Real Estate - Feasibility Report</title>
+  <title>Report - Sevenseas Real Estate</title>
   <style>
     body {
       font-family: Arial, sans-serif;
+      color: #000;
       margin: 0;
-      padding: 20px;
-      color: #333;
-      line-height: 1.4;
+      padding: 0;
+      background-color: #fff;
     }
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-      border: 1px solid #ccc;
-      padding: 15px;
+
+    .quotation-container {
+      width: 800px;
+      margin: 20px auto;
+      border: 1px solid #999;
+      box-shadow: 0 0 6px rgba(0,0,0,0.1);
     }
+
+    /* Header */
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 2px solid #4a7c39;
-      padding-bottom: 10px;
-      margin-bottom: 20px;
+      background-color: #c7e3c5;
+      border-bottom: 2px solid #007a3d;
+      padding: 10px;
     }
-    .logo-container { display: flex; align-items: center; }
-    .logo { width: 60px; height: 60px; margin-right: 10px; }
-    .company-name { color: #4a7c39; }
-    .company-name h1 { margin: 0; font-size: 22px; font-weight: normal; }
-    .company-name p { margin: 0; font-size: 13px; }
-    .slogan {
-      background-color: #4a7c39; color: white;
-      padding: 8px 14px; border-radius: 5px; text-align: center;
+    .header img {
+      height: 60px;
     }
-    .slogan p { margin: 0; font-size: 13px; }
-    .title {
-      text-align: center; border: 1px solid #333;
-      padding: 6px; margin: 20px 0; font-weight: bold; font-size: 18px;
+
+    /* Title Bar */
+    .title-bar {
+      text-align: center;
+      background-color: #007a3d;
+      color: #fff;
+      font-weight: bold;
+      font-size: 18px;
+      padding: 8px;
     }
-    .section-title {
-      background-color: #c2e0b2; text-align: center;
-      padding: 6px; margin: 15px 0; font-weight: bold;
+
+    /* Section Headers */
+    .section-header {
+      background-color: #bde3ba;
+      color: #000;
+      font-weight: bold;
+      padding: 6px 10px;
+      border: 1px solid #007a3d;
+      margin-top: 10px;
     }
+
     table {
-      width: 100%; border-collapse: collapse; margin-bottom: 15px;
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 10px;
     }
-    table, th, td { border: 1px solid #999; }
-    th, td {
-      padding: 6px; font-size: 13px;
+
+    table, th, td {
+      border: 1px solid #666;
     }
-    th { background: #f2f6f2; text-align: center; }
-    td.num { text-align: right; font-family: "Consolas", monospace; }
-    .category-row {
-      background-color: #e6f2e6;
-      font-weight: bold;
-      text-align: left;
-    }
-    .subtotal-row {
-      background-color: #f9f9f9;
+
+    th {
+      background-color: #eaf5ea;
+      text-align: center;
       font-weight: bold;
     }
+
+    td {
+      padding: 6px;
+    }
+
+    .num {
+      text-align: right;
+      font-family: "Consolas", monospace;
+    }
+
     .footer {
-      margin-top: 25px; font-size: 12px;
+      background-color: #007a3d;
+      color: #fff;
+      padding: 10px;
+      text-align: center;
+      font-size: 12px;
     }
-    .contact-bar {
-      background-color: #4a7c39; color: white;
-      padding: 10px; text-align: center;
-      border-radius: 5px; margin: 15px 0; font-size: 12px;
+
+    .footer a {
+      color: #fff;
+      text-decoration: none;
     }
+
     .disclaimer {
-      font-size: 10px; margin-top: 5px;
-      border-top: 1px solid #ccc; padding-top: 5px;
-      display: flex; justify-content: space-between;
+      text-align: center;
+      font-size: 11px;
+      margin: 5px 0;
     }
-    .date-section {
-      text-align: right; margin: 20px 0; font-size: 12px;
-    }
-    .important-note {
-      font-size: 12px; font-style: italic; margin: 10px 0;
+
+    .date-line {
+      text-align: right;
+      font-size: 12px;
+      margin: 10px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
 
+  <div class="quotation-container">
     <!-- Header -->
     <div class="header">
-      <div class="logo-container">
-        <img src="logo.png" alt="Logo" class="logo">
-        <div class="company-name">
-          <h1>sevenseas</h1>
-          <p>Residence (Pvt) Ltd</p>
-        </div>
-      </div>
-      <div class="slogan">
-        <p>Sevenseas Real Estate</p>
-        <p><em>Feasibility Report</em></p>
-      </div>
+      <img src="sevenses_residence_logo.png" alt="Sevenseas Residence Logo">
+      <img src="sevenses_real_estate_logo.png" alt="Sevenseas Real Estate Logo">
     </div>
 
     <!-- Title -->
-    <div class="title">Feasibility Report - {{ProjectName}}</div>
+    <div class="title-bar">
+      Project: {{ProjectName}} – Feasibility Report
+    </div>
 
     <!-- Project Details -->
-    <div class="section-title">Project Details</div>
+    <div class="section-header">Project Details</div>
     <table>
       <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
       <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
       <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
       <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}}</td></tr>
-      <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}}</td></tr>
-      <tr><td><strong>Reservations</strong></td><td>{{Reservations}}</td></tr>
+      <tr><td><strong>Non-Salable Area</strong></td><td>{{NonSalableArea}}</td></tr>
       <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}}</td></tr>
-      <tr><td><strong>Period</strong></td><td>{{ProjectPeriod}}</td></tr>
+      <tr><td><strong>Project Duration</strong></td><td>{{ProjectPeriod}}</td></tr>
     </table>
 
     <!-- Cost Breakdown -->
-    <div class="section-title">Cost Breakdown</div>
+    <div class="section-header">Feasibility Cost Breakdown</div>
     <table>
       <thead>
         <tr>
           <th>Category / Item</th>
           <th>Amount (LKR)</th>
           <th>% of Total</th>
-          <th>Cumulative</th>
         </tr>
       </thead>
       <tbody>
-        <!-- Purchase -->
-        <tr class="category-row"><td colspan="4">COST OF PURCHASE & LEGAL</td></tr>
-        <tr><td>Purchase Price</td><td class="num">{{PurchasePrice}}</td><td class="num">65%</td><td></td></tr>
-        <tr><td>Deed Fee</td><td class="num">{{DeedFee}}</td><td></td><td></td></tr>
-        <tr><td>Stamps</td><td class="num">{{Stamps}}</td><td></td><td></td></tr>
-        <tr><td>Introducer Commission</td><td class="num">{{IntroducerCommission}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td>Total Land Cost</td><td class="num">{{LandCostTotal}}</td><td class="num">65%</td><td class="num">{{LandCostTotal}}</td></tr>
-
-        <!-- Development -->
-        <tr class="category-row"><td colspan="4">DEVELOPMENT COST</td></tr>
-        <tr><td>Construction of Drains/Walls</td><td class="num">{{DevCulvert}}</td><td></td><td></td></tr>
-        <tr><td>Grass Planting</td><td class="num">{{DevGrass}}</td><td></td><td></td></tr>
-        <tr><td>Survey Charges</td><td class="num">{{DevSurvey}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td>Total Development</td><td class="num">{{DevTotal}}</td><td class="num">17%</td><td class="num">{{DevCumulative}}</td></tr>
-
-        <!-- Utilities -->
-        <tr class="category-row"><td colspan="4">UTILITIES</td></tr>
-        <tr><td>Providing Water</td><td class="num">{{UtilWater}}</td><td></td><td></td></tr>
-        <tr><td>Providing Electricity</td><td class="num">{{UtilElectricity}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td>Total Utilities</td><td class="num">{{UtilTotal}}</td><td class="num">19%</td><td class="num">{{UtilCumulative}}</td></tr>
-
-        <!-- Travelling -->
-        <tr class="category-row"><td colspan="4">TRAVELLING</td></tr>
-        <tr><td>Travelling Expenses</td><td class="num">{{Travelling}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td>Total Travelling</td><td class="num">{{Travelling}}</td><td class="num">2.7%</td><td class="num">{{TravelCumulative}}</td></tr>
-
-        <!-- Advertising -->
-        <tr class="category-row"><td colspan="4">COST OF SALES / ADVERTISING</td></tr>
-        <tr><td>Banners</td><td class="num">{{AdsBanners}}</td><td></td><td></td></tr>
-        <tr><td>Hoardings</td><td class="num">{{AdsHoardings}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td>Total Advertising</td><td class="num">{{AdsTotal}}</td><td class="num">9%</td><td class="num">{{AdsCumulative}}</td></tr>
-
-        <!-- Admin -->
-        <tr class="category-row"><td colspan="4">COST OF ADMIN</td></tr>
-        <tr><td>Sales Commissions</td><td class="num">{{AdminSales}}</td><td></td><td></td></tr>
-        <tr><td>Project Officer Salary</td><td class="num">{{AdminSalary}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td>Total Admin</td><td class="num">{{AdminTotal}}</td><td class="num">19%</td><td class="num">{{AdminCumulative}}</td></tr>
-
-        <!-- Taxes -->
-        <tr class="category-row"><td colspan="4">TAXES</td></tr>
-        <tr><td>L/A Tax (1%)</td><td class="num">{{TaxLA}}</td><td class="num">1%</td><td></td></tr>
-        <tr><td>VAT (18%)</td><td class="num">{{VAT}}</td><td></td><td></td></tr>
-        <tr><td>SSCL (2.5%)</td><td class="num">{{SSCL}}</td><td></td><td></td></tr>
-        <tr class="subtotal-row"><td><strong>Grand Total</strong></td><td class="num">{{GrandTotal}}</td><td class="num">80%</td><td></td></tr>
+        <tr><td>Land Purchase & Legal</td><td class="num">{{LandCostTotal}}</td><td class="num">65%</td></tr>
+        <tr><td>Development Cost</td><td class="num">{{DevTotal}}</td><td class="num">17%</td></tr>
+        <tr><td>Utilities</td><td class="num">{{UtilTotal}}</td><td class="num">9%</td></tr>
+        <tr><td>Travelling</td><td class="num">{{Travelling}}</td><td class="num">2.7%</td></tr>
+        <tr><td>Advertising</td><td class="num">{{AdsTotal}}</td><td class="num">3.5%</td></tr>
+        <tr><td>Administration</td><td class="num">{{AdminTotal}}</td><td class="num">2.8%</td></tr>
+        <tr><td><strong>Total Project Cost</strong></td><td class="num"><strong>{{GrandTotal}}</strong></td><td class="num">100%</td></tr>
       </tbody>
     </table>
 
     <!-- Sales & Profitability -->
-    <div class="section-title">Sales & Profitability</div>
+    <div class="section-header">Sales & Profitability</div>
     <table>
-      <tr><td>Total Sale Value</td><td>{{TotalSaleValue}}</td></tr>
-      <tr><td>Discount (15%)</td><td>{{Discount}}</td></tr>
-      <tr><td>Total Sales Proceeds</td><td>{{TotalSales}}</td></tr>
-      <tr><td>Net Profit</td><td>{{NetProfit}}</td></tr>
-      <tr><td>GP Ratio</td><td>{{GPRatio}}</td></tr>
-      <tr><td>NP Ratio</td><td>{{NPRatio}}</td></tr>
+      <tr><td>Total Sale Value</td><td class="num">{{TotalSaleValue}}</td></tr>
+      <tr><td>Discount</td><td class="num">{{Discount}}</td></tr>
+      <tr><td>Total Sales Proceeds</td><td class="num">{{TotalSales}}</td></tr>
+      <tr><td>Net Profit</td><td class="num">{{NetProfit}}</td></tr>
+      <tr><td>Gross Profit Ratio</td><td class="num">{{GPRatio}}</td></tr>
+      <tr><td>Net Profit Ratio</td><td class="num">{{NPRatio}}</td></tr>
     </table>
+
+    <!-- Date -->
+    <div class="date-line">
+      <strong>Date:</strong> {{ReportDate}}
+    </div>
 
     <!-- Footer -->
     <div class="footer">
-      <div class="date-section">
-        <p>{{ReportDate}}</p>
-        <p><small>Date of Issue</small></p>
-      </div>
-      <div class="important-note">
-        <p>{{ImportantNote}}</p>
-      </div>
-      <div class="contact-bar">
-        No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara.<br>
-        Contact : 0777 577 299 | 0117 134 455 | sevenseas7777@icloud.com
-      </div>
-      <div class="disclaimer">
-        <div>This is a computer-generated report and does not require a signature</div>
-        <div>Report ID: {{ReportID}}</div>
-      </div>
+      No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+      Contact: 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+      Email: info@sevenseasislands.lk | Web: sevenseasislands.lk<br>
+      <a href="https://sevenseasresidence/facebook.lk">facebook.lk/sevenseasresidence</a>
+    </div>
+
+    <div class="disclaimer">
+      This is a computer-generated feasibility report and does not require a signature.
     </div>
   </div>
+
 </body>
 </html>
 `;

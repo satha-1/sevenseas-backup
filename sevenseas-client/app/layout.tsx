@@ -13,6 +13,7 @@ import { RoleGuard } from "@/components/role-guard"
 import { MobileLogoutButton } from "@/components/mobile-logout-button"
 import { MainNav } from "@/components/main-nav"
 import { ProtectedRoute } from "@/components/protected-route"
+import { ThemeProvider } from "@/components/theme-provider"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -26,6 +27,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={inter.className}>
+      <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
         <AuthProvider>
           <UserProvider>
             <ProtectedRoute>
@@ -78,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </ProtectedRoute>
           </UserProvider>
         </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   )
