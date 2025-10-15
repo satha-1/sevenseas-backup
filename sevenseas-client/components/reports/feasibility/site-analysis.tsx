@@ -115,105 +115,14 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
     }, [site.id, site.name, site.address, site.landExtent, site.size, site.nonSaleable, site.ownership, site.totalLandPurchasingValue, site.avgSalePricePerPerch, site.discountPercentage, site.createdAt]);
 
     // Update inputs when costs data is loaded
-    useEffect(() => {
 
 
 
 
 
 
-            if (costs.length > 0) {
-                setInputs(prev => {
-                    const updated = { ...prev };
 
-                    costs.forEach(cost => {
-
-                        switch (cost.costCategory) {
-                            case 'COST OF PURCHASE':
-                                updated.feasibility.costOfPurchase += cost.amount;
-                                break;
-                            case 'DEVELOPMENT COST':
-                                updated.feasibility.developmentCost += cost.amount;
-                                break;
-                            case 'APPROVAL & SURVEY COST':
-                                updated.feasibility.approvalSurveyCost += cost.amount;
-                                break;
-                            case 'UTILITIES':
-                                updated.feasibility.utilitiesCost += cost.amount;
-                                break;
-                            case 'TRAVELLING':
-                                updated.feasibility.travellingCost += cost.amount;
-                                break;
-                            case 'COST OF SALES / ADVERTISING':
-                                updated.feasibility.salesAdvertisingCost += cost.amount;
-                                break;
-                            case 'COST OF ADMIN':
-                                updated.feasibility.adminCost += cost.amount;
-                                break;
-
-
-
-
-                        }
-
-                        setInputs(updated);
-
-
-
-                    });
-
-                    return updated;
-                });
-         
-
-                if (site.developmentCost && site.developmentCost.length > 0) {
-                    setInputs(prev => {
-                        const updated = { ...prev };
-
-                        (site.developmentCost ?? []).forEach(cost => {
-
-                            switch (cost.category) {
-                                case 'COST OF PURCHASE':
-                                    updated.estimation.costOfPurchase += cost.amount;
-                                    break;
-                                case 'DEVELOPMENT COST':
-                                    updated.estimation.developmentCost += cost.amount;
-                                    break;
-                                case 'APPROVAL & SURVEY COST':
-                                    updated.estimation.approvalSurveyCost += cost.amount;
-                                    break;
-                                case 'UTILITIES':
-                                    updated.estimation.utilitiesCost += cost.amount;
-                                    break;
-                                case 'TRAVELLING':
-                                    updated.estimation.travellingCost += cost.amount;
-                                    break;
-                                case 'COST OF SALES / ADVERTISING':
-                                    updated.estimation.salesAdvertisingCost += cost.amount;
-                                    break;
-                                case 'COST OF ADMIN':
-                                    updated.estimation.adminCost += cost.amount;
-                                    break;
-
-
-
-
-                            }
-
-                            setInputs(updated);
-
-
-
-                        });
-
-                        return updated;
-                    });
-
-
-                }
-          
-        }
-    }, [costs, site]);
+    
 
 
 
@@ -227,17 +136,68 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
 
 
     const handleCalculate = () => {
-        setShowResults(true);
-    };
+  // helpers
+  const num = (v: any) => (typeof v === "number" ? v : Number(v) || 0);
 
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-        }).format(amount);
-    };
+  // zeroed buckets
+  const zero = {
+    costOfPurchase: 0,
+    developmentCost: 0,
+    approvalSurveyCost: 0,
+    utilitiesCost: 0,
+    travellingCost: 0,
+    salesAdvertisingCost: 0,
+    adminCost: 0,
+    governmentTaxLevy: 0,
+
+  };
+
+  // map incoming labels -> fields
+  const FEAS_MAP: Record<string, keyof typeof zero> = {
+    "COST OF PURCHASE": "costOfPurchase",
+    "DEVELOPMENT COST": "developmentCost",
+    "APPROVAL & SURVEY COST": "approvalSurveyCost",
+    "UTILITIES": "utilitiesCost",
+    "TRAVELLING": "travellingCost",
+    "COST OF SALES / ADVERTISING": "salesAdvertisingCost",
+    "COST OF ADMIN": "adminCost",
+    "GOVERNMENT TAX & LEVY":"governmentTaxLevy"
+  };
+
+  // 1) compute feasibility totals from `costs`
+  const feasibilityTotals = (costs ?? []).reduce((acc, c) => {
+    const key = FEAS_MAP[c?.costCategory as string];
+    if (key) acc[key] += num(c?.amount);
+    return acc;
+  }, { ...zero });
+
+  // 2) compute estimation totals from `site.developmentCost`
+
+
+  console.log(site.developmentCost);
+  
+  const estimationTotals = (site?.developmentCost ?? []).reduce((acc, c) => {
+    const key = FEAS_MAP[c?.category as string];
+    if (key) acc[key] += num(c?.amount);
+    return acc;
+  }, { ...zero });
+
+  // 3) single state update — replace totals, keep other fields
+  setInputs(prev => ({
+    ...prev,
+    feasibility: {
+      ...prev.feasibility,
+      ...feasibilityTotals, // overwrite with fresh sums (no accumulation)
+    },
+    estimation: {
+      ...prev.estimation,
+      ...estimationTotals, // overwrite with fresh sums (no accumulation)
+    },
+  }));
+
+  setShowResults(true);
+};
+
 
     const reportTemplate = `
     <!DOCTYPE html>
