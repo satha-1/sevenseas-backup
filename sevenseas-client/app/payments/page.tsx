@@ -793,15 +793,12 @@ export default function PaymentsPage() {
               idx === installmentIndex ? { ...inst, paid: true } : inst
             )
             
-            // Check if all installments are now paid to update agreement status
-            const allPaid = updatedInstallments.every(inst => inst.paid)
+    
             const updates: Partial<Agreement> = {
               installments: updatedInstallments,
             }
             
-            if (allPaid) {
-              updates.status = "Completed"
-            }
+           
             
             await updateAgreement(selectedAgreement.id, updates)
             

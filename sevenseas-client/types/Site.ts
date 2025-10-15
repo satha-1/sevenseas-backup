@@ -42,6 +42,11 @@ export interface Site {
   ownership?: number
   avgSalePricePerPerch?: number
   discountPercentage?: number
+  developmentCost?: {
+    category: string
+    type: string
+    amount: number
+  }[]
 }
 
 export type Cost = {
