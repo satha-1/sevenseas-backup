@@ -3,9 +3,9 @@
 import React, { useState } from 'react'
 import { LandDevelopmentForm } from '@/components/reports/land-development-form'
 import { LandDevelopmentResultsDisplay } from '@/components/reports/land-development-results'
-import { 
-  useLandDevelopmentCalculations, 
-  type LandDevelopmentInputs 
+import {
+  useLandDevelopmentCalculations,
+  type LandDevelopmentInputs
 } from '@/hooks/use-land-development-calculations'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { SiteList } from '@/components/reports/feasibility/site-list'
@@ -399,10 +399,10 @@ async function downloadPDFReport(html: string, filename: string) {
     } catch (error) {
       console.warn('Could not load logo:', error);
     }
-    
+
     // Replace logo placeholder in HTML
     html = html.replace('LOGO_BASE64', logoBase64);
-    
+
     // Create a temporary container for the HTML
     const container = document.createElement('div');
     container.innerHTML = html;
@@ -422,31 +422,31 @@ async function downloadPDFReport(html: string, filename: string) {
     ]);
 
     // Convert HTML to canvas
-        const canvas = await html2canvas(container, {
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          width: container.scrollWidth,
-          height: container.scrollHeight
-        } as any);
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      width: container.scrollWidth,
+      height: container.scrollHeight
+    } as any);
 
     // Remove temporary container
     document.body.removeChild(container);
 
     // Create PDF with margins
     const pdf = new jsPDF('p', 'mm', 'a4');
-    
+
     const pageWidth = 210; // A4 width in mm
     const pageHeight = 297; // A4 height in mm
     const margin = 10; // 10mm margins on all sides
     const contentWidth = pageWidth - (2 * margin); // 190mm
     const contentHeight = pageHeight - (2 * margin); // 277mm
-    
+
     const imgWidth = contentWidth;
     const imgHeight = (canvas.height * contentWidth) / canvas.width;
-    
+
     const imgData = canvas.toDataURL('image/png');
 
     // Check if content fits in one page
@@ -467,17 +467,17 @@ async function downloadPDFReport(html: string, filename: string) {
       const canvasElement = document.createElement('canvas');
       const ctx = canvasElement.getContext('2d');
       const img = new Image();
-      
+
       if (!ctx) {
         console.error('Could not get canvas context');
         pdf.save(filename);
         return;
       }
-      
+
       img.onload = () => {
         let yPosition = 0;
         let pageNumber = 0;
-        
+
         const pixelsPerMM = canvas.height / imgHeight; // conversion factor
         const pageHeightPixels = contentHeight * pixelsPerMM;
 
@@ -489,14 +489,14 @@ async function downloadPDFReport(html: string, filename: string) {
           // Set canvas size for this page section
           const remainingPixels = canvas.height - (yPosition * pixelsPerMM);
           const sectionHeightPixels = Math.min(pageHeightPixels, remainingPixels);
-          
+
           canvasElement.width = canvas.width;
           canvasElement.height = sectionHeightPixels;
-          
+
           // Clear canvas and draw the specific section
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvasElement.width, canvasElement.height);
-          
+
           ctx.drawImage(
             canvas,
             0, yPosition * pixelsPerMM, // source x, y
@@ -508,7 +508,7 @@ async function downloadPDFReport(html: string, filename: string) {
           // Add this section to PDF
           const sectionImgData = canvasElement.toDataURL('image/png');
           const sectionHeightMM = sectionHeightPixels / pixelsPerMM;
-          
+
           pdf.addImage(
             sectionImgData,
             'PNG',
@@ -521,11 +521,11 @@ async function downloadPDFReport(html: string, filename: string) {
           yPosition += contentHeight;
           pageNumber++;
         }
-        
+
         // Download after all pages are processed
         pdf.save(filename);
       };
-      
+
       img.src = imgData;
     }
   } catch (error) {
@@ -570,7 +570,7 @@ const initialInputs: LandDevelopmentInputs = {
 const LandDevelopmentReportPage = () => {
   const [inputs, setInputs] = useState<LandDevelopmentInputs>(initialInputs)
   const [showResults, setShowResults] = useState(false)
-  
+
   const results = useLandDevelopmentCalculations(inputs)
 
   const handleInputChange = (field: keyof LandDevelopmentInputs, value: string | number) => {
@@ -633,31 +633,31 @@ const LandDevelopmentReportPage = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <Tabs defaultValue="initialization" className="w-full">
+      <Tabs defaultValue="estimation" className="w-full">
         <TabsList className="mb-6">
-          <TabsTrigger value="initialization">Project Initialization</TabsTrigger>
+          <TabsTrigger value="estimation">Estimation Analysis</TabsTrigger>
           <TabsTrigger value="feasibility">Project Feasibility</TabsTrigger>
+          <TabsTrigger value="comparison">Project Comparison</TabsTrigger>
         </TabsList>
-        <TabsContent value="initialization">
-          <div className="space-y-8">
-            <div className="text-center space-y-2">
-              <h1 className="text-3xl font-bold">Land Development Calculator</h1>
-              <p className="text-muted-foreground">
-                Calculate profitability metrics for your land development project
-              </p>
-            </div>
-            <LandDevelopmentForm
-              inputs={inputs}
-              onInputChange={handleInputChange}
-              onCalculate={handleCalculate}
+        <TabsContent value="estimation">
+          <div className="flex gap-6 min-h-[500px]">
+            <SiteList
+              sites={sites}
+              selectedSiteId={selectedSiteId}
+              onSelect={setSelectedSiteId}
             />
-            {showResults && (
-              <LandDevelopmentResultsDisplay
-                results={results}
-                projectLocation={inputs.projectLocation}
-                onDownloadReport={handleDownloadLandDevelopmentReport}
-              />
-            )}
+            <RoleGuard requiredPermission={[
+              { module: "analytics_reporting", submodule: "Reports", action: "view" }
+            ]}
+            >
+              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+                {selectedSite ? (
+                  <SiteAnalysis site={selectedSite} mode="estimation" />
+                ) : (
+                  <SiteAnalysisPlaceholder />
+                )}
+              </div>
+            </RoleGuard>
           </div>
         </TabsContent>
         <TabsContent value="feasibility">
@@ -668,16 +668,39 @@ const LandDevelopmentReportPage = () => {
               onSelect={setSelectedSiteId}
             />
             <RoleGuard requiredPermission={[
-                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
-                      ]}
-                    >
-            <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
-              {selectedSite ? (
-                <SiteAnalysis site={selectedSite} />
-              ) : (
-                <SiteAnalysisPlaceholder />
-              )}
-            </div>
+              { module: "analytics_reporting", submodule: "Reports", action: "view" }
+            ]}
+            >
+              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+                {selectedSite ? (
+                  <SiteAnalysis site={selectedSite} mode="feasibility" />
+                ) : (
+                  <SiteAnalysisPlaceholder />
+                )}
+              </div>
+            </RoleGuard>
+          </div>
+        </TabsContent>
+
+
+        <TabsContent value="comparison">
+          <div className="flex gap-6 min-h-[500px]">
+            <SiteList
+              sites={sites}
+              selectedSiteId={selectedSiteId}
+              onSelect={setSelectedSiteId}
+            />
+            <RoleGuard requiredPermission={[
+              { module: "analytics_reporting", submodule: "Reports", action: "view" }
+            ]}
+            >
+              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+                {selectedSite ? (
+                  <SiteAnalysis site={selectedSite} mode="comparison" />
+                ) : (
+                  <SiteAnalysisPlaceholder />
+                )}
+              </div>
             </RoleGuard>
           </div>
         </TabsContent>
