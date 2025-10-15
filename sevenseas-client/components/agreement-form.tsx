@@ -698,6 +698,39 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         </div>
       )}
       
+      {/* Property Details */}
+      <Card className="shadow-sm">
+        <CardContent className="p-4">
+          <h3 className="font-medium mb-4 flex items-center gap-2">
+            <HomeIcon className="h-4 w-4 text-primary" />
+            Property Details
+          </h3>
+
+          <div className="rounded-md bg-muted/50 p-4">
+            <div className="flex justify-between items-center mb-4">
+              <span className="text-sm text-muted-foreground">Total Property Value</span>
+              <span className="text-xl font-bold text-primary">{formatCurrency(totalLandValue)}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {selectedLots.map((lot) => (
+                <div
+                  key={lot.id}
+                  className="flex items-center p-3 rounded-md bg-background border hover:border-primary transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center mr-2 text-white">
+                    {lot.lotNumber}
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium">{lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</div>
+                    <div className="text-xs text-muted-foreground">{formatCurrency(lot.listingPrice)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
       {/* Customer Information */}
       <Card className="shadow-sm">
         <CardContent className="p-4">
@@ -1410,39 +1443,6 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Property Details */}
-      <Card className="shadow-sm">
-        <CardContent className="p-4">
-          <h3 className="font-medium mb-4 flex items-center gap-2">
-            <HomeIcon className="h-4 w-4 text-primary" />
-            Property Details
-          </h3>
-
-          <div className="rounded-md bg-muted/50 p-4">
-            <div className="flex justify-between items-center mb-4">
-              <span className="text-sm text-muted-foreground">Total Property Value</span>
-              <span className="text-xl font-bold text-primary">{formatCurrency(totalLandValue)}</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {selectedLots.map((lot) => (
-                <div
-                  key={lot.id}
-                  className="flex items-center p-3 rounded-md bg-background border hover:border-primary transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center mr-2 text-white">
-                    {lot.lotNumber}
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium">{lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</div>
-                    <div className="text-xs text-muted-foreground">{formatCurrency(lot.listingPrice)}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </CardContent>
       </Card>
 

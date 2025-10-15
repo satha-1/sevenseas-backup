@@ -12,6 +12,7 @@ export interface ProjectFeasibilityInputs {
   costOfCapital: number;
 
   // Cost Information
+  feasibility: {
   costOfPurchase: number;
   developmentCost: number;
   approvalSurveyCost: number;
@@ -20,9 +21,24 @@ export interface ProjectFeasibilityInputs {
   salesAdvertisingCost: number;
   adminCost: number;
   governmentTaxLevy: number;
-  totalLandPurchasingValue: number;
-  landPerchPurchasingPrice: number;
 
+  };
+
+
+  estimation:{
+  costOfPurchase: number;
+  developmentCost: number;
+  approvalSurveyCost: number;
+  utilitiesCost: number;
+  travellingCost: number;
+  salesAdvertisingCost: number;
+  adminCost: number;
+  governmentTaxLevy: number;
+
+  };
+
+    totalLandPurchasingValue: number;
+  landPerchPurchasingPrice: number;
   // Sale Information
   averageSalePricePerPerch: number;
   discountPercentage: number;

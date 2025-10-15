@@ -7,12 +7,18 @@ import { useProjectFeasibilityCalculations, type ProjectFeasibilityInputs } from
 import { useSiteCosts } from "@/hooks/use-site-costs";
 import type { Site } from "@/types/Site";
 import React, { useEffect, useState } from "react";
+import { useProjectEstimationCalculations } from "@/hooks/use-project-estimation-calculations";
+import CommonResultsDisplay from "./results-display-common";
+import ResultsDisplaySpecific from "./results-display-specific";
+import ProjectInformationDisplay from "./project-infomation-display";
+import CalculationComparison from "./calculation-comparison";
 
 interface SiteAnalysisProps {
     site: Site;
+    mode: "estimation" | "feasibility" | "comparison";
 }
 
-export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
+export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
     const { costs, loading: costsLoading } = useSiteCosts(site.id);
 
     const [showResults, setShowResults] = useState(false);
@@ -30,14 +36,28 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
         nonSaleable: site.nonSaleable || 0,
         ownershipOfCompany: site.ownership || 0,
         costOfCapital: 0,
-        costOfPurchase: 0,
-        developmentCost: 0,
-        approvalSurveyCost: 0,
-        utilitiesCost: 0,
-        travellingCost: 0,
-        salesAdvertisingCost: 0,
-        adminCost: 0,
-        governmentTaxLevy: 0,
+        feasibility: {
+            costOfPurchase: 0,
+            developmentCost: 0,
+            approvalSurveyCost: 0,
+            utilitiesCost: 0,
+            travellingCost: 0,
+            salesAdvertisingCost: 0,
+            adminCost: 0,
+            governmentTaxLevy: 0,
+
+        },
+        estimation: {
+            costOfPurchase: 0,
+            developmentCost: 0,
+            approvalSurveyCost: 0,
+            utilitiesCost: 0,
+            travellingCost: 0,
+            salesAdvertisingCost: 0,
+            adminCost: 0,
+            governmentTaxLevy: 0,
+
+        },
         totalLandPurchasingValue: site.totalLandPurchasingValue || 0,
         landPerchPurchasingPrice: 0, // Calculate from totalLandPurchasingValue / landExtent if needed
         averageSalePricePerPerch: site.avgSalePricePerPerch || 0,
@@ -58,14 +78,30 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
             nonSaleable: site.nonSaleable || 0,
             ownershipOfCompany: site.ownership || 0,
             costOfCapital: 0,
-            costOfPurchase: 0,
-            developmentCost: 0,
-            approvalSurveyCost: 0,
-            utilitiesCost: 0,
-            travellingCost: 0,
-            salesAdvertisingCost: 0,
-            adminCost: 0,
-            governmentTaxLevy: 0,
+            feasibility: {
+                costOfPurchase: 0,
+                developmentCost: 0,
+                approvalSurveyCost: 0,
+                utilitiesCost: 0,
+                travellingCost: 0,
+                salesAdvertisingCost: 0,
+                adminCost: 0,
+                governmentTaxLevy: 0,
+            },
+            estimation: {
+
+                costOfPurchase: 0,
+                developmentCost: 0,
+                approvalSurveyCost: 0,
+                utilitiesCost: 0,
+                travellingCost: 0,
+                salesAdvertisingCost: 0,
+                adminCost: 0,
+                governmentTaxLevy: 0,
+
+            },
+
+
             totalLandPurchasingValue: site.totalLandPurchasingValue || 0,
             landPerchPurchasingPrice: 0, // Calculate from totalLandPurchasingValue / landExtent if needed
 
@@ -80,52 +116,113 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
     // Update inputs when costs data is loaded
     useEffect(() => {
-        if (costs.length > 0) {
-            setInputs(prev => {
-                const updated = { ...prev };
-
-                costs.forEach(cost => {
-
-                    switch (cost.costCategory) {
-                        case 'COST OF PURCHASE':
-                            updated.costOfPurchase += cost.amount;
-                            break;
-                        case 'DEVELOPMENT COST':
-                            updated.developmentCost += cost.amount;
-                            break;
-                        case 'APPROVAL & SURVEY COST':
-                            updated.approvalSurveyCost += cost.amount;
-                            break;
-                        case 'UTILITIES':
-                            updated.utilitiesCost += cost.amount;
-                            break;
-                        case 'TRAVELLING':
-                            updated.travellingCost += cost.amount;
-                            break;
-                        case 'COST OF SALES / ADVERTISING':
-                            updated.salesAdvertisingCost += cost.amount;
-                            break;
-                        case 'COST OF ADMIN':
-                            updated.adminCost += cost.amount;
-                            break;
-
-                    }
-
-                    setInputs(updated);
 
 
 
+
+
+
+            if (costs.length > 0) {
+                setInputs(prev => {
+                    const updated = { ...prev };
+
+                    costs.forEach(cost => {
+
+                        switch (cost.costCategory) {
+                            case 'COST OF PURCHASE':
+                                updated.feasibility.costOfPurchase += cost.amount;
+                                break;
+                            case 'DEVELOPMENT COST':
+                                updated.feasibility.developmentCost += cost.amount;
+                                break;
+                            case 'APPROVAL & SURVEY COST':
+                                updated.feasibility.approvalSurveyCost += cost.amount;
+                                break;
+                            case 'UTILITIES':
+                                updated.feasibility.utilitiesCost += cost.amount;
+                                break;
+                            case 'TRAVELLING':
+                                updated.feasibility.travellingCost += cost.amount;
+                                break;
+                            case 'COST OF SALES / ADVERTISING':
+                                updated.feasibility.salesAdvertisingCost += cost.amount;
+                                break;
+                            case 'COST OF ADMIN':
+                                updated.feasibility.adminCost += cost.amount;
+                                break;
+
+
+
+
+                        }
+
+                        setInputs(updated);
+
+
+
+                    });
+
+                    return updated;
                 });
+         
 
-                return updated;
-            });
+                if (site.developmentCost && site.developmentCost.length > 0) {
+                    setInputs(prev => {
+                        const updated = { ...prev };
+
+                        (site.developmentCost ?? []).forEach(cost => {
+
+                            switch (cost.category) {
+                                case 'COST OF PURCHASE':
+                                    updated.estimation.costOfPurchase += cost.amount;
+                                    break;
+                                case 'DEVELOPMENT COST':
+                                    updated.estimation.developmentCost += cost.amount;
+                                    break;
+                                case 'APPROVAL & SURVEY COST':
+                                    updated.estimation.approvalSurveyCost += cost.amount;
+                                    break;
+                                case 'UTILITIES':
+                                    updated.estimation.utilitiesCost += cost.amount;
+                                    break;
+                                case 'TRAVELLING':
+                                    updated.estimation.travellingCost += cost.amount;
+                                    break;
+                                case 'COST OF SALES / ADVERTISING':
+                                    updated.estimation.salesAdvertisingCost += cost.amount;
+                                    break;
+                                case 'COST OF ADMIN':
+                                    updated.estimation.adminCost += cost.amount;
+                                    break;
+
+
+
+
+                            }
+
+                            setInputs(updated);
+
+
+
+                        });
+
+                        return updated;
+                    });
+
+
+                }
+          
         }
-    }, [costs]);
-
-    console.log("inputs", inputs);
+    }, [costs, site]);
 
 
-    const results = useProjectFeasibilityCalculations(inputs);
+
+
+    const feasibilityResults = useProjectFeasibilityCalculations(inputs);
+    const estimationResults = useProjectEstimationCalculations(inputs);
+
+
+
 
 
 
@@ -137,13 +234,6 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
         return new Intl.NumberFormat('en-LK', {
             style: 'currency',
             currency: 'LKR',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-        }).format(amount);
-    };
-
-    const formatCurrencyPlain = (amount: number): string => {
-        return new Intl.NumberFormat('en-LK', {
             minimumFractionDigits: 0,
             maximumFractionDigits: 0,
         }).format(amount);
@@ -617,10 +707,10 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
             } catch (error) {
                 console.warn('Could not load logo:', error);
             }
-            
+
             // Replace logo placeholder in HTML
             html = html.replace('LOGO_BASE64', logoBase64);
-            
+
             // Create a temporary container for the HTML
             const container = document.createElement('div');
             container.innerHTML = html;
@@ -641,10 +731,9 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
             // Convert HTML to canvas
             const canvas = await html2canvas(container, {
-                scale: 2,
                 useCORS: true,
                 allowTaint: true,
-                backgroundColor: '#ffffff',
+                background: '#ffffff',
                 logging: false,
                 width: container.scrollWidth,
                 height: container.scrollHeight
@@ -655,16 +744,16 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
             // Create PDF with margins
             const pdf = new jsPDF('p', 'mm', 'a4');
-            
+
             const pageWidth = 210; // A4 width in mm
             const pageHeight = 297; // A4 height in mm
             const margin = 10; // 10mm margins on all sides
             const contentWidth = pageWidth - (2 * margin); // 190mm
             const contentHeight = pageHeight - (2 * margin); // 277mm
-            
+
             const imgWidth = contentWidth;
             const imgHeight = (canvas.height * contentWidth) / canvas.width;
-            
+
             const imgData = canvas.toDataURL('image/png');
 
             // Check if content fits in one page
@@ -685,17 +774,17 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                 const canvasElement = document.createElement('canvas');
                 const ctx = canvasElement.getContext('2d');
                 const img = new Image();
-                
+
                 if (!ctx) {
                     console.error('Could not get canvas context');
                     pdf.save(filename);
                     return;
                 }
-                
+
                 img.onload = () => {
                     let yPosition = 0;
                     let pageNumber = 0;
-                    
+
                     const pixelsPerMM = canvas.height / imgHeight; // conversion factor
                     const pageHeightPixels = contentHeight * pixelsPerMM;
 
@@ -707,14 +796,14 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                         // Set canvas size for this page section
                         const remainingPixels = canvas.height - (yPosition * pixelsPerMM);
                         const sectionHeightPixels = Math.min(pageHeightPixels, remainingPixels);
-                        
+
                         canvasElement.width = canvas.width;
                         canvasElement.height = sectionHeightPixels;
-                        
+
                         // Clear canvas and draw the specific section
                         ctx.fillStyle = '#ffffff';
                         ctx.fillRect(0, 0, canvasElement.width, canvasElement.height);
-                        
+
                         ctx.drawImage(
                             canvas,
                             0, yPosition * pixelsPerMM, // source x, y
@@ -726,7 +815,7 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                         // Add this section to PDF
                         const sectionImgData = canvasElement.toDataURL('image/png');
                         const sectionHeightMM = sectionHeightPixels / pixelsPerMM;
-                        
+
                         pdf.addImage(
                             sectionImgData,
                             'PNG',
@@ -739,11 +828,11 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                         yPosition += contentHeight;
                         pageNumber++;
                     }
-                    
+
                     // Download after all pages are processed
                     pdf.save(filename);
                 };
-                
+
                 img.src = imgData;
             }
         } catch (error) {
@@ -761,84 +850,84 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
         }
     }
 
-    const handleDownloadFeasibilityReport = () => {
-        // Generate dynamic cost breakdown rows from actual costs data
-        let costBreakdownRows = '';
-        let currentCategory = '';
-        
-        if (costs.length > 0) {
-            costs.forEach(cost => {
-                // Add category header if it's a new category
-                if (cost.costCategory !== currentCategory) {
-                    costBreakdownRows += `<tr class="category-row"><td colspan="4">${cost.costCategory}</td></tr>`;
-                    currentCategory = cost.costCategory;
-                }
-                
-                // Calculate percentage of total cost
-                const percentage = results.totalProjectCost > 0 ? (cost.amount / results.totalProjectCost) * 100 : 0;
-                
-                // Add cost row
-                costBreakdownRows += `
-                    <tr>
-                        <td>${cost.costCategory}</td>
-                        <td>${cost.costType || 'N/A'}</td>
-                        <td class="num">${formatCurrencyPlain(cost.amount)}</td>
-                        <td class="num">${percentage.toFixed(2)}%</td>
-                    </tr>`;
-            });
-        } else {
-            // Fallback to calculated totals if no individual cost items
-            const costItems = [
-                { name: 'Cost of Purchase', amount: results.costOfPurchaseAmount, percentage: results.costOfPurchasePercentage },
-                { name: 'Development Cost', amount: results.developmentCostAmount, percentage: results.developmentCostPercentage },
-                { name: 'Approval and Survey Cost', amount: results.approvalSurveyCostAmount, percentage: results.approvalSurveyCostPercentage },
-                { name: 'Utilities Cost', amount: results.utilitiesCostAmount, percentage: results.utilitiesCostPercentage },
-                { name: 'Travelling Cost', amount: results.travellingCostAmount, percentage: results.travellingCostPercentage },
-                { name: 'Sales & Advertising Cost', amount: results.salesAdvertisingCostAmount, percentage: results.salesAdvertisingCostPercentage },
-                { name: 'Admin Cost', amount: results.adminCostAmount, percentage: results.adminCostPercentage },
-                { name: 'Government Tax & Levy', amount: results.governmentTaxLevyCostAmount, percentage: results.governmentTaxLevyCostPercentage }
-            ];
-            
-            costItems.forEach(item => {
-                if (item.amount > 0) {
-                    costBreakdownRows += `
-                        <tr>
-                            <td>${item.name}</td>
-                            <td>Calculated Total</td>
-                            <td class="num">${formatCurrencyPlain(item.amount)}</td>
-                            <td class="num">${item.percentage.toFixed(2)}%</td>
-                        </tr>`;
-                }
-            });
-        }
+    // const handleDownloadFeasibilityReport = () => {
+    //     // Generate dynamic cost breakdown rows from actual costs data
+    //     let costBreakdownRows = '';
+    //     let currentCategory = '';
 
-        const reportData = {
-            ProjectName: inputs.projectName || "Site Feasibility Project",
-            ProjectLocation: inputs.projectLocation || "N/A",
-            ProjectCategory: inputs.category || "Site Development",
-            LandPerchPurchasingPrice: formatCurrencyPlain(results.landPerchPurchasingPrice),
-            TotalLandPurchasingValue: formatCurrencyPlain(inputs.totalLandPurchasingValue),
-            TotalLandExtent: inputs.landExtent.toFixed(2),
-            NonSalableArea: results.nonSaleableExtent.toFixed(2),
-            CommonReserveArea: results.commonReserveArea.toFixed(2),
-            SalableArea: results.sellableExtent.toFixed(2),
-            CostBreakdownRows: costBreakdownRows,
-            TotalProjectCost: formatCurrencyPlain(results.totalProjectCost),
-            TotalSaleValue: formatCurrencyPlain(results.totalSellingPrice),
-            DiscountPercentage: inputs.discountPercentage.toFixed(1),
-            DiscountAmount: formatCurrencyPlain(results.totalSellingPrice * (inputs.discountPercentage / 100)),
-            AfterDiscountSaleIncome: formatCurrencyPlain(results.afterDiscountSaleIncome),
-            TotalNetProfit: formatCurrencyPlain(results.totalNetProfit),
-            ROI: results.returnOnInvestment.toFixed(2),
-            ProfitMargin: results.profitMargin.toFixed(2),
-            CostPerPerchDeveloped: formatCurrencyPlain(results.costPerPerchDeveloped),
-            ReportDate: new Date().toLocaleDateString('en-GB'),
-            ReportID: `SFR-${Date.now()}`,
-        };
+    //     if (costs.length > 0) {
+    //         costs.forEach(cost => {
+    //             // Add category header if it's a new category
+    //             if (cost.costCategory !== currentCategory) {
+    //                 costBreakdownRows += `<tr class="category-row"><td colspan="4">${cost.costCategory}</td></tr>`;
+    //                 currentCategory = cost.costCategory;
+    //             }
 
-        const html = generateReportHTML(reportTemplate, reportData);
-        downloadPDFReport(html, `Site-Feasibility-Report-${site.name}-${Date.now()}.pdf`);
-    };
+    //             // Calculate percentage of total cost
+    //             const percentage = feasibilityResults.totalProjectCost > 0 ? (cost.amount / feasibilityResults.totalProjectCost) * 100 : 0;
+
+    //             // Add cost row
+    //             costBreakdownRows += `
+    //                 <tr>
+    //                     <td>${cost.costCategory}</td>
+    //                     <td>${cost.costType || 'N/A'}</td>
+    //                     <td class="num">${formatCurrencyPlain(cost.amount)}</td>
+    //                     <td class="num">${percentage.toFixed(2)}%</td>
+    //                 </tr>`;
+    //         });
+    //     } else {
+    //         // Fallback to calculated totals if no individual cost items
+    //         const costItems = [
+    //             { name: 'Cost of Purchase', amount: results.costOfPurchaseAmount, percentage: results.costOfPurchasePercentage },
+    //             { name: 'Development Cost', amount: results.developmentCostAmount, percentage: results.developmentCostPercentage },
+    //             { name: 'Approval and Survey Cost', amount: results.approvalSurveyCostAmount, percentage: results.approvalSurveyCostPercentage },
+    //             { name: 'Utilities Cost', amount: results.utilitiesCostAmount, percentage: results.utilitiesCostPercentage },
+    //             { name: 'Travelling Cost', amount: results.travellingCostAmount, percentage: results.travellingCostPercentage },
+    //             { name: 'Sales & Advertising Cost', amount: results.salesAdvertisingCostAmount, percentage: results.salesAdvertisingCostPercentage },
+    //             { name: 'Admin Cost', amount: results.adminCostAmount, percentage: results.adminCostPercentage },
+    //             { name: 'Government Tax & Levy', amount: results.governmentTaxLevyCostAmount, percentage: results.governmentTaxLevyCostPercentage }
+    //         ];
+
+    //         costItems.forEach(item => {
+    //             if (item.amount > 0) {
+    //                 costBreakdownRows += `
+    //                     <tr>
+    //                         <td>${item.name}</td>
+    //                         <td>Calculated Total</td>
+    //                         <td class="num">${formatCurrencyPlain(item.amount)}</td>
+    //                         <td class="num">${item.percentage.toFixed(2)}%</td>
+    //                     </tr>`;
+    //             }
+    //         });
+    //     }
+
+    //     const reportData = {
+    //         ProjectName: inputs.projectName || "Site Feasibility Project",
+    //         ProjectLocation: inputs.projectLocation || "N/A",
+    //         ProjectCategory: inputs.category || "Site Development",
+    //         LandPerchPurchasingPrice: formatCurrencyPlain(results.landPerchPurchasingPrice),
+    //         TotalLandPurchasingValue: formatCurrencyPlain(inputs.totalLandPurchasingValue),
+    //         TotalLandExtent: inputs.landExtent.toFixed(2),
+    //         NonSalableArea: results.nonSaleableExtent.toFixed(2),
+    //         CommonReserveArea: results.commonReserveArea.toFixed(2),
+    //         SalableArea: results.sellableExtent.toFixed(2),
+    //         CostBreakdownRows: costBreakdownRows,
+    //         TotalProjectCost: formatCurrencyPlain(results.totalProjectCost),
+    //         TotalSaleValue: formatCurrencyPlain(results.totalSellingPrice),
+    //         DiscountPercentage: inputs.discountPercentage.toFixed(1),
+    //         DiscountAmount: formatCurrencyPlain(results.totalSellingPrice * (inputs.discountPercentage / 100)),
+    //         AfterDiscountSaleIncome: formatCurrencyPlain(results.afterDiscountSaleIncome),
+    //         TotalNetProfit: formatCurrencyPlain(results.totalNetProfit),
+    //         ROI: results.returnOnInvestment.toFixed(2),
+    //         ProfitMargin: results.profitMargin.toFixed(2),
+    //         CostPerPerchDeveloped: formatCurrencyPlain(results.costPerPerchDeveloped),
+    //         ReportDate: new Date().toLocaleDateString('en-GB'),
+    //         ReportID: `SFR-${Date.now()}`,
+    //     };
+
+    //     const html = generateReportHTML(reportTemplate, reportData);
+    //     downloadPDFReport(html, `Site-Feasibility-Report-${site.name}-${Date.now()}.pdf`);
+    // };
 
     return (
         <div className="h-full w-full p-6">
@@ -846,257 +935,62 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                 <div className="space-y-6">
                     {/* Header */}
                     <div className="text-center space-y-2">
-                        <h2 className="text-2xl font-bold">Project Feasibility Calculator</h2>
+                        <h2 className="text-2xl font-bold">{mode === "feasibility" ? `Project Feasibility Calculator` : mode === "estimation" ? `Project Development Calculator` : `Cost Comparisan`}</h2>
                         <p className="text-muted-foreground">{site.name} - {site.city}</p>
                     </div>
 
                     {/* Project Information */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg">Project Information</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <Label>Name of the Project</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.projectName || 'N/A'}</p>
-                            </div>
-                            <div>
-                                <Label>Initialized Date</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.implementedDate || 'N/A'}</p>
-                            </div>
-                            <div>
-                                <Label>Project Location</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.projectLocation || 'N/A'}</p>
-                            </div>
-                            <div>
-                                <Label>Land Extent (Perch)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.landExtent}</p>
-                            </div>
-                            <div>
-                                <Label>Non-Saleable (%)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.nonSaleable}</p>
-                            </div>
-                            <div>
-                                <Label>Ownership of Company (%)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.ownershipOfCompany}</p>
-                            </div>
-                            <div>
-                                <Label>Total Land Purchasing Value </Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.totalLandPurchasingValue}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg">Sale Information</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <Label>Average Sale Price Per Perch</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{formatCurrency(inputs.averageSalePricePerPerch)}</p>
-                            </div>
-                            <div>
-                                <Label>Discount Percentage (%)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.discountPercentage}%</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <ProjectInformationDisplay inputs={inputs} site={site} mode={mode} />
 
 
 
 
 
-                    {/* Cost Breakdown */}
 
-                    {costsLoading ? (
-                        <p>Loading cost breakdown...</p>
-                    ) : (
-                        <div className="space-y-4">
-                            <h3 className="text-lg font-semibold">Cost Breakdown</h3>
-                            {costs.length > 0 ? (
-                                costs.map((cost, index) => (
-                                    <Card key={index} className="border border-muted-foreground/10">
-                                        <CardHeader>
-                                            <CardTitle className="text-base">{cost.costCategory} - {cost.costType}</CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="space-y-1">
-                                            <div className="flex gap-x-2">
-                                                <span className="font-medium">Amount:</span>
-                                                <span>{formatCurrency(cost.amount)}</span>
-                                            </div>
-
-                                        </CardContent>
-                                    </Card>
-                                ))
-                            ) : (
-                                <p className="text-muted-foreground">No costs available for this site.</p>
-                            )}
-                        </div>
-                    )}
 
                     {/* Calculate Button */}
                     <div className="flex justify-center gap-4">
                         <Button onClick={handleCalculate} size="lg">
-                            Calculate Project Feasibility
+                            {mode === "feasibility" ? `Calculate Project Feasibility` : mode === "estimation" ? `Calculate Project Estimation` : `Calculate Cost Comparison`}
                         </Button>
-                        {showResults && (
+                        {/* {showResults && (
                             <Button onClick={handleDownloadFeasibilityReport} variant="outline" size="lg">
                                 <Download className="w-4 h-4 mr-2" />
                                 Download PDF Report
                             </Button>
-                        )}
+                        )} */}
                     </div>
                     {/* Results */}
                     {showResults && (
                         <div className="space-y-6">
                             {/* Project Information Results */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-lg">Project Information</CardTitle>
-                                </CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Name of the Project:</span>
-                                        <span>{inputs.projectName || 'N/A'}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Location of Land:</span>
-                                        <span>{inputs.projectLocation || 'N/A'}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Category:</span>
-                                        <span>{inputs.category || 'N/A'}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Land Perch Purchasing Price:</span>
-                                        <span>{formatCurrency(results.landPerchPurchasingPrice)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Total Land Purchasing Value:</span>
-                                        <span>{formatCurrency(inputs.totalLandPurchasingValue)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Total Land Extent:</span>
-                                        <span>{inputs.landExtent} perch</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
+                          <CommonResultsDisplay
+                          inputs={inputs}
+                          results={feasibilityResults}
+                          />
 
-                            {/* Area Analysis Results */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-lg">Area Analysis</CardTitle>
-                                </CardHeader>
-                                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Non-Saleable Extent:</span>
-                                        <span>{results.nonSaleableExtent.toFixed(2)} perch</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Common Reserve Area Extent:</span>
-                                        <span>{results.commonReserveArea.toFixed(2)} perch</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="font-medium">Sellable Extent:</span>
-                                        <span>{results.sellableExtent.toFixed(2)} perch</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
+                            
 
                             {/* Cost Breakdown Results */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-lg">Cost Breakdown</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-3">
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Cost of Purchase:</span>
-                                        <span>{formatCurrency(results.costOfPurchaseAmount)} ({results.costOfPurchasePercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Development Cost:</span>
-                                        <span>{formatCurrency(results.developmentCostAmount)} ({results.developmentCostPercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Approval and Survey Cost:</span>
-                                        <span>{formatCurrency(results.approvalSurveyCostAmount)} ({results.approvalSurveyCostPercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Utilities Cost:</span>
-                                        <span>{formatCurrency(results.utilitiesCostAmount)} ({results.utilitiesCostPercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Travelling Cost:</span>
-                                        <span>{formatCurrency(results.travellingCostAmount)} ({results.travellingCostPercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Cost of Sales / Advertising:</span>
-                                        <span>{formatCurrency(results.salesAdvertisingCostAmount)} ({results.salesAdvertisingCostPercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Cost of Admin:</span>
-                                        <span>{formatCurrency(results.adminCostAmount)} ({results.adminCostPercentage.toFixed(2)}%)</span>
-                                    </div>
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Government Tax & Levy Cost:</span>
-                                        <span>{formatCurrency(results.governmentTaxLevyCostAmount)} ({results.governmentTaxLevyCostPercentage.toFixed(2)}%)</span>
-                                    </div>
+                            { mode === "estimation"  &&
 
-                                    <div className="flex justify-between p-2 bg-muted rounded">
-                                        <span className="font-medium">Total Land Purchasing Price:</span>
-                                        <span>{formatCurrency(results.totalLandPurchasingPrice)} ({results.totalLandPurchasingPricePercentage.toFixed(2)}%)</span>
-                                    </div>
+                           <ResultsDisplaySpecific results={estimationResults} type="Estimation" />
 
-                                    <div className="flex justify-between p-2 bg-primary/10 rounded font-semibold border-2 border-primary/20 mt-4">
-                                        <span>Total Development Cost of Project:</span>
-                                        <span>{formatCurrency(results.totalLandDevelopmentExpenses)}</span>
-                                    </div>
-
-
-                                    <div className="flex justify-between p-2 bg-primary/10 rounded font-semibold border-2 border-primary/20 mt-4">
-                                        <span>Total Cost of Project:</span>
-                                        <span>{formatCurrency(results.totalProjectCost)} (100%)</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
+                           }
 
                             {/* Financial Results */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-lg">Financial Analysis</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="p-4 bg-blue-50 rounded-lg">
-                                            <p className="text-sm text-muted-foreground">Selling Price Total</p>
-                                            <p className="text-xl font-bold text-blue-700">{formatCurrency(results.totalSellingPrice)}</p>
-                                        </div>
-                                        <div className="p-4 bg-indigo-50 rounded-lg">
-                                            <p className="text-sm text-muted-foreground">After Discount Sale Income</p>
-                                            <p className="text-xl font-bold text-indigo-700">{formatCurrency(results.afterDiscountSaleIncome)}</p>
-                                        </div>
-                                        <div className="p-4 bg-green-50 rounded-lg">
-                                            <p className="text-sm text-muted-foreground">Total Net Profit</p>
-                                            <p className="text-xl font-bold text-green-700">{formatCurrency(results.totalNetProfit)}</p>
-                                        </div>
-                                        <div className="p-4 bg-purple-50 rounded-lg">
-                                            <p className="text-sm text-muted-foreground">Return on Investment (ROI)</p>
-                                            <p className="text-xl font-bold text-purple-700">{results.returnOnInvestment.toFixed(2)}%</p>
-                                        </div>
-                                        <div className="p-4 bg-orange-50 rounded-lg">
-                                            <p className="text-sm text-muted-foreground">Profit Margin</p>
-                                            <p className="text-xl font-bold text-orange-700">{results.profitMargin.toFixed(2)}%</p>
-                                        </div>
-                                        <div className="p-4 bg-teal-50 rounded-lg">
-                                            <p className="text-sm text-muted-foreground">Cost per Perch Developed</p>
-                                            <p className="text-xl font-bold text-teal-700">{formatCurrency(results.costPerPerchDeveloped)}</p>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
+
+
+
+                            { mode === "feasibility" &&
+
+                               <ResultsDisplaySpecific results={feasibilityResults} type="Feasibility"/>
+                          }
+
+                          {mode === "comparison" &&
+                          <CalculationComparison feasibilityResults={feasibilityResults} estimationResults={estimationResults} />
+                          }
+
                         </div>
                     )}
                 </div>

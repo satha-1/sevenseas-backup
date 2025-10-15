@@ -95,7 +95,7 @@ const AnnualReportTable = ({
 
             <Card>
                 <CardHeader className='flex  p-4 '>
-                    <div> Annual Report Table  </div>
+                    <div> Annual Report Table - Income from agreements for each year </div>
 
                 </CardHeader>
 
@@ -184,10 +184,11 @@ const AnnualReportTable = ({
                 {/* Table Section */}
                 <div className="w-full px-4">
                     <div className="h-[40vh] overflow-auto scrollbar-hide">
-                        <Table className="table-fixed min-w-[1950px] border-0">
+                        <Table className="table-fixed min-w-[2200px] border-0">
                             <TableHeader className="sticky top-0 bg-background z-10 border-0">
                                 <TableRow>
                                     <TableHead className="bg-background" style={{ width: '150px' }}>#</TableHead>
+                                    <TableHead className="bg-background" style={{ width: '250px' }}>Agreement ID</TableHead>
                                     <TableHead className="bg-background" style={{ width: '200px' }}>Customer Name</TableHead>
                                     <TableHead className="bg-background" style={{ width: '200px' }}>Project Name</TableHead>
                                     <TableHead className="bg-background" style={{ width: '200px' }}>Lot No</TableHead>
@@ -211,19 +212,19 @@ const AnnualReportTable = ({
                             <TableBody>
                                 {isLoading ? (
                                     <TableRow>
-                                        <TableHead colSpan={18} className="text-center py-8">
+                                        <TableHead colSpan={19} className="text-center py-8">
                                             Loading...
                                         </TableHead>
                                     </TableRow>
                                 ) : error ? (
                                     <TableRow>
-                                        <TableHead colSpan={18} className="text-center py-8 text-red-500">
+                                        <TableHead colSpan={19} className="text-center py-8 text-red-500">
                                             Error loading data: {error.message}
                                         </TableHead>
                                     </TableRow>
                                 ) : paginatedData.length === 0 ? (
                                     <TableRow>
-                                        <TableHead colSpan={18} className="text-center py-8">
+                                        <TableHead colSpan={19} className="text-center py-8">
                                             No data found
                                         </TableHead>
                                     </TableRow>
@@ -231,6 +232,7 @@ const AnnualReportTable = ({
                                     paginatedData.map((row:any, index:any) => (
                                         <TableRow key={`${row.agreementId}-${row.year}-${index}`} className="hover:bg-muted/50 border-0">
                                             <TableHead className=" font-normal" style={{ width: '150px' }}>{startIndex + index + 1}</TableHead>
+                                            <TableHead className=" font-normal" style={{ width: '250px' }}>{row.agreementId}</TableHead>
                                             <TableHead className=" font-normal" style={{ width: '200px' }}>{row.customerName}</TableHead>
                                             <TableHead className=" font-normal" style={{ width: '200px' }}>{row.projectName}</TableHead>
                                             <TableHead className=" font-normal" style={{ width: '200px' }}>{row.lots}</TableHead>
@@ -263,6 +265,8 @@ const AnnualReportTable = ({
                         setItemsPerPage(value)
                         setCurrentPage(1) // Reset to first page when changing items per page
                     }}
+                    currentPage={currentPage}
+                    setCurrentPage={setCurrentPage}
                     startingItem={startIndex + 1}
                     endingItem={Math.min(endIndex, filteredData.length)}
                     totalItems={filteredData.length}

@@ -3,9 +3,9 @@
 import React, { useState } from 'react'
 import { LandDevelopmentForm } from '@/components/reports/land-development-form'
 import { LandDevelopmentResultsDisplay } from '@/components/reports/land-development-results'
-import { 
-  useLandDevelopmentCalculations, 
-  type LandDevelopmentInputs 
+import {
+  useLandDevelopmentCalculations,
+  type LandDevelopmentInputs
 } from '@/hooks/use-land-development-calculations'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { SiteList } from '@/components/reports/feasibility/site-list'
@@ -493,10 +493,10 @@ async function downloadPDFReport(html: string, filename: string) {
     } catch (error) {
       console.warn('Could not load logo:', error);
     }
-    
+
     // Replace logo placeholder in HTML
     html = html.replace('LOGO_BASE64', logoBase64);
-    
+
     // Create a temporary container for the HTML
     const container = document.createElement('div');
     container.innerHTML = html;
@@ -530,7 +530,7 @@ async function downloadPDFReport(html: string, filename: string) {
 
     // Create PDF
     const pdf = new jsPDF('p', 'mm', 'a4');
-    
+
     const pageWidth = 210; // A4 width in mm
     const pageHeight = 297; // A4 height in mm
     
@@ -592,7 +592,7 @@ const initialInputs: LandDevelopmentInputs = {
 const LandDevelopmentReportPage = () => {
   const [inputs, setInputs] = useState<LandDevelopmentInputs>(initialInputs)
   const [showResults, setShowResults] = useState(false)
-  
+
   const results = useLandDevelopmentCalculations(inputs)
 
   const handleInputChange = (field: keyof LandDevelopmentInputs, value: string | number) => {
@@ -655,31 +655,31 @@ const LandDevelopmentReportPage = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <Tabs defaultValue="initialization" className="w-full">
+      <Tabs defaultValue="estimation" className="w-full">
         <TabsList className="mb-6">
-          <TabsTrigger value="initialization">Project Initialization</TabsTrigger>
+          <TabsTrigger value="estimation">Estimation Analysis</TabsTrigger>
           <TabsTrigger value="feasibility">Project Feasibility</TabsTrigger>
+          <TabsTrigger value="comparison">Project Comparison</TabsTrigger>
         </TabsList>
-        <TabsContent value="initialization">
-          <div className="space-y-8">
-            <div className="text-center space-y-2">
-              <h1 className="text-3xl font-bold">Land Development Calculator</h1>
-              <p className="text-muted-foreground">
-                Calculate profitability metrics for your land development project
-              </p>
-            </div>
-            <LandDevelopmentForm
-              inputs={inputs}
-              onInputChange={handleInputChange}
-              onCalculate={handleCalculate}
+        <TabsContent value="estimation">
+          <div className="flex gap-6 min-h-[500px]">
+            <SiteList
+              sites={sites}
+              selectedSiteId={selectedSiteId}
+              onSelect={setSelectedSiteId}
             />
-            {showResults && (
-              <LandDevelopmentResultsDisplay
-                results={results}
-                projectLocation={inputs.projectLocation}
-                onDownloadReport={handleDownloadLandDevelopmentReport}
-              />
-            )}
+            <RoleGuard requiredPermission={[
+              { module: "analytics_reporting", submodule: "Reports", action: "view" }
+            ]}
+            >
+              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+                {selectedSite ? (
+                  <SiteAnalysis site={selectedSite} mode="estimation" />
+                ) : (
+                  <SiteAnalysisPlaceholder />
+                )}
+              </div>
+            </RoleGuard>
           </div>
         </TabsContent>
         <TabsContent value="feasibility">
@@ -690,16 +690,39 @@ const LandDevelopmentReportPage = () => {
               onSelect={setSelectedSiteId}
             />
             <RoleGuard requiredPermission={[
-                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
-                      ]}
-                    >
-            <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
-              {selectedSite ? (
-                <SiteAnalysis site={selectedSite} />
-              ) : (
-                <SiteAnalysisPlaceholder />
-              )}
-            </div>
+              { module: "analytics_reporting", submodule: "Reports", action: "view" }
+            ]}
+            >
+              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+                {selectedSite ? (
+                  <SiteAnalysis site={selectedSite} mode="feasibility" />
+                ) : (
+                  <SiteAnalysisPlaceholder />
+                )}
+              </div>
+            </RoleGuard>
+          </div>
+        </TabsContent>
+
+
+        <TabsContent value="comparison">
+          <div className="flex gap-6 min-h-[500px]">
+            <SiteList
+              sites={sites}
+              selectedSiteId={selectedSiteId}
+              onSelect={setSelectedSiteId}
+            />
+            <RoleGuard requiredPermission={[
+              { module: "analytics_reporting", submodule: "Reports", action: "view" }
+            ]}
+            >
+              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+                {selectedSite ? (
+                  <SiteAnalysis site={selectedSite} mode="comparison" />
+                ) : (
+                  <SiteAnalysisPlaceholder />
+                )}
+              </div>
             </RoleGuard>
           </div>
         </TabsContent>

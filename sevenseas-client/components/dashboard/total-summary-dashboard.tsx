@@ -28,9 +28,9 @@ const TotalSummaryDashboard = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#e2f7f0] p-4 flex flex-col">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading total summary...</div>
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex flex-col min-h-screen">
+        <div className="flex items-center justify-center h-64 bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50">
+          <div className="text-lg text-slate-600 animate-pulse">Loading total summary...</div>
         </div>
       </div>
     )
@@ -38,17 +38,17 @@ const TotalSummaryDashboard = () => {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-[#e2f7f0] p-4 flex flex-col">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg text-red-500">Error loading total summary. Please try again.</div>
+      <div className="bg-gradient-to-br from-red-50 to-red-100 p-6 flex flex-col min-h-screen">
+        <div className="flex items-center justify-center h-64 bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-red-200/50">
+          <div className="text-lg text-red-600">Error loading total summary. Please try again.</div>
         </div>
       </div>
     )
   }
   return (
-    <div className='min-h-screen bg-[#e2f7f0] p-4 flex flex-col'>
+    <div className='bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex flex-col min-h-screen space-y-8'>
 
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
            
            <StaticsCard
                 value={totalProjects}
@@ -75,7 +75,7 @@ const TotalSummaryDashboard = () => {
                 icon={MdOutlineAttachMoney}
             />
         </div>
-        <div className='mt-4'>
+        <div className='mt-6'>
             <TotalSummaryTable agreements={agreements} />
         </div>
 

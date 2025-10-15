@@ -27,9 +27,9 @@ const MonthlyReportDashboard = () => {
 
   if (isLoading) {
     return (
-      <div className=" p-4 flex flex-col">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading monthly report...</div>
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex flex-col min-h-screen">
+        <div className="flex items-center justify-center h-64 bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50">
+          <div className="text-lg text-slate-600 animate-pulse">Loading monthly report...</div>
         </div>
       </div>
     )
@@ -37,16 +37,16 @@ const MonthlyReportDashboard = () => {
 
   if (isError) {
     return (
-      <div className="bg-[#e2f7f0] p-4 flex flex-col">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg text-red-500">Error loading monthly report. Please try again.</div>
+      <div className="bg-gradient-to-br from-red-50 to-red-100 p-6 flex flex-col min-h-screen">
+        <div className="flex items-center justify-center h-64 bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-red-200/50">
+          <div className="text-lg text-red-600">Error loading monthly report. Please try again.</div>
         </div>
       </div>
     )
   }
   return (
-    <div className=' bg-[#e2f7f0] p-4 flex flex-col'>
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+    <div className='bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex flex-col min-h-screen space-y-8'>
+        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
             <AmountCard
                 amount={data?.totalSalesOfTheMonth || 0}
                 topic="Total Sales Value"
@@ -71,7 +71,8 @@ const MonthlyReportDashboard = () => {
                 icon={BsPeopleFill}
             />
         </div>
-        <div className='mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 '>
+        
+        <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
             <SummaryCard
                 title="Block Summary"
                 content={[
@@ -92,7 +93,7 @@ const MonthlyReportDashboard = () => {
                         value: data?.reservedBlocksOfTheMonth || 0
                     },
                      {
-                        title: "New Lots of This Month",
+                        title: "New lots bought of this Month",
                         value: data?.newLotsOfMonth || 0
                     }
                 ]}
@@ -109,7 +110,7 @@ const MonthlyReportDashboard = () => {
                     value: Math.round(data?.reservedPerchasesOfTheMonth || 0)
                 },
                 {
-                    title: "Perchases Sold of This Month",
+                    title: "Perchases Sold This Month",
                     value: data?.perchasesSoldOfTheMonth || 0
                 }
                 ]}
@@ -118,18 +119,18 @@ const MonthlyReportDashboard = () => {
              <SummaryCard
                 title="Average Pricing"
                 content={[{
-                    title: "Avg Price per Perchase",
+                    title: "Avg Price per Perchase in this month",
                     value: Math.round(data?.AvgSellingPricePerPerchase || 0)
                 },
                 {
-                    title: "Avg Price per Lot",
+                    title: "Avg Price per land in this month",
                     value: Math.round(data?.AvgSellingPricePerLot || 0)
                 }
                 ]}
             />
         </div>
 
-        <div className='mt-4'>
+        <div className='bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-slate-200/50 p-2 hover:shadow-2xl transition-all duration-500 hover:bg-white/90'>
             <MonthlyReportTable 
               records={records} 
               filterData={filterData}
