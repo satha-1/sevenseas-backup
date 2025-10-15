@@ -1,6 +1,7 @@
 import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
-// Receipt template with inline styles for better html2canvas compatibility
+// Professional Property Transaction Receipt Template
 export const generateReceiptHTML = (paymentData: {
   receiptNumber: string;
   paymentAmount: number;
@@ -16,7 +17,7 @@ export const generateReceiptHTML = (paymentData: {
   notes?: string;
 }) => {
   const formatCurrency = (amount: number) => {
-    return `LKR ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   const formatDate = (date: Date) => {
@@ -36,387 +37,588 @@ export const generateReceiptHTML = (paymentData: {
   };
 
   return `
-<div style="font-family: Arial, sans-serif; width: 760px; margin: 0; padding: 20px; color: #333; line-height: 1.4; background: white;">
-  <div style="border: 2px solid #4a7c39; padding: 20px; background: white;">
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: A5; margin: 0; }
     
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', 'Helvetica', sans-serif;
+      color: #000;
+      background: #ffffff;
+      line-height: 1.3;
+    }
+
+    .receipt-container {
+      width: 148mm;
+      height: 210mm;
+      padding: 8mm;
+      background: white;
+      border: 2px solid #000;
+    }
+
+    /* Header */
+    .header {
+      border-bottom: 2px solid #000;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+
+    .company-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .company-logo {
+      width: 45px;
+      height: 45px;
+      background: #1e40af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      border: 1px solid #000;
+    }
+
+    .company-details {
+      flex: 1;
+      padding-left: 10px;
+    }
+
+    .company-name {
+      font-size: 16px;
+      font-weight: bold;
+      color: #000;
+      margin-bottom: 2px;
+    }
+
+    .company-info {
+      font-size: 7px;
+      color: #333;
+      line-height: 1.4;
+    }
+
+    .receipt-title-box {
+      background: #e8f0fe;
+      border: 1px solid #000;
+      text-align: center;
+      padding: 6px;
+      margin: 6px 0;
+    }
+
+    .receipt-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #000;
+      letter-spacing: 1px;
+    }
+
+    /* Receipt Info Grid */
+    .receipt-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border: 1px solid #000;
+      margin: 6px 0;
+      font-size: 8px;
+    }
+
+    .info-cell {
+      padding: 4px 6px;
+      border: 0.5px solid #000;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .info-label {
+      font-weight: bold;
+      color: #000;
+    }
+
+    .info-value {
+      color: #000;
+      text-align: right;
+    }
+
+    /* Customer Details Section */
+    .section-title {
+      background: #e8f0fe;
+      border: 1px solid #000;
+      padding: 4px 6px;
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin: 6px 0 0 0;
+    }
+
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000;
+      font-size: 8px;
+      margin-bottom: 6px;
+    }
+
+    .details-table td {
+      padding: 4px 6px;
+      border: 0.5px solid #000;
+    }
+
+    .details-table td:first-child {
+      font-weight: bold;
+      width: 35%;
+      background: #f5f5f5;
+    }
+
+    /* Payment Details Table */
+    .payment-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000;
+      font-size: 8px;
+      margin: 6px 0;
+    }
+
+    .payment-table th,
+    .payment-table td {
+      padding: 4px 6px;
+      border: 0.5px solid #000;
+      text-align: left;
+    }
+
+    .payment-table th {
+      background: #e8f0fe;
+      font-weight: bold;
+      text-align: center;
+      font-size: 8px;
+    }
+
+    .payment-table td {
+      font-size: 8px;
+    }
+
+    .text-right {
+      text-align: right !important;
+    }
+
+    .text-center {
+      text-align: center !important;
+    }
+
+    /* Amount Box */
+    .amount-box {
+      background: #e8f0fe;
+      border: 2px solid #000;
+      padding: 8px;
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .amount-label {
+      font-size: 9px;
+      font-weight: bold;
+      color: #000;
+      margin-bottom: 4px;
+    }
+
+    .amount-value {
+      font-size: 20px;
+      font-weight: bold;
+      color: #000;
+      letter-spacing: 0.5px;
+    }
+
+    /* Summary Section */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000;
+      font-size: 8px;
+      margin: 6px 0;
+    }
+
+    .summary-table td {
+      padding: 4px 6px;
+      border: 0.5px solid #000;
+    }
+
+    .summary-table .label-cell {
+      font-weight: bold;
+      background: #f5f5f5;
+      width: 60%;
+    }
+
+    .summary-table .value-cell {
+      text-align: right;
+      font-weight: bold;
+    }
+
+    .summary-table .total-row {
+      background: #e8f0fe;
+      font-weight: bold;
+      font-size: 9px;
+    }
+
+    /* Notes Box */
+    .notes-box {
+      border: 1px solid #000;
+      padding: 6px;
+      margin: 6px 0;
+      background: #fffbeb;
+      font-size: 7px;
+      line-height: 1.4;
+    }
+
+    .notes-title {
+      font-weight: bold;
+      font-size: 8px;
+      margin-bottom: 3px;
+      color: #000;
+    }
+
+    /* Signature Section */
+    .signature-section {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0 6px 0;
+      padding-top: 6px;
+      border-top: 1px solid #000;
+    }
+
+    .signature-box {
+      text-align: center;
+      width: 30%;
+    }
+
+    .signature-line {
+      border-top: 1px solid #000;
+      margin: 20px auto 3px auto;
+      width: 80%;
+    }
+
+    .signature-label {
+      font-size: 7px;
+      color: #000;
+      font-weight: bold;
+    }
+
+    .seal-box {
+      width: 50px;
+      height: 35px;
+      border: 1px dashed #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6px;
+      color: #666;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 2px solid #000;
+      padding-top: 4px;
+      margin-top: 6px;
+    }
+
+    .footer-info {
+      background: #e8f0fe;
+      border: 1px solid #000;
+      padding: 5px 6px;
+      font-size: 6.5px;
+      text-align: center;
+      line-height: 1.5;
+      margin-bottom: 3px;
+    }
+
+    .footer-info strong {
+      font-weight: bold;
+    }
+
+    .disclaimer {
+      font-size: 6px;
+      color: #666;
+      text-align: center;
+      font-style: italic;
+      padding: 3px;
+      border: 1px solid #ddd;
+    }
+
+    .bank-details-box {
+      border: 1px solid #000;
+      background: #f8f9fa;
+      padding: 6px;
+      margin: 6px 0;
+    }
+
+    .bank-title {
+      font-size: 8px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #000;
+    }
+
+    .bank-info {
+      font-size: 7px;
+      display: flex;
+      justify-content: space-between;
+      margin: 2px 0;
+    }
+
+    .bank-label {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="receipt-container">
     <!-- Header -->
-    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #4a7c39; padding-bottom: 15px; margin-bottom: 25px;">
-      <div style="display: flex; align-items: center;">
-        <div style="width: 80px; height: 80px; margin-right: 15px; background: #4a7c39; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold;">
-          SS
+    <div class="header">
+      <div class="company-header">
+        <div class="company-logo">SS</div>
+        <div class="company-details">
+          <div class="company-name">SEVENSEAS REAL ESTATE (PVT) LTD</div>
+          <div class="company-info">
+            <div>No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara</div>
+            <div>T | +94 777 577 299 | +94 117 134 455 | E | sevenseas7777@icloud.com</div>
+            <div>W | www.sevenseasislands.lk</div>
+          </div>
         </div>
-        <div style="color: #4a7c39;">
-          <h1 style="margin: 0; font-size: 28px; font-weight: bold;">sevenseas</h1>
-          <p style="margin: 2px 0; font-size: 14px;">Real Estate (Pvt) Ltd</p>
-          <p style="margin: 2px 0; font-size: 14px;">Land Development & Property Sales</p>
-        </div>
-      </div>
-      <div style="text-align: right; color: #4a7c39;">
-        <h2 style="margin: 0; font-size: 24px; font-weight: bold;">PAYMENT RECEIPT</h2>
-        <p style="margin: 2px 0; font-size: 12px;">Receipt No: <strong>${paymentData.receiptNumber}</strong></p>
-        <p style="margin: 2px 0; font-size: 12px;">Date: <strong>${formatDate(paymentData.paymentDate)}</strong></p>
-        <p style="margin: 2px 0; font-size: 12px;">Time: <strong>${formatTime(paymentData.paymentDate)}</strong></p>
       </div>
     </div>
 
-    <!-- Title -->
-    <div style="text-align: center; border: 2px solid #4a7c39; background: #4a7c39; color: white; padding: 12px; margin: 25px 0; font-weight: bold; font-size: 20px; text-transform: uppercase;">
-      Payment Confirmation
+    <!-- Receipt Title -->
+    <div class="receipt-title-box">
+      <div class="receipt-title">PAYMENT RECEIPT</div>
     </div>
 
-    <!-- Amount Box -->
-    <div style="text-align: center; border: 3px solid #4a7c39; background: #4a7c39; color: white; padding: 20px; margin: 25px 0;">
-      <h2 style="margin: 0; font-size: 18px; font-weight: normal;">Amount Received</h2>
-      <div style="font-size: 36px; font-weight: bold; margin: 10px 0;">${formatCurrency(paymentData.paymentAmount)}</div>
-      <p style="margin: 0;">Payment Type: ${paymentData.paymentType.toUpperCase()}</p>
-    </div>
-
-    <!-- Customer & Payment Info Grid -->
-    <div style="display: flex; gap: 20px; margin: 20px 0;">
-      <div style="flex: 1; border: 1px solid #ddd; padding: 15px; border-radius: 5px; background: #f9f9f9;">
-        <h3 style="margin: 0 0 10px 0; color: #4a7c39; font-size: 16px; border-bottom: 1px solid #4a7c39; padding-bottom: 5px;">Customer Information</h3>
-        <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-          <span style="font-weight: bold; color: #555;">Name:</span>
-          <span style="color: #333;">${paymentData.buyerName}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-          <span style="font-weight: bold; color: #555;">Mobile:</span>
-          <span style="color: #333;">${paymentData.buyerMobile}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-          <span style="font-weight: bold; color: #555;">NIC:</span>
-          <span style="color: #333;">${paymentData.buyerNIC}</span>
-        </div>
+    <!-- Receipt Info -->
+    <div class="receipt-info-grid">
+      <div class="info-cell">
+        <span class="info-label">Receipt No</span>
+        <span class="info-value">: ${paymentData.receiptNumber}</span>
       </div>
-
-      <div style="flex: 1; border: 1px solid #ddd; padding: 15px; border-radius: 5px; background: #f9f9f9;">
-        <h3 style="margin: 0 0 10px 0; color: #4a7c39; font-size: 16px; border-bottom: 1px solid #4a7c39; padding-bottom: 15px;">Payment Details</h3>
-        <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-          <span style="font-weight: bold; color: #555;">Method:</span>
-          <span style="color: #333;">${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-          <span style="font-weight: bold; color: #555;">Type:</span>
-          <span style="color: #333;">${paymentData.paymentType.toUpperCase()}</span>
-        </div>
-        ${paymentData.installmentNumber ? `
-        <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-          <span style="font-weight: bold; color: #555;">Installment:</span>
-          <span style="color: #333;">#${paymentData.installmentNumber}</span>
-        </div>
-        ` : ''}
+      <div class="info-cell">
+        <span class="info-label">Payment Date</span>
+        <span class="info-value">: ${formatDate(paymentData.paymentDate)}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Payment Time</span>
+        <span class="info-value">: ${formatTime(paymentData.paymentDate)}</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Payment Type</span>
+        <span class="info-value">: ${paymentData.paymentType.toUpperCase()}</span>
       </div>
     </div>
 
-    <!-- Property Info -->
-    <div style="background: #f0f8f0; border: 1px solid #4a7c39; padding: 15px; margin: 20px 0; border-radius: 5px;">
-      <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px;">
-        <span style="font-weight: bold; color: #555;">Project Site:</span>
-        <span style="color: #333;">${paymentData.siteName}</span>
+    <!-- Customer Details -->
+    <div class="section-title">Customer Details</div>
+    <table class="details-table">
+      <tr>
+        <td>Customer Name</td>
+        <td>${paymentData.buyerName}</td>
+      </tr>
+      <tr>
+        <td>NIC Number</td>
+        <td>${paymentData.buyerNIC}</td>
+      </tr>
+      <tr>
+        <td>Mobile Number</td>
+        <td>${paymentData.buyerMobile}</td>
+      </tr>
+    </table>
+
+    <!-- Property Details -->
+    <div class="section-title">Property Details</div>
+    <table class="payment-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Project Name</th>
+          <th style="width: 25%;">Lot No</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>${paymentData.paymentType.charAt(0).toUpperCase() + paymentData.paymentType.slice(1)} Payment${paymentData.installmentNumber ? ` - Installment #${paymentData.installmentNumber}` : ''}</td>
+          <td>${paymentData.siteName}</td>
+          <td class="text-center">${paymentData.lotNumbers.join(', ')}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Payment Details -->
+    <div class="section-title">Payment Information</div>
+    <table class="summary-table">
+      <tr>
+        <td class="label-cell">Payment Method</td>
+        <td class="value-cell">${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</td>
+      </tr>
+      <tr>
+        <td class="label-cell">Payment Amount (LKR)</td>
+        <td class="value-cell">${formatCurrency(paymentData.paymentAmount)}</td>
+      </tr>
+      <tr class="total-row">
+        <td class="label-cell">TOTAL AMOUNT RECEIVED (LKR)</td>
+        <td class="value-cell">${formatCurrency(paymentData.paymentAmount)}</td>
+      </tr>
+    </table>
+
+    <!-- Amount in Words -->
+    <div class="amount-box">
+      <div class="amount-label">AMOUNT RECEIVED</div>
+      <div class="amount-value">LKR ${formatCurrency(paymentData.paymentAmount)}</div>
+    </div>
+
+    <!-- Bank Details -->
+    <div class="bank-details-box">
+      <div class="bank-title">Digital Bank Account Details</div>
+      <div class="bank-info">
+        <span class="bank-label">Bank Account Number :</span>
+        <span>107000526044</span>
       </div>
-      <div style="margin: 10px 0;">
-        <span style="font-weight: bold; color: #555;">Lot Numbers:</span>
-        <div style="margin-top: 10px;">
-          ${paymentData.lotNumbers.map(lotNum => `<span style="background: #4a7c39; color: white; padding: 4px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; margin-right: 8px;">Lot ${lotNum}</span>`).join('')}
-        </div>
+      <div class="bank-info">
+        <span class="bank-label">Bank/ Branch Name :</span>
+        <span>DFCC Bank/ Gampaha</span>
+      </div>
+      <div class="bank-info">
+        <span class="bank-label">Beneficiary Name :</span>
+        <span>Sevenseas Real Estate (Pvt) Ltd</span>
       </div>
     </div>
 
     ${paymentData.notes ? `
-    <!-- Notes -->
-    <div style="background: #fff8e1; border: 1px solid #ffb74d; border-radius: 5px; padding: 15px; margin: 20px 0;">
-      <h3 style="margin: 0 0 10px 0; color: #f57c00;">Additional Notes</h3>
-      <p style="margin: 0;">${paymentData.notes}</p>
+    <!-- Additional Notes -->
+    <div class="notes-box">
+      <div class="notes-title">Additional Notes:</div>
+      <div>${paymentData.notes}</div>
     </div>
     ` : ''}
 
+    <!-- Important Notice -->
+    <div class="notes-box">
+      <div class="notes-title">Important Notice:</div>
+      <div>This payment receipt is issued as confirmation of payment received. Please retain this document for your records. All payments are subject to verification and clearance. For any queries regarding this payment, please contact our office with the receipt number.</div>
+    </div>
+
     <!-- Signature Section -->
-    <div style="margin-top: 40px; display: flex; justify-content: space-between;">
-      <div style="text-align: center; width: 200px;">
-        <div style="border-top: 1px solid #333; margin-top: 40px; padding-top: 5px; font-size: 12px;">Received By</div>
+    <div class="signature-section">
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        <div class="signature-label">RECEIVED BY</div>
       </div>
-      <div style="border: 2px dashed #ccc; width: 120px; height: 80px; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #999;">
-        Company Seal
+      <div class="signature-box">
+        <div class="seal-box">COMPANY<br>SEAL</div>
       </div>
-      <div style="text-align: center; width: 200px;">
-        <div style="border-top: 1px solid #333; margin-top: 40px; padding-top: 5px; font-size: 12px;">Authorized Signature</div>
+      <div class="signature-box">
+        <div class="signature-line"></div>
+        <div class="signature-label">AUTHORIZED SIGNATURE</div>
       </div>
     </div>
 
     <!-- Footer -->
-    <div style="margin-top: 30px; font-size: 12px;">
-      <div style="background-color: #4a7c39; color: white; padding: 15px; text-align: center; border-radius: 5px; margin: 20px 0; font-size: 13px; line-height: 1.6;">
-        <strong>sevenseas Real Estate (Pvt) Ltd</strong><br>
-        No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara<br>
-        Contact: 0777 577 299 | 0117 134 455 | sevenseas7777@icloud.com
+    <div class="footer">
+      <div class="footer-info">
+        <strong>SEVENSEAS REAL ESTATE (PVT) LTD</strong> | Land Development & Property Sales<br>
+        <strong>HEAD OFFICE:</strong> No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara<br>
+        <strong>Contact:</strong> 0777 577 299 | 0117 134 455 | <strong>Email:</strong> sevenseas7777@icloud.com
       </div>
-      <div style="font-size: 10px; margin-top: 15px; border-top: 1px solid #ccc; padding-top: 10px; display: flex; justify-content: space-between; color: #666;">
-        <div>This is a computer-generated receipt and does not require a signature for validation</div>
-        <div>Receipt ID: ${paymentData.receiptNumber} | Generated: ${formatDate(new Date())} ${formatTime(new Date())}</div>
+      <div class="disclaimer">
+        This is a computer-generated receipt and does not require a signature | Receipt ID: ${paymentData.receiptNumber} | Generated: ${formatDate(new Date())} ${formatTime(new Date())}
       </div>
     </div>
-    
   </div>
-</div>`;
+</body>
+</html>`;
 };
 
-// Function to convert HTML to image and download
+// Download receipt as A5 PDF
+export const downloadReceiptAsPDF = async (
+  paymentData: any,
+  filename: string = 'payment-receipt'
+) => {
+  try {
+    const container = document.createElement('div');
+    container.style.position = 'absolute';
+    container.style.left = '-9999px';
+    container.style.top = '0px';
+    container.style.width = '148mm';
+    container.style.height = '210mm';
+    container.innerHTML = generateReceiptHTML(paymentData);
+    document.body.appendChild(container);
+
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const canvas = await html2canvas(container, {
+      scale: 3,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      windowWidth: 559,
+      windowHeight: 794,
+    } as any);
+
+    document.body.removeChild(container);
+
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a5'
+    });
+
+    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+    pdf.addImage(imgData, 'JPEG', 0, 0, 148, 210);
+    pdf.save(`${filename}.pdf`);
+  } catch (error) {
+    console.error('PDF generation error:', error);
+    throw new Error('Failed to generate PDF receipt');
+  }
+};
+
 export const downloadReceiptAsImage = async (
   paymentData: any,
   filename: string = 'payment-receipt'
 ) => {
   try {
-    // Create a visible but off-screen container for proper rendering
     const container = document.createElement('div');
-    
-    // Set up container styles for proper rendering
-    Object.assign(container.style, {
-      position: 'absolute',
-      left: '-9999px',
-      top: '0px',
-      width: '800px',
-      height: 'auto',
-      fontFamily: 'Arial, sans-serif',
-      backgroundColor: 'white',
-      color: '#333',
-      lineHeight: '1.4',
-      visibility: 'visible', // Keep visible for html2canvas
-      opacity: '1'
-    });
-    
-    // Generate and set content
+    container.style.position = 'absolute';
+    container.style.left = '-9999px';
+    container.style.width = '148mm';
     container.innerHTML = generateReceiptHTML(paymentData);
-    
-    // Add to DOM
     document.body.appendChild(container);
 
-    // Wait for content to render and fonts to load
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 500));
 
-    // Force layout calculation
-    const rect = container.getBoundingClientRect();
-    const actualHeight = Math.max(container.scrollHeight, container.offsetHeight, 800);
-    
-    console.log('Debug - Container info:', {
-      innerHTML: container.innerHTML.length > 0 ? 'Has content' : 'No content',
-      dimensions: { width: rect.width, height: actualHeight },
-      scrollHeight: container.scrollHeight,
-      offsetHeight: container.offsetHeight
-    });
-
-    // Capture with html2canvas using better options
     const canvas = await html2canvas(container, {
-      allowTaint: true,
+      scale: 2,
       useCORS: true,
       backgroundColor: '#ffffff',
       logging: false,
-      scale: 2, // Higher resolution
-      width: 800,
-      height: actualHeight,
-      scrollX: 0,
-      scrollY: 0,
-      windowWidth: 800,
-      windowHeight: actualHeight,
-      ignoreElements: (element: any) => {
-        // Don't ignore any elements
-        return false;
-      }
     } as any);
 
-    // Clean up DOM
-    if (container.parentNode) {
-      document.body.removeChild(container);
-    }
+    document.body.removeChild(container);
 
-    console.log('Canvas created:', {
-      width: canvas.width,
-      height: canvas.height,
-      hasData: canvas.toDataURL().length > 1000
-    });
-
-    // Convert and download
     return new Promise<void>((resolve, reject) => {
       canvas.toBlob((blob) => {
         if (!blob) {
-          reject(new Error('Failed to create blob from canvas'));
-          return;
-        }
-        
-        console.log('Blob created:', blob.size, 'bytes');
-        
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        
-        link.href = url;
-        link.download = `${filename}.jpg`;
-        link.style.display = 'none';
-        
-        document.body.appendChild(link);
-        link.click();
-        
-        // Clean up
-        setTimeout(() => {
-          if (link.parentNode) {
-            document.body.removeChild(link);
-          }
-          URL.revokeObjectURL(url);
-          resolve();
-        }, 100);
-        
-      }, 'image/jpeg', 0.95);
-    });
-
-  } catch (error) {
-    console.error('Receipt generation error:', error);
-    throw new Error('Failed to generate receipt: ' + (error instanceof Error ? error.message : String(error)));
-  }
-};
-
-// Alternative canvas-based receipt generator
-export const generateReceiptCanvas = (paymentData: any): HTMLCanvasElement => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 800;
-  canvas.height = 1000;
-  const ctx = canvas.getContext('2d')!;
-
-  // Set background
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Set default font
-  ctx.font = '16px Arial, sans-serif';
-  ctx.fillStyle = '#333333';
-
-  let y = 80;
-
-  // Header
-  ctx.fillStyle = '#4a7c39';
-  ctx.fillRect(40, y, 720, 3);
-  y += 30;
-
-  // Company name
-  ctx.fillStyle = '#4a7c39';
-  ctx.font = 'bold 28px Arial';
-  ctx.fillText('sevenseas', 40, y);
-  y += 25;
-
-  ctx.font = '14px Arial';
-  ctx.fillText('Real Estate (Pvt) Ltd', 40, y);
-  y += 30;
-
-  // Receipt title on the right
-  ctx.textAlign = 'right';
-  ctx.font = 'bold 24px Arial';
-  ctx.fillText('PAYMENT RECEIPT', 760, y - 55);
-  
-  ctx.font = '12px Arial';
-  ctx.fillText(`Receipt No: ${paymentData.receiptNumber}`, 760, y - 30);
-  ctx.fillText(`Date: ${paymentData.paymentDate.toDateString()}`, 760, y - 10);
-
-  y += 50;
-
-  // Title box
-  ctx.fillStyle = '#4a7c39';
-  ctx.fillRect(40, y, 720, 50);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 20px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('PAYMENT CONFIRMATION', 400, y + 32);
-
-  y += 80;
-
-  // Amount box
-  ctx.fillStyle = '#4a7c39';
-  ctx.fillRect(200, y, 400, 80);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '18px Arial';
-  ctx.fillText('Amount Received', 400, y + 25);
-  ctx.font = 'bold 32px Arial';
-  ctx.fillText(`LKR ${paymentData.paymentAmount.toLocaleString()}`, 400, y + 55);
-
-  y += 120;
-
-  // Customer info
-  ctx.fillStyle = '#333333';
-  ctx.font = 'bold 16px Arial';
-  ctx.textAlign = 'left';
-  ctx.fillText('Customer Information', 40, y);
-  y += 25;
-
-  ctx.font = '14px Arial';
-  ctx.fillText(`Name: ${paymentData.buyerName}`, 40, y);
-  y += 20;
-  ctx.fillText(`Mobile: ${paymentData.buyerMobile}`, 40, y);
-  y += 20;
-  ctx.fillText(`NIC: ${paymentData.buyerNIC}`, 40, y);
-  y += 40;
-
-  // Payment details
-  ctx.font = 'bold 16px Arial';
-  ctx.fillText('Payment Details', 40, y);
-  y += 25;
-
-  ctx.font = '14px Arial';
-  ctx.fillText(`Method: ${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}`, 40, y);
-  y += 20;
-  ctx.fillText(`Type: ${paymentData.paymentType.toUpperCase()}`, 40, y);
-  y += 20;
-
-  if (paymentData.installmentNumber) {
-    ctx.fillText(`Installment: #${paymentData.installmentNumber}`, 40, y);
-    y += 20;
-  }
-
-  y += 20;
-
-  // Property info
-  ctx.font = 'bold 16px Arial';
-  ctx.fillText('Property Information', 40, y);
-  y += 25;
-
-  ctx.font = '14px Arial';
-  ctx.fillText(`Project Site: ${paymentData.siteName}`, 40, y);
-  y += 20;
-  ctx.fillText(`Lot Numbers: ${paymentData.lotNumbers.join(', ')}`, 40, y);
-  y += 40;
-
-  // Notes if any
-  if (paymentData.notes) {
-    ctx.font = 'bold 16px Arial';
-    ctx.fillText('Notes', 40, y);
-    y += 25;
-    ctx.font = '14px Arial';
-    ctx.fillText(paymentData.notes, 40, y);
-    y += 40;
-  }
-
-  // Footer
-  y = canvas.height - 120;
-  ctx.fillStyle = '#4a7c39';
-  ctx.fillRect(40, y, 720, 60);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 14px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('sevenseas Real Estate (Pvt) Ltd', 400, y + 20);
-  ctx.font = '12px Arial';
-  ctx.fillText('No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara', 400, y + 35);
-  ctx.fillText('Contact: 0777 577 299 | 0117 134 455 | sevenseas7777@icloud.com', 400, y + 50);
-
-  return canvas;
-};
-
-// Download receipt using canvas method (more reliable)
-export const downloadReceiptAsImageCanvas = async (
-  paymentData: any,
-  filename: string = 'payment-receipt'
-) => {
-  try {
-    const canvas = generateReceiptCanvas(paymentData);
-    
-    return new Promise<void>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          reject(new Error('Failed to create canvas blob'));
+          reject(new Error('Failed to create blob'));
           return;
         }
         
@@ -424,8 +626,6 @@ export const downloadReceiptAsImageCanvas = async (
         const link = document.createElement('a');
         link.href = url;
         link.download = `${filename}.jpg`;
-        link.style.display = 'none';
-        
         document.body.appendChild(link);
         link.click();
         
@@ -434,16 +634,250 @@ export const downloadReceiptAsImageCanvas = async (
           URL.revokeObjectURL(url);
           resolve();
         }, 100);
-        
       }, 'image/jpeg', 0.95);
     });
   } catch (error) {
-    console.error('Canvas receipt generation error:', error);
-    throw new Error('Failed to generate canvas receipt');
+    console.error('Image generation error:', error);
+    throw error;
   }
 };
 
-// Generate a unique receipt number
+export const generateReceiptCanvas = (paymentData: any): HTMLCanvasElement => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 874;
+  canvas.height = 1240;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Border
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(30, 30, 814, 1180);
+
+  let y = 60;
+
+  // Header
+  ctx.fillStyle = '#1e40af';
+  ctx.fillRect(50, y, 60, 60);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 28px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('SS', 80, y + 40);
+
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 22px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('SEVENSEAS REAL ESTATE (PVT) LTD', 130, y + 20);
+
+  ctx.font = '11px Arial';
+  ctx.fillText('No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara', 130, y + 38);
+  ctx.fillText('T | +94 777 577 299 | E | sevenseas7777@icloud.com', 130, y + 52);
+
+  y += 80;
+
+  // Separator line
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(50, y);
+  ctx.lineTo(824, y);
+  ctx.stroke();
+
+  y += 25;
+
+  // Title
+  ctx.fillStyle = '#e8f0fe';
+  ctx.fillRect(50, y, 774, 35);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(50, y, 774, 35);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 18px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('PAYMENT RECEIPT', 437, y + 23);
+
+  y += 50;
+
+  // Info box helper
+  ctx.font = '11px Arial';
+  ctx.textAlign = 'left';
+  const drawInfoBox = (x: number, y: number, w: number, h: number, label: string, value: string) => {
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 11px Arial';
+    ctx.fillText(label, x + 10, y + 18);
+    ctx.font = '11px Arial';
+    ctx.fillText(': ' + value, x + w * 0.5, y + 18);
+  };
+
+  drawInfoBox(50, y, 387, 28, 'Receipt No', paymentData.receiptNumber);
+  drawInfoBox(437, y, 387, 28, 'Payment Date', new Date(paymentData.paymentDate).toLocaleDateString('en-GB'));
+
+  y += 28;
+  drawInfoBox(50, y, 387, 28, 'Payment Time', new Date(paymentData.paymentDate).toLocaleTimeString('en-GB'));
+  drawInfoBox(437, y, 387, 28, 'Payment Type', paymentData.paymentType.toUpperCase());
+
+  y += 45;
+
+  // Customer Details section
+  ctx.fillStyle = '#e8f0fe';
+  ctx.fillRect(50, y, 774, 25);
+  ctx.strokeRect(50, y, 774, 25);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 12px Arial';
+  ctx.fillText('CUSTOMER DETAILS', 60, y + 16);
+
+  y += 25;
+
+  const drawDetailRow = (label: string, value: string, yPos: number) => {
+    ctx.fillStyle = '#f5f5f5';
+    ctx.fillRect(50, yPos, 270, 25);
+    ctx.strokeRect(50, yPos, 270, 25);
+    ctx.strokeRect(320, yPos, 504, 25);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 10px Arial';
+    ctx.fillText(label, 60, yPos + 16);
+    ctx.font = '10px Arial';
+    ctx.fillText(value, 330, yPos + 16);
+  };
+
+  drawDetailRow('Customer Name', paymentData.buyerName, y);
+  y += 25;
+  drawDetailRow('NIC Number', paymentData.buyerNIC, y);
+  y += 25;
+  drawDetailRow('Mobile Number', paymentData.buyerMobile, y);
+
+  y += 40;
+
+  // Amount Box
+  ctx.fillStyle = '#e8f0fe';
+  ctx.fillRect(200, y, 474, 70);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(200, y, 474, 70);
+
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 14px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('AMOUNT RECEIVED', 437, y + 22);
+  ctx.font = 'bold 32px Arial';
+  ctx.fillText(`LKR ${paymentData.paymentAmount.toLocaleString()}`, 437, y + 55);
+
+  y += 90;
+
+  // ✅ Digital Bank Account Details Section
+  ctx.fillStyle = '#f8f9fa';
+  ctx.fillRect(50, y, 774, 90);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(50, y, 774, 90);
+
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('Digital Bank Account Details', 437, y + 18);
+
+  ctx.font = '10px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('Bank Account Number : 107000526044', 70, y + 38);
+  ctx.fillText('Bank / Branch Name : DFCC Bank / Gampaha', 70, y + 56);
+  ctx.fillText('Beneficiary Name : Sevenseas Real Estate (Pvt) Ltd', 70, y + 74);
+
+  y += 110;
+
+  // Payment Information
+  ctx.fillStyle = '#e8f0fe';
+  ctx.fillRect(50, y, 774, 25);
+  ctx.strokeRect(50, y, 774, 25);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 12px Arial';
+  ctx.fillText('PAYMENT INFORMATION', 60, y + 16);
+
+  y += 25;
+  drawDetailRow('Payment Method', paymentData.paymentMethod.replace('_', ' ').toUpperCase(), y);
+  y += 25;
+  drawDetailRow('Project Site', paymentData.siteName, y);
+  y += 25;
+  drawDetailRow('Lot Numbers', paymentData.lotNumbers.join(', '), y);
+
+  y += 45;
+
+  // Signatures
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(100, y + 50);
+  ctx.lineTo(250, y + 50);
+  ctx.stroke();
+  ctx.font = 'bold 10px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('RECEIVED BY', 175, y + 65);
+
+  ctx.strokeStyle = '#000';
+  ctx.setLineDash([5, 3]);
+  ctx.strokeRect(370, y + 20, 134, 50);
+  ctx.setLineDash([]);
+  ctx.font = '9px Arial';
+  ctx.fillText('COMPANY SEAL', 437, y + 50);
+
+  ctx.beginPath();
+  ctx.moveTo(624, y + 50);
+  ctx.lineTo(774, y + 50);
+  ctx.stroke();
+  ctx.fillText('AUTHORIZED SIGNATURE', 699, y + 65);
+
+  y += 90;
+
+  // Footer
+  y = canvas.height - 120;
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(50, y);
+  ctx.lineTo(824, y);
+  ctx.stroke();
+
+  y += 15;
+  ctx.fillStyle = '#e8f0fe';
+  ctx.fillRect(50, y, 774, 60);
+  ctx.strokeRect(50, y, 774, 60);
+
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('SEVENSEAS REAL ESTATE (PVT) LTD', 437, y + 15);
+  ctx.font = '9px Arial';
+  ctx.fillText('No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara', 437, y + 30);
+  ctx.fillText('Contact: 0777 577 299 | 0117 134 455 | sevenseas7777@icloud.com', 437, y + 45);
+
+  return canvas;
+};
+
+export const downloadReceiptAsImageCanvas = async (
+  paymentData: any,
+  filename: string = 'payment-receipt'
+) => {
+  try {
+    const canvas = generateReceiptCanvas(paymentData);
+    const imageData = canvas.toDataURL('image/jpeg', 0.95);
+
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a5',
+    });
+
+    pdf.addImage(imageData, 'JPEG', 0, 0, 148, 210);
+    pdf.save(`${filename}.pdf`);
+  } catch (error) {
+    console.error('PDF generation error:', error);
+    throw error;
+  }
+};
+
 export const generateReceiptNumber = () => {
   const now = new Date();
   const year = now.getFullYear().toString().slice(-2);
