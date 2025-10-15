@@ -10,9 +10,10 @@ import React, { useEffect, useState } from "react";
 
 interface SiteAnalysisProps {
     site: Site;
+    mode: "estimation" | "feasibility";
 }
 
-export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
+export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
     const { costs, loading: costsLoading } = useSiteCosts(site.id);
 
     const [showResults, setShowResults] = useState(false);
@@ -80,49 +81,105 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
     // Update inputs when costs data is loaded
     useEffect(() => {
-        if (costs.length > 0) {
-            setInputs(prev => {
-                const updated = { ...prev };
 
-                costs.forEach(cost => {
 
-                    switch (cost.costCategory) {
-                        case 'COST OF PURCHASE':
-                            updated.costOfPurchase += cost.amount;
-                            break;
-                        case 'DEVELOPMENT COST':
-                            updated.developmentCost += cost.amount;
-                            break;
-                        case 'APPROVAL & SURVEY COST':
-                            updated.approvalSurveyCost += cost.amount;
-                            break;
-                        case 'UTILITIES':
-                            updated.utilitiesCost += cost.amount;
-                            break;
-                        case 'TRAVELLING':
-                            updated.travellingCost += cost.amount;
-                            break;
-                        case 'COST OF SALES / ADVERTISING':
-                            updated.salesAdvertisingCost += cost.amount;
-                            break;
-                        case 'COST OF ADMIN':
-                            updated.adminCost += cost.amount;
-                            break;
-
-                    }
-
-                    setInputs(updated);
+        if (mode === "feasibility") {
 
 
 
+            if (costs.length > 0) {
+                setInputs(prev => {
+                    const updated = { ...prev };
+
+                    costs.forEach(cost => {
+
+                        switch (cost.costCategory) {
+                            case 'COST OF PURCHASE':
+                                updated.costOfPurchase += cost.amount;
+                                break;
+                            case 'DEVELOPMENT COST':
+                                updated.developmentCost += cost.amount;
+                                break;
+                            case 'APPROVAL & SURVEY COST':
+                                updated.approvalSurveyCost += cost.amount;
+                                break;
+                            case 'UTILITIES':
+                                updated.utilitiesCost += cost.amount;
+                                break;
+                            case 'TRAVELLING':
+                                updated.travellingCost += cost.amount;
+                                break;
+                            case 'COST OF SALES / ADVERTISING':
+                                updated.salesAdvertisingCost += cost.amount;
+                                break;
+                            case 'COST OF ADMIN':
+                                updated.adminCost += cost.amount;
+                                break;
+
+
+
+
+                        }
+
+                        setInputs(updated);
+
+
+
+                    });
+
+                    return updated;
+                });
+            } else{
+
+                 if (site.developmentCost && site.developmentCost.length > 0) {
+                setInputs(prev => {
+                    const updated = { ...prev };
+
+                    (site.developmentCost ?? []).forEach(cost => {
+
+                        switch (cost.category) {
+                            case 'COST OF PURCHASE':
+                                updated.costOfPurchase += cost.amount;
+                                break;
+                            case 'DEVELOPMENT COST':
+                                updated.developmentCost += cost.amount;
+                                break;
+                            case 'APPROVAL & SURVEY COST':
+                                updated.approvalSurveyCost += cost.amount;
+                                break;
+                            case 'UTILITIES':
+                                updated.utilitiesCost += cost.amount;
+                                break;
+                            case 'TRAVELLING':
+                                updated.travellingCost += cost.amount;
+                                break;
+                            case 'COST OF SALES / ADVERTISING':
+                                updated.salesAdvertisingCost += cost.amount;
+                                break;
+                            case 'COST OF ADMIN':
+                                updated.adminCost += cost.amount;
+                                break;
+
+
+
+
+                        }
+
+                        setInputs(updated);
+
+
+
+                    });
+
+                    return updated;
                 });
 
-                return updated;
-            });
-        }
+
+            }
+        }}
     }, [costs]);
 
-    console.log("inputs", inputs);
+
 
 
     const results = useProjectFeasibilityCalculations(inputs);
@@ -519,10 +576,10 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
             } catch (error) {
                 console.warn('Could not load logo:', error);
             }
-            
+
             // Replace logo placeholder in HTML
             html = html.replace('LOGO_BASE64', logoBase64);
-            
+
             // Create a temporary container for the HTML
             const container = document.createElement('div');
             container.innerHTML = html;
@@ -543,10 +600,9 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
             // Convert HTML to canvas
             const canvas = await html2canvas(container, {
-                scale: 2,
                 useCORS: true,
                 allowTaint: true,
-                backgroundColor: '#ffffff',
+                background: '#ffffff',
                 logging: false,
                 width: container.scrollWidth,
                 height: container.scrollHeight
@@ -557,16 +613,16 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
             // Create PDF with margins
             const pdf = new jsPDF('p', 'mm', 'a4');
-            
+
             const pageWidth = 210; // A4 width in mm
             const pageHeight = 297; // A4 height in mm
             const margin = 10; // 10mm margins on all sides
             const contentWidth = pageWidth - (2 * margin); // 190mm
             const contentHeight = pageHeight - (2 * margin); // 277mm
-            
+
             const imgWidth = contentWidth;
             const imgHeight = (canvas.height * contentWidth) / canvas.width;
-            
+
             const imgData = canvas.toDataURL('image/png');
 
             // Check if content fits in one page
@@ -587,17 +643,17 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                 const canvasElement = document.createElement('canvas');
                 const ctx = canvasElement.getContext('2d');
                 const img = new Image();
-                
+
                 if (!ctx) {
                     console.error('Could not get canvas context');
                     pdf.save(filename);
                     return;
                 }
-                
+
                 img.onload = () => {
                     let yPosition = 0;
                     let pageNumber = 0;
-                    
+
                     const pixelsPerMM = canvas.height / imgHeight; // conversion factor
                     const pageHeightPixels = contentHeight * pixelsPerMM;
 
@@ -609,14 +665,14 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                         // Set canvas size for this page section
                         const remainingPixels = canvas.height - (yPosition * pixelsPerMM);
                         const sectionHeightPixels = Math.min(pageHeightPixels, remainingPixels);
-                        
+
                         canvasElement.width = canvas.width;
                         canvasElement.height = sectionHeightPixels;
-                        
+
                         // Clear canvas and draw the specific section
                         ctx.fillStyle = '#ffffff';
                         ctx.fillRect(0, 0, canvasElement.width, canvasElement.height);
-                        
+
                         ctx.drawImage(
                             canvas,
                             0, yPosition * pixelsPerMM, // source x, y
@@ -628,7 +684,7 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                         // Add this section to PDF
                         const sectionImgData = canvasElement.toDataURL('image/png');
                         const sectionHeightMM = sectionHeightPixels / pixelsPerMM;
-                        
+
                         pdf.addImage(
                             sectionImgData,
                             'PNG',
@@ -641,11 +697,11 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                         yPosition += contentHeight;
                         pageNumber++;
                     }
-                    
+
                     // Download after all pages are processed
                     pdf.save(filename);
                 };
-                
+
                 img.src = imgData;
             }
         } catch (error) {
@@ -667,7 +723,7 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
         // Generate dynamic cost breakdown rows from actual costs data
         let costBreakdownRows = '';
         let currentCategory = '';
-        
+
         if (costs.length > 0) {
             costs.forEach(cost => {
                 // Add category header if it's a new category
@@ -675,10 +731,10 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                     costBreakdownRows += `<tr class="category-row"><td colspan="4">${cost.costCategory}</td></tr>`;
                     currentCategory = cost.costCategory;
                 }
-                
+
                 // Calculate percentage of total cost
                 const percentage = results.totalProjectCost > 0 ? (cost.amount / results.totalProjectCost) * 100 : 0;
-                
+
                 // Add cost row
                 costBreakdownRows += `
                     <tr>
@@ -700,7 +756,7 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                 { name: 'Admin Cost', amount: results.adminCostAmount, percentage: results.adminCostPercentage },
                 { name: 'Government Tax & Levy', amount: results.governmentTaxLevyCostAmount, percentage: results.governmentTaxLevyCostPercentage }
             ];
-            
+
             costItems.forEach(item => {
                 if (item.amount > 0) {
                     costBreakdownRows += `
@@ -812,7 +868,7 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
 
 
                     {/* Cost Breakdown */}
-
+{ mode ==="feasibility" && <div>
                     {costsLoading ? (
                         <p>Loading cost breakdown...</p>
                     ) : (
@@ -838,6 +894,67 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site }) => {
                             )}
                         </div>
                     )}
+</div>}
+
+{ mode ==="feasibility" && <div>
+                    {costsLoading ? (
+                        <p>Loading cost breakdown...</p>
+                    ) : (
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold">Cost Breakdown</h3>
+                            {costs.length > 0 ? (
+                                costs.map((cost, index) => (
+                                    <Card key={index} className="border border-muted-foreground/10">
+                                        <CardHeader>
+                                            <CardTitle className="text-base">{cost.costCategory} - {cost.costType}</CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="space-y-1">
+                                            <div className="flex gap-x-2">
+                                                <span className="font-medium">Amount:</span>
+                                                <span>{formatCurrency(cost.amount)}</span>
+                                            </div>
+
+                                        </CardContent>
+                                    </Card>
+                                ))
+                            ) : (
+                                <p className="text-muted-foreground">No costs available for this site.</p>
+                            )}
+                        </div>
+                    )}
+</div>}
+
+
+
+{ mode ==="estimation" && <div>
+    {/* Ensure developmentCost is always an array for type safety */}
+    {Array.isArray(site.developmentCost) && site.developmentCost.length > 0 ? (
+        <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Cost Breakdown</h3>
+            {site.developmentCost.map((cost, index) => (
+                <Card key={index} className="border border-muted-foreground/10">
+                    <CardHeader>
+                        <CardTitle className="text-base">{cost.category} - {cost.type}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-1">
+                        <div className="flex gap-x-2">
+                            <span className="font-medium">Amount:</span>
+                            <span>{formatCurrency(cost.amount)}</span>
+                        </div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    ) : (
+        <p className="text-muted-foreground">No costs available for this site.</p>
+    )}
+</div>}
+
+
+
+
+
+
 
                     {/* Calculate Button */}
                     <div className="flex justify-center gap-4">

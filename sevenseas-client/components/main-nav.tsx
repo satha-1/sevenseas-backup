@@ -27,7 +27,9 @@ ShieldCheck,
   Percent,
   User,
   DollarSign,
-  HandCoins
+  HandCoins,
+  TrendingUpDown ,
+   TimerReset 
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -123,6 +125,15 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("main_navigation", "Cost Management", "index"),
       group: "main_navigation",
     },
+
+     {
+      title: "Site Cost Estimation",
+      href: "/site-cost-estimation",
+      icon: <TrendingUpDown  className="h-5 w-5" />, 
+      active: pathname === "/site-cost-estimation",
+     visible: hasActivePermission("main_navigation", "Cost Management", "index"),
+      group: "main_navigation",
+    },
     {
       title: "Account Management",
       href: "/accounts",
@@ -182,6 +193,17 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("analytics_reporting", "Reports", "index"),
       group: "analytics_reporting",
     },
+
+    {
+
+      title: "Realtime Analysis",
+      href: "/realtime-analysis",
+      icon: < TimerReset  className="h-5 w-5" />,
+      active: pathname === "/realtime-analysis",
+      visible: hasActivePermission("analytics_reporting", "Reports", "index"),
+      group: "analytics_reporting",
+    },
+    
     {
       title: "User Management",
       href: "/users",

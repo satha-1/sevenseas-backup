@@ -1209,7 +1209,7 @@ export default function NewPropertyPage() {
                       </CardContent>
                     </Card>
 
-                    <Card>
+                    {/* <Card>
                       <CardHeader className="flex flex-row items-center justify-between">
                         <div>
                           <CardTitle>Development Costs</CardTitle>
@@ -1322,7 +1322,7 @@ export default function NewPropertyPage() {
                           )}
                         </div>
                       </CardContent>
-                    </Card>
+                    </Card> */}
 
                     <Card>
                       <CardHeader>

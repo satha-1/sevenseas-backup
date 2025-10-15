@@ -633,31 +633,30 @@ const LandDevelopmentReportPage = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <Tabs defaultValue="initialization" className="w-full">
+      <Tabs defaultValue="estimation" className="w-full">
         <TabsList className="mb-6">
-          <TabsTrigger value="initialization">Project Initialization</TabsTrigger>
+          <TabsTrigger value="estimation">Estimation Analysis</TabsTrigger>
           <TabsTrigger value="feasibility">Project Feasibility</TabsTrigger>
         </TabsList>
-        <TabsContent value="initialization">
-          <div className="space-y-8">
-            <div className="text-center space-y-2">
-              <h1 className="text-3xl font-bold">Land Development Calculator</h1>
-              <p className="text-muted-foreground">
-                Calculate profitability metrics for your land development project
-              </p>
-            </div>
-            <LandDevelopmentForm
-              inputs={inputs}
-              onInputChange={handleInputChange}
-              onCalculate={handleCalculate}
+        <TabsContent value="estimation">
+          <div className="flex gap-6 min-h-[500px]">
+            <SiteList
+              sites={sites}
+              selectedSiteId={selectedSiteId}
+              onSelect={setSelectedSiteId}
             />
-            {showResults && (
-              <LandDevelopmentResultsDisplay
-                results={results}
-                projectLocation={inputs.projectLocation}
-                onDownloadReport={handleDownloadLandDevelopmentReport}
-              />
-            )}
+            <RoleGuard requiredPermission={[
+                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
+                      ]}
+                    >
+            <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
+              {selectedSite ? (
+                <SiteAnalysis site={selectedSite} mode="estimation" />
+              ) : (
+                <SiteAnalysisPlaceholder />
+              )}
+            </div>
+            </RoleGuard>
           </div>
         </TabsContent>
         <TabsContent value="feasibility">
@@ -673,7 +672,7 @@ const LandDevelopmentReportPage = () => {
                     >
             <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
               {selectedSite ? (
-                <SiteAnalysis site={selectedSite} />
+                <SiteAnalysis site={selectedSite} mode="feasibility" />
               ) : (
                 <SiteAnalysisPlaceholder />
               )}
