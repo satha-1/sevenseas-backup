@@ -24,7 +24,7 @@ export type Agreement = {
     address: string;
     nic: string;
   };
-  siteId: {
+  siteId: string | {
     _id: string;
     name: string;
     address: string;
@@ -53,14 +53,14 @@ export type Agreement = {
   downPayment: number;
   advancePaid?: boolean;
   extraPayment?: number;
-  teamId?: {
+  teamId?: string | {
     _id: string;
     name: string;
   };
   installments: Installment[];
   status: AgreementStatus;
   nextPaymentDate?: string | Date;
-  createdBy: {
+  createdBy: string | {
     id: string;
     _id?: string;
     name?: string;

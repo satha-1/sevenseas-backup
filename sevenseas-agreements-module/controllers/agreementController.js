@@ -112,6 +112,7 @@ exports.createAgreement = asyncHandler(async (req, res, next) => {
 
   try {
     console.log('Creating agreement with data:', req.body);
+    console.log('extraDiscount in req.body:', req.body.extraDiscount);
 
     // Validate payment structure
     if (downPayment > totalPayment) {
@@ -152,6 +153,9 @@ exports.createAgreement = asyncHandler(async (req, res, next) => {
     // Create the agreement
     const agreement = await Agreement.create(req.body);
 
+    console.log('Created agreement:', agreement);
+    console.log('extraDiscount in created agreement:', agreement.extraDiscount);
+
     if (extraDiscount && extraDiscount > 0) {
       const discountRequestData = {
         siteId: agreement.siteId,
@@ -178,14 +182,14 @@ exports.createAgreement = asyncHandler(async (req, res, next) => {
     }
   } catch (error) {
 
-console.log(error);
-res.status(400).json({
-   
-    success: false,
-  error: error.message
+    console.log(error);
+    res.status(400).json({
 
-  
-});
+      success: false,
+      error: error.message
+
+
+    });
 
   }
 
@@ -243,7 +247,7 @@ exports.updateAgreement = asyncHandler(async (req, res, next) => {
 
   // Update fields
   const fieldsToUpdate = [
-    'siteId', 'downPayment', 'totalPayment', 'installments', 'extraPayment',
+    'siteId', 'downPayment', 'totalPayment', 'installments', 'extraPayment', 'extraDiscount',
     'lotIds', 'buyerId', 'teamId', 'nextPaymentDate', 'status'
   ];
 
@@ -1034,7 +1038,7 @@ exports.getDiscountRequests = asyncHandler(async (req, res, next) => {
 
     .populate('agreementId')
     .populate('siteId')
-    .populate('buyerId') 
+    .populate('buyerId')
 
     .sort('-createdAt');
 
@@ -1076,6 +1080,9 @@ exports.getDiscountRequestById = asyncHandler(async (req, res, next) => {
 exports.updateDiscountRequest = asyncHandler(async (req, res, next) => {
   const { status } = req.body;
 
+  console.log(req.body, "req.body updating req");
+
+
   if (!status || !['Pending', 'Approved', 'Rejected'].includes(status)) {
     return next(
       new ErrorResponse('Please provide a valid status (Pending, Approved, Rejected)', 400)
@@ -1087,9 +1094,9 @@ exports.updateDiscountRequest = asyncHandler(async (req, res, next) => {
     { status, updatedAt: Date.now() },
     { new: true, runValidators: true }
   )
-  .populate('siteId', 'name')
-  .populate('agreementId', 'id')
-  .populate('buyerId', 'firstName lastName fullName');
+    .populate('siteId', 'name')
+    .populate('agreementId', 'id')
+    .populate('buyerId', 'firstName lastName fullName');
 
   if (!discountRequest) {
     return next(
@@ -1100,6 +1107,42 @@ exports.updateDiscountRequest = asyncHandler(async (req, res, next) => {
   // If approved, update the agreement status
   if (status === 'Approved') {
     await Agreement.findByIdAndUpdate(discountRequest.agreementId, { status: 'Pending' });
+  }
+
+  if (status === 'Rejected') {
+    const agreement = await Agreement.findById(discountRequest.agreementId);
+    if (agreement.paymentType === "paymentPlan") {
+      const valueToAdd = discountRequest.ammount - req.body.maxDiscount || 0;
+      console.log(valueToAdd, "valuetoadd");
+
+      const installments = agreement.installments
+      const valueToAddToEach = valueToAdd / (installments.length - 2);
+      console.log(agreement.installments);
+      console.log("=======================================================");
+
+      installments.filter(i => i.type === "regular").forEach(i => i.amount += valueToAddToEach);
+      console.log(valueToAddToEach, "valueToAddToEach");
+      console.log(agreement.installments);
+      agreement.totalPayment += valueToAdd;
+      agreement.extraDiscount -= valueToAdd;
+      agreement.status = "Pending";
+      await agreement.save();
+    } else if (agreement.paymentType === "fullPayment") {
+      agreement.totalPayment += discountRequest.ammount - req.body.maxDiscount || 0;
+      agreement.extraDiscount -= discountRequest.ammount - req.body.maxDiscount || 0;
+      const installments = agreement.installments
+      installments.find(i => i.type === "regular").amount += discountRequest.ammount - req.body.maxDiscount || 0;
+      agreement.status = "Pending";
+      await agreement.save();
+
+
+    } else {
+      agreement.totalPayment += discountRequest.ammount - req.body.maxDiscount || 0;
+      agreement.extraDiscount -= discountRequest.ammount - req.body.maxDiscount || 0;
+      
+      await agreement.save();
+
+    }
   }
 
   res.status(200).json({

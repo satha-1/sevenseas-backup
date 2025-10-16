@@ -34,6 +34,10 @@ const AgreementSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  extraDiscount: {
+    type: Number,
+    default: 0
+  },
   paymentType :{
     type: String,
     enum: ['fullPayment', 'paymentPlan', 'customPlan'],
