@@ -34,6 +34,11 @@ const AgreementSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  paymentType :{
+    type: String,
+    enum: ['fullPayment', 'paymentPlan', 'customPlan'],
+    default: 'paymentPlan'
+  },
   installments: {
     type: [{
       date: {
@@ -53,6 +58,11 @@ const AgreementSchema = new mongoose.Schema({
         type: Boolean,
         default: false
       },
+      extraDiscount:{
+        type: Number,
+        default: 0
+        
+      }
       // status: {
       // waiting for approve, approved
       // }
@@ -90,7 +100,7 @@ const AgreementSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Pending', 'Reserved', 'Signed', 'Completed', 'Cancelled'],
+    enum: ['Pending', 'Reserved', 'Signed', 'Completed', 'Cancelled','Waiting'],
     default: 'Pending'
   },
   createdAt: {
