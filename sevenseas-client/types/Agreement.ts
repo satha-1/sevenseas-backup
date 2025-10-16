@@ -67,4 +67,6 @@ export type Agreement = {
   };
   createdAt?: string;
   paymentTermMonths?: number;
+  extraDiscount?: number;
+  paymentType?: string;
 };

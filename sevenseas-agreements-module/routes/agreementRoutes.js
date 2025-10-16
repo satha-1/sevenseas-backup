@@ -116,8 +116,4 @@ router.route('/:id/installments/:installmentIndex')
         markInstallmentPaid
     );
 
-
-
-
-
 module.exports = router;
