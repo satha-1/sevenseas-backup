@@ -28,7 +28,7 @@ console.log(developmentCosts,"devcosts" , selectedSite);
   return (
     <div className="w-full h-auto ">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             {selectedSite ? <CardTitle className="mb-1">Development Costs - {selectedSite?.name}</CardTitle>:<CardTitle className="mb-1">Select a site to add development costs</CardTitle>}
             <CardDescription>
@@ -43,16 +43,17 @@ console.log(developmentCosts,"devcosts" , selectedSite);
               const updatedCosts = [...(developmentCosts || []), newCost]
               setDevelopmentCosts(updatedCosts)
             }}
+            className="w-full sm:w-auto"
           >
             <Plus className="mr-2 h-4 w-4" />
             Add Cost Range
           </Button>
         </CardHeader>
-        <CardContent className="overflow-y-auto max-h-[calc(100vh-290px)] ">
+        <CardContent className="overflow-y-auto max-h-[calc(100vh-350px)] sm:max-h-[calc(100vh-290px)]">
           <div className="space-y-4">
             {developmentCosts && developmentCosts.length > 0 ? (
               developmentCosts.map((cost, index) => (
-                <div key={index} className="flex gap-4 items-end ">
+                <div key={index} className="flex flex-col sm:flex-row gap-4 items-end border rounded-lg p-4">
                   <div className="flex-1 space-y-2">
                     <Label htmlFor={`costCategory-${index}`}>Cost Category</Label>
                     <select
@@ -121,17 +122,20 @@ console.log(developmentCosts,"devcosts" , selectedSite);
                       }}
                     />
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      const updatedCosts = developmentCosts?.filter((_, i) => i !== index) || []
-                      setDevelopmentCosts(updatedCosts)
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex justify-center sm:justify-start">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        const updatedCosts = developmentCosts?.filter((_, i) => i !== index) || []
+                        setDevelopmentCosts(updatedCosts)
+                      }}
+                      className="h-10 w-10"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ))
             ) : (

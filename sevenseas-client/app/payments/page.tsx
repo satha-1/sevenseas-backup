@@ -153,12 +153,12 @@ const AgreementCard = ({
     <Card
       className={cn(
         "cursor-pointer transition-all duration-200 hover:shadow-md border overflow-hidden",
-        isSelected && "ring-2 ring-primary shadow-lg",
+        isSelected && "ring-2 ring-primary shadow-lg ",
       )}
       onClick={onSelect}
     >
       <CardContent className="p-4">
-        <div className="space-y-3">
+        <div className="space-y-3 ">
           <div className="flex justify-between items-start">
             <div className="space-y-1 flex-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -265,14 +265,14 @@ const InstallmentSelector = ({
   const unpaidInstallments = agreement.installments.filter((inst) => !inst.paid)
 
   return (
-    <div className="space-y-4 w-full">
+    <div className="space-y-4 w-full p-2">
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">Select Installment</Label>
         <Badge variant="outline" className="text-xs">
           {unpaidInstallments.length} pending
         </Badge>
       </div>
-      <div className="space-y-3 max-h-80 overflow-y-auto pr-2">
+      <div className="space-y-3 max-h-80 overflow-y-auto p-2">
         {unpaidInstallments.map((installment, index) => {
           const installmentNumber = agreement.installments.indexOf(installment) + 1
           const isOverdue = new Date(installment.date) < new Date()
@@ -408,12 +408,12 @@ const PaymentHistoryCard = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-3 border-t">
+        <div className="flex  pt-3 border-t flex-col gap-y-5">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Receipt className="h-4 w-4" />
             {payment.filePath ? "Receipt attached" : "Payment Record"}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 justify-between ">
             {payment.filePath && (
               <RoleGuard requiredPermission={[
                         { module: "main_navigation", submodule: "Payments", action: "view" }
@@ -484,6 +484,78 @@ const PaymentHistoryCard = ({
   )
 }
 
+const Pagination = ({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  currentPage: number
+  totalPages: number
+  onPageChange: (page: number) => void
+}) => {
+  const getVisiblePages = () => {
+    const delta = 2
+    const range = []
+    const rangeWithDots = []
+
+    for (let i = Math.max(2, currentPage - delta); i <= Math.min(totalPages - 1, currentPage + delta); i++) {
+      range.push(i)
+    }
+
+    if (currentPage - delta > 2) {
+      rangeWithDots.push(1, "...")
+    } else {
+      rangeWithDots.push(1)
+    }
+
+    rangeWithDots.push(...range)
+
+    if (currentPage + delta < totalPages - 1) {
+      rangeWithDots.push("...", totalPages)
+    } else if (totalPages > 1) {
+      rangeWithDots.push(totalPages)
+    }
+
+    return rangeWithDots
+  }
+
+  if (totalPages <= 1) return null
+
+  return (
+    <div className="flex items-center justify-center space-x-2">
+      <Button variant="outline" size="sm" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}>
+        <ChevronLeft className="h-4 w-4" />
+        Previous
+      </Button>
+
+      <div className="flex items-center space-x-1">
+        {getVisiblePages().map((page, index) => (
+          <Button
+            key={index}
+            variant={page === currentPage ? "default" : "outline"}
+            size="sm"
+            onClick={() => typeof page === "number" && onPageChange(page)}
+            disabled={page === "..."}
+            className="min-w-[40px]"
+          >
+            {page}
+          </Button>
+        ))}
+      </div>
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onPageChange(currentPage + 1)}
+        disabled={currentPage === totalPages}
+      >
+        Next
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  )
+}
+
 export default function PaymentsPage() {
   const { agreements, isLoading, isError, error, refresh, updateAgreement } = useAgreements()
   const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
@@ -496,6 +568,12 @@ export default function PaymentsPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const itemsPerPage = 12
+
+  // Pagination states for each tab
+  const [pendingCurrentPage, setPendingCurrentPage] = useState(1)
+  const [approvedCurrentPage, setApprovedCurrentPage] = useState(1)
+  const [rejectedCurrentPage, setRejectedCurrentPage] = useState(1)
+  const paymentsPerPage = 5
 
   const [selectedAgreement, setSelectedAgreement] = useState<Agreement | null>(null)
   const [selectedInstallment, setSelectedInstallment] = useState<Installment | null>(null)
@@ -513,6 +591,11 @@ export default function PaymentsPage() {
     if (!agreements) return []
 
     const filtered = agreements.filter((agreement) => {
+      // Exclude agreements with "Waiting" status
+      if (agreement.status?.toLowerCase() === "waiting") {
+        return false
+      }
+
       const matchesSearch =
         agreement.buyerId.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         agreement.siteId.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -930,37 +1013,43 @@ export default function PaymentsPage() {
             </div>
 
             <Tabs defaultValue="make-payment" className="space-y-8">
-              <TabsList className="grid w-full max-w-2xl grid-cols-4">
-                <TabsTrigger value="make-payment" className="flex items-center gap-2">
+              <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 gap-2 p-2 h-auto">
+                <TabsTrigger value="make-payment" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <CreditCard className="h-4 w-4" />
-                  Make Payment
+                  <span className="font-medium text-center sm:text-left">Make Payment</span>
                 </TabsTrigger>
-                <TabsTrigger value="pending-requests" className="flex items-center gap-2">
+                <TabsTrigger value="pending-requests" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <Clock className="h-4 w-4" />
-                  Pending Requests
-                  {!isLoadingPayments && (
-                    <Badge variant="secondary" className="ml-1 text-xs">
-                      {payments.filter(p => (p.status || "pending") === "pending").length}
-                    </Badge>
-                  )}
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Pending Requests</span>
+                    {!isLoadingPayments && (
+                      <Badge variant="secondary" className="text-xs">
+                        {payments.filter(p => (p.status || "pending") === "pending").length}
+                      </Badge>
+                    )}
+                  </div>
                 </TabsTrigger>
-                <TabsTrigger value="approved-payments" className="flex items-center gap-2">
+                <TabsTrigger value="approved-payments" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <CheckCircle2 className="h-4 w-4" />
-                  Approved Payments
-                  {!isLoadingPayments && (
-                    <Badge variant="secondary" className="ml-1 text-xs">
-                      {payments.filter(p => p.status === "approved").length}
-                    </Badge>
-                  )}
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Approved Payments</span>
+                    {!isLoadingPayments && (
+                      <Badge variant="secondary" className="text-xs">
+                        {payments.filter(p => p.status === "approved").length}
+                      </Badge>
+                    )}
+                  </div>
                 </TabsTrigger>
-                <TabsTrigger value="rejected-payments" className="flex items-center gap-2">
+                <TabsTrigger value="rejected-payments" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <AlertCircle className="h-4 w-4" />
-                  Rejected Payments
-                  {!isLoadingPayments && (
-                    <Badge variant="secondary" className="ml-1 text-xs">
-                      {payments.filter(p => p.status === "rejected").length}
-                    </Badge>
-                  )}
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Rejected Payments</span>
+                    {!isLoadingPayments && (
+                      <Badge variant="secondary" className="text-xs">
+                        {payments.filter(p => p.status === "rejected").length}
+                      </Badge>
+                    )}
+                  </div>
                 </TabsTrigger>
               </TabsList>
 
@@ -1008,7 +1097,7 @@ export default function PaymentsPage() {
                         </div>
                       </CardHeader>
                       <CardContent className="pt-4">
-                        <div className="space-y-3 max-h-[calc(100vh-400px)] overflow-y-auto">
+                        <div className="space-y-3 max-h-[calc(100vh-400px)] overflow-y-auto p-2">
                           {paginatedAgreements.map((agreement) => (
                             <AgreementCard
                               key={agreement.id}
@@ -1284,27 +1373,52 @@ export default function PaymentsPage() {
                           <p className="text-muted-foreground font-medium">Loading pending requests...</p>
                         </div>
                       </div>
-                    ) : payments.filter(p => (p.status || "pending") === "pending").length > 0 ? (
-                      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {payments
-                          .filter(p => (p.status || "pending") === "pending")
-                          .map((payment) => (
-                            <PaymentHistoryCard 
-                              key={payment._id} 
-                              payment={payment} 
-                              onUpdateStatus={handlePaymentAction}
-                            />
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-16 text-muted-foreground">
-                        <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-                          <Clock className="h-10 w-10" />
+                    ) : (() => {
+                      const pendingPayments = payments.filter(p => (p.status || "pending") === "pending")
+                      const totalPages = Math.ceil(pendingPayments.length / paymentsPerPage)
+                      const startIndex = (pendingCurrentPage - 1) * paymentsPerPage
+                      const endIndex = startIndex + paymentsPerPage
+                      const paginatedPayments = pendingPayments.slice(startIndex, endIndex)
+
+                      return paginatedPayments.length > 0 ? (
+                        <>
+                          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                            {paginatedPayments.map((payment) => (
+                              <PaymentHistoryCard 
+                                key={payment._id} 
+                                payment={payment} 
+                                onUpdateStatus={handlePaymentAction}
+                              />
+                            ))}
+                          </div>
+                          
+                          {/* Pagination */}
+                          {totalPages > 1 && (
+                            <div className="mt-6 space-y-4">
+                              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Showing {startIndex + 1} to {Math.min(endIndex, pendingPayments.length)} of{" "}
+                                  {pendingPayments.length} pending requests
+                                </p>
+                                <Pagination 
+                                  currentPage={pendingCurrentPage} 
+                                  totalPages={totalPages} 
+                                  onPageChange={setPendingCurrentPage} 
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                          <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                            <Clock className="h-10 w-10" />
+                          </div>
+                          <h3 className="text-lg font-semibold mb-2">No Pending Requests</h3>
+                          <p>All payment requests have been processed</p>
                         </div>
-                        <h3 className="text-lg font-semibold mb-2">No Pending Requests</h3>
-                        <p>All payment requests have been processed</p>
-                      </div>
-                    )}
+                      )
+                    })()}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -1331,27 +1445,52 @@ export default function PaymentsPage() {
                           <p className="text-muted-foreground font-medium">Loading approved payments...</p>
                         </div>
                       </div>
-                    ) : payments.filter(p => p.status === "approved").length > 0 ? (
-                      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {payments
-                          .filter(p => p.status === "approved")
-                          .map((payment) => (
-                            <PaymentHistoryCard 
-                              key={payment._id} 
-                              payment={payment} 
-                              onDownloadReceipt={generateReceiptFromPayment}
-                            />
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-16 text-muted-foreground">
-                        <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-                          <CheckCircle2 className="h-10 w-10" />
+                    ) : (() => {
+                      const approvedPayments = payments.filter(p => p.status === "approved")
+                      const totalPages = Math.ceil(approvedPayments.length / paymentsPerPage)
+                      const startIndex = (approvedCurrentPage - 1) * paymentsPerPage
+                      const endIndex = startIndex + paymentsPerPage
+                      const paginatedPayments = approvedPayments.slice(startIndex, endIndex)
+
+                      return paginatedPayments.length > 0 ? (
+                        <>
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {paginatedPayments.map((payment) => (
+                              <PaymentHistoryCard 
+                                key={payment._id} 
+                                payment={payment} 
+                                onDownloadReceipt={generateReceiptFromPayment}
+                              />
+                            ))}
+                          </div>
+                          
+                          {/* Pagination */}
+                          {totalPages > 1 && (
+                            <div className="mt-6 space-y-4">
+                              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Showing {startIndex + 1} to {Math.min(endIndex, approvedPayments.length)} of{" "}
+                                  {approvedPayments.length} approved payments
+                                </p>
+                                <Pagination 
+                                  currentPage={approvedCurrentPage} 
+                                  totalPages={totalPages} 
+                                  onPageChange={setApprovedCurrentPage} 
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                          <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                            <CheckCircle2 className="h-10 w-10" />
+                          </div>
+                          <h3 className="text-lg font-semibold mb-2">No Approved Payments</h3>
+                          <p>Approved payments will appear here</p>
                         </div>
-                        <h3 className="text-lg font-semibold mb-2">No Approved Payments</h3>
-                        <p>Approved payments will appear here</p>
-                      </div>
-                    )}
+                      )
+                    })()}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -1378,26 +1517,51 @@ export default function PaymentsPage() {
                           <p className="text-muted-foreground font-medium">Loading rejected payments...</p>
                         </div>
                       </div>
-                    ) : payments.filter(p => p.status === "rejected").length > 0 ? (
-                      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {payments
-                          .filter(p => p.status === "rejected")
-                          .map((payment) => (
-                            <PaymentHistoryCard 
-                              key={payment._id} 
-                              payment={payment}
-                            />
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-16 text-muted-foreground">
-                        <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-                          <AlertCircle className="h-10 w-10" />
+                    ) : (() => {
+                      const rejectedPayments = payments.filter(p => p.status === "rejected")
+                      const totalPages = Math.ceil(rejectedPayments.length / paymentsPerPage)
+                      const startIndex = (rejectedCurrentPage - 1) * paymentsPerPage
+                      const endIndex = startIndex + paymentsPerPage
+                      const paginatedPayments = rejectedPayments.slice(startIndex, endIndex)
+
+                      return paginatedPayments.length > 0 ? (
+                        <>
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {paginatedPayments.map((payment) => (
+                              <PaymentHistoryCard 
+                                key={payment._id} 
+                                payment={payment}
+                              />
+                            ))}
+                          </div>
+                          
+                          {/* Pagination */}
+                          {totalPages > 1 && (
+                            <div className="mt-6 space-y-4">
+                              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Showing {startIndex + 1} to {Math.min(endIndex, rejectedPayments.length)} of{" "}
+                                  {rejectedPayments.length} rejected payments
+                                </p>
+                                <Pagination 
+                                  currentPage={rejectedCurrentPage} 
+                                  totalPages={totalPages} 
+                                  onPageChange={setRejectedCurrentPage} 
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                          <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                            <AlertCircle className="h-10 w-10" />
+                          </div>
+                          <h3 className="text-lg font-semibold mb-2">No Rejected Payments</h3>
+                          <p>Rejected payments will appear here</p>
                         </div>
-                        <h3 className="text-lg font-semibold mb-2">No Rejected Payments</h3>
-                        <p>Rejected payments will appear here</p>
-                      </div>
-                    )}
+                      )
+                    })()}
                   </CardContent>
                 </Card>
               </TabsContent>
