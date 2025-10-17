@@ -5,6 +5,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const mongoose = require('mongoose');
 const Lot = require('../models/Lot');
 const Site = require('../models/Site');
+const DiscountRequest = require('../models/DiscountRequest');
 
 // Utility function to normalize lot numbers
 const normalizeLotLabel = (raw) => {
@@ -107,46 +108,95 @@ exports.getAgreementById = asyncHandler(async (req, res, next) => {
  * @access  Private
  */
 exports.createAgreement = asyncHandler(async (req, res, next) => {
-  const { downPayment, totalPayment, installments, buyerId } = req.body;
+  const { downPayment, totalPayment, installments, buyerId, extraDiscount } = req.body;
 
-  console.log('Creating agreement with data:', req.body);
+  try {
+    console.log('Creating agreement with data:', req.body);
+    console.log('extraDiscount in req.body:', req.body.extraDiscount);
 
-  // Validate payment structure
-  if (downPayment > totalPayment) {
-    return next(
-      new ErrorResponse('Down payment cannot exceed total payment', 400)
-    );
+    // Validate payment structure
+    if (downPayment > totalPayment) {
+      return next(
+        new ErrorResponse('Down payment cannot exceed total payment', 400)
+      );
+    }
+
+    // Calculate total from all installments
+    const totalInstallments = installments.reduce((sum, i) => sum + i.amount, 0);
+
+    // Allow for down payment to be paid in installments
+    // So we only check that installments sum to total payment (not total - downPayment)
+    // if (Math.abs(totalInstallments - totalPayment) > 0.01) {
+    //   return next(
+    //     new ErrorResponse(
+    //       `Total installments (${totalInstallments}) must equal total payment (${totalPayment})`,
+    //       400
+    //     )
+    //   );
+    // }
+
+    // Sort installments by date
+    req.body.installments.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    // Set nextPaymentDate to first installment date
+    if (req.body.installments.length > 0) {
+      req.body.nextPaymentDate = req.body.installments[0].date;
+    }
+
+
+    if (extraDiscount && extraDiscount > 0) {
+      req.body.status = "Waiting"
+
+
+    }
+
+    // Create the agreement
+    const agreement = await Agreement.create(req.body);
+
+    console.log('Created agreement:', agreement);
+    console.log('extraDiscount in created agreement:', agreement.extraDiscount);
+
+    if (extraDiscount && extraDiscount > 0) {
+      const discountRequestData = {
+        siteId: agreement.siteId,
+        agreementId: agreement._id,
+        buyerId: agreement.buyerId,
+        status: "Pending",
+        ammount: extraDiscount,
+        paymentType: req.body.paymentType
+      }
+
+      const discountRequest = await DiscountRequest.create(discountRequestData);
+
+      console.log(discountRequest);
+
+
+
+
+      res.status(201).json({
+        success: true,
+        data: agreement
+      });
+
+
+    }
+  } catch (error) {
+
+    console.log(error);
+    res.status(400).json({
+
+      success: false,
+      error: error.message
+
+
+    });
+
   }
 
-  // Calculate total from all installments
-  const totalInstallments = installments.reduce((sum, i) => sum + i.amount, 0);
 
-  // Allow for down payment to be paid in installments
-  // So we only check that installments sum to total payment (not total - downPayment)
-  // if (Math.abs(totalInstallments - totalPayment) > 0.01) {
-  //   return next(
-  //     new ErrorResponse(
-  //       `Total installments (${totalInstallments}) must equal total payment (${totalPayment})`,
-  //       400
-  //     )
-  //   );
-  // }
 
-  // Sort installments by date
-  req.body.installments.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-  // Set nextPaymentDate to first installment date
-  if (req.body.installments.length > 0) {
-    req.body.nextPaymentDate = req.body.installments[0].date;
-  }
 
-  // Create the agreement
-  const agreement = await Agreement.create(req.body);
-
-  res.status(201).json({
-    success: true,
-    data: agreement
-  });
 });
 
 /**
@@ -168,7 +218,7 @@ exports.updateAgreement = asyncHandler(async (req, res, next) => {
   // Validate installments if they're being updated
   if (req.body.installments) {
     const totalPayment = req.body.totalPayment || agreement.totalPayment;
-    
+
     // Calculate total installments excluding overdue payments (which are extra charges)
     const regularInstallments = req.body.installments.filter(i => i.type !== 'overduepayment');
     const totalInstallments = regularInstallments.reduce((sum, i) => sum + i.amount, 0);
@@ -176,9 +226,9 @@ exports.updateAgreement = asyncHandler(async (req, res, next) => {
     if (Math.abs(totalInstallments - totalPayment) > 0.01) {
       const overdueInstallments = req.body.installments.filter(i => i.type === 'overduepayment');
       const overdueTotal = overdueInstallments.reduce((sum, i) => sum + i.amount, 0);
-      
+
       console.log(`Agreement validation: Regular installments: ${totalInstallments}, Total payment: ${totalPayment}, Overdue installments: ${overdueTotal}`);
-      
+
       return next(
         new ErrorResponse(
           `Total regular installments (${totalInstallments}) must equal total payment (${totalPayment}). Overdue payments (${overdueTotal}) are calculated separately.`,
@@ -197,7 +247,7 @@ exports.updateAgreement = asyncHandler(async (req, res, next) => {
 
   // Update fields
   const fieldsToUpdate = [
-    'siteId', 'downPayment', 'totalPayment', 'installments', 'extraPayment',
+    'siteId', 'downPayment', 'totalPayment', 'installments', 'extraPayment', 'extraDiscount',
     'lotIds', 'buyerId', 'teamId', 'nextPaymentDate', 'status'
   ];
 
@@ -787,8 +837,8 @@ exports.getFilterValuesForMonthlyPaymentData = asyncHandler(async (req, res, nex
   const agreementsWithCurrentMonthPayments = agreements.filter(agreement => {
     return agreement.installments && agreement.installments.some(installment => {
       const installmentDate = new Date(installment.date);
-      return installmentDate.getFullYear() === currentYear && 
-             installmentDate.getMonth() === currentMonth;
+      return installmentDate.getFullYear() === currentYear &&
+        installmentDate.getMonth() === currentMonth;
     });
   });
 
@@ -821,12 +871,12 @@ exports.getFilterValuesForMonthlyPaymentData = asyncHandler(async (req, res, nex
   // Get distinct payment types from installments in current month
   const paymentTypes = [...new Set(
     agreementsWithCurrentMonthPayments
-      .flatMap(agreement => 
+      .flatMap(agreement =>
         agreement.installments
           .filter(installment => {
             const installmentDate = new Date(installment.date);
-            return installmentDate.getFullYear() === currentYear && 
-                   installmentDate.getMonth() === currentMonth;
+            return installmentDate.getFullYear() === currentYear &&
+              installmentDate.getMonth() === currentMonth;
           })
           .map(installment => installment.type)
       )
@@ -883,112 +933,261 @@ exports.getTotalSummaryData = asyncHandler(async (req, res, next) => {
       totalSales: totalSales,
       agreements: allAgreements
     }
-  });});
+  });
+});
 
 
-  exports.getPaymentsOfAgreement = asyncHandler(async (req, res, next) => {
-    const { agreementId, date } = req.body;
+exports.getPaymentsOfAgreement = asyncHandler(async (req, res, next) => {
+  const { agreementId, date } = req.body;
 
-    // Validate required fields
-    if (!agreementId || !date) {
-      return next(
-        new ErrorResponse('Agreement ID and date are required', 400)
-      );
-    }
-
-    // Validate date format
-    const filterDate = new Date(date);
-    if (isNaN(filterDate.getTime())) {
-      return next(
-        new ErrorResponse('Invalid date format', 400)
-      );
-    }
-
-    // Find the agreement by ID
-    const agreement = await Agreement.findById(agreementId)
-      .populate('siteId', 'name')
-      .populate('buyerId', 'fullName')
-      .populate('lotIds', 'lotNumber');
-
-    if (!agreement) {
-      return next(
-        new ErrorResponse(`Agreement not found with id of ${agreementId}`, 404)
-      );
-    }
-
-    // Filter only unpaid installments (paid: false)
-    const unpaidInstallments = agreement.installments.filter(installment => 
-      installment.paid === false
+  // Validate required fields
+  if (!agreementId || !date) {
+    return next(
+      new ErrorResponse('Agreement ID and date are required', 400)
     );
+  }
 
-    // Separate payments into before and after the given date
-    const toReceiveBefore = [];
-    const toReceiveAfter = [];
-    let totalBeforeAmount = 0;
-    let totalAfterAmount = 0;
+  // Validate date format
+  const filterDate = new Date(date);
+  if (isNaN(filterDate.getTime())) {
+    return next(
+      new ErrorResponse('Invalid date format', 400)
+    );
+  }
 
-    unpaidInstallments.forEach(installment => {
-      const installmentDate = new Date(installment.date);
+  // Find the agreement by ID
+  const agreement = await Agreement.findById(agreementId)
+    .populate('siteId', 'name')
+    .populate('buyerId', 'fullName')
+    .populate('lotIds', 'lotNumber');
+
+  if (!agreement) {
+    return next(
+      new ErrorResponse(`Agreement not found with id of ${agreementId}`, 404)
+    );
+  }
+
+  // Filter only unpaid installments (paid: false)
+  const unpaidInstallments = agreement.installments.filter(installment =>
+    installment.paid === false
+  );
+
+  // Separate payments into before and after the given date
+  const toReceiveBefore = [];
+  const toReceiveAfter = [];
+  let totalBeforeAmount = 0;
+  let totalAfterAmount = 0;
+
+  unpaidInstallments.forEach(installment => {
+    const installmentDate = new Date(installment.date);
+
+    const paymentInfo = {
+      installmentId: installment._id,
+      date: installment.date,
+      amount: installment.amount,
+      type: installment.type || 'regular',
+      description: `${installment.type || 'Payment'} - ${agreement.siteId?.name || 'Project'}`
+    };
+
+    if (installmentDate < filterDate) {
+      toReceiveBefore.push(paymentInfo);
+      totalBeforeAmount += installment.amount;
+    } else {
+      toReceiveAfter.push(paymentInfo);
+      totalAfterAmount += installment.amount;
+    }
+  });
+
+  // Sort payments by date
+  toReceiveBefore.sort((a, b) => new Date(a.date) - new Date(b.date));
+  toReceiveAfter.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  res.status(200).json({
+    success: true,
+    data: {
+      agreementInfo: {
+        agreementId: agreement._id,
+        projectName: agreement.siteId?.name || 'N/A',
+        customerName: agreement.buyerId?.fullName || 'N/A',
+        lots: agreement.lotIds?.map(lot => normalizeLotLabel(lot.lotNumber)).filter(lot => lot !== null).join(", ") || 'N/A'
+      },
+      filterDate: filterDate.toISOString(),
+      toReceiveBefore: {
+        payments: toReceiveBefore,
+        totalAmount: totalBeforeAmount,
+        count: toReceiveBefore.length
+      },
+      toReceiveAfter: {
+        payments: toReceiveAfter,
+        totalAmount: totalAfterAmount,
+        count: toReceiveAfter.length
+      },
+      summary: {
+        totalUnpaidAmount: totalBeforeAmount + totalAfterAmount,
+        totalUnpaidCount: unpaidInstallments.length
+      }
+    }
+  });
+})/**
+ * @desc    Get all discount requests
+ * @route   GET /api/discount-requests
+ * @access  Private
+ */
+exports.getDiscountRequests = asyncHandler(async (req, res, next) => {
+  const discountRequests = await DiscountRequest.find()
+
+    .populate('agreementId')
+    .populate('siteId')
+    .populate('buyerId')
+
+    .sort('-createdAt');
+
+  res.status(200).json({
+    success: true,
+    count: discountRequests.length,
+    data: discountRequests
+  });
+});
+
+/**
+ * @desc    Get single discount request
+ * @route   GET /api/discount-requests/:id
+ * @access  Private
+ */
+exports.getDiscountRequestById = asyncHandler(async (req, res, next) => {
+  const discountRequest = await DiscountRequest.findById(req.params.id)
+    .populate('siteId', 'name')
+    .populate('agreementId', 'id')
+    .populate('buyerId', 'firstName lastName fullName');
+
+  if (!discountRequest) {
+    return next(
+      new ErrorResponse(`Discount request not found with id of ${req.params.id}`, 404)
+    );
+  }
+
+  res.status(200).json({
+    success: true,
+    data: discountRequest
+  });
+});
+
+/**
+ * @desc    Update discount request status
+ * @route   PUT /api/discount-requests/:id
+ * @access  Private
+ */
+exports.updateDiscountRequest = asyncHandler(async (req, res, next) => {
+  const { status } = req.body;
+
+  console.log(req.body, "req.body updating req");
+
+
+  if (!status || !['Pending', 'Approved', 'Rejected'].includes(status)) {
+    return next(
+      new ErrorResponse('Please provide a valid status (Pending, Approved, Rejected)', 400)
+    );
+  }
+
+  const discountRequest = await DiscountRequest.findByIdAndUpdate(
+    req.params.id,
+    { status, updatedAt: Date.now() },
+    { new: true, runValidators: true }
+  )
+    .populate('siteId', 'name')
+    .populate('agreementId', 'id')
+    .populate('buyerId', 'firstName lastName fullName');
+
+  if (!discountRequest) {
+    return next(
+      new ErrorResponse(`Discount request not found with id of ${req.params.id}`, 404)
+    );
+  }
+
+  // If approved, update the agreement status
+  if (status === 'Approved') {
+    await Agreement.findByIdAndUpdate(discountRequest.agreementId, { status: 'Pending' });
+  }
+
+  if (status === 'Rejected') {
+    const agreement = await Agreement.findById(discountRequest.agreementId);
+    if (agreement.paymentType === "paymentPlan") {
+      const valueToAdd = discountRequest.ammount - req.body.maxDiscount || 0;
+      console.log(valueToAdd, "valuetoadd");
+
+      const installments = agreement.installments
+      const valueToAddToEach = valueToAdd / (installments.length - 2);
+      console.log(agreement.installments);
+      console.log("=======================================================");
+
+      installments.filter(i => i.type === "regular").forEach(i => i.amount += valueToAddToEach);
+      console.log(valueToAddToEach, "valueToAddToEach");
+      console.log(agreement.installments);
+      agreement.totalPayment += valueToAdd;
+      agreement.extraDiscount -= valueToAdd;
+      agreement.status = "Pending";
+      await agreement.save();
+    } else if (agreement.paymentType === "fullPayment") {
+      agreement.totalPayment += discountRequest.ammount - req.body.maxDiscount || 0;
+      agreement.extraDiscount -= discountRequest.ammount - req.body.maxDiscount || 0;
+      const installments = agreement.installments
+      installments.find(i => i.type === "regular").amount += discountRequest.ammount - req.body.maxDiscount || 0;
+      agreement.status = "Pending";
+      await agreement.save();
+
+
+    } else {
+      agreement.totalPayment += discountRequest.ammount - req.body.maxDiscount || 0;
+      agreement.extraDiscount -= discountRequest.ammount - req.body.maxDiscount || 0;
       
-      const paymentInfo = {
-        installmentId: installment._id,
-        date: installment.date,
-        amount: installment.amount,
-        type: installment.type || 'regular',
-        description: `${installment.type || 'Payment'} - ${agreement.siteId?.name || 'Project'}`
-      };
+      await agreement.save();
 
-      if (installmentDate < filterDate) {
-        toReceiveBefore.push(paymentInfo);
-        totalBeforeAmount += installment.amount;
-      } else {
-        toReceiveAfter.push(paymentInfo);
-        totalAfterAmount += installment.amount;
-      }
-    });
+    }
+  }
 
-    // Sort payments by date
-    toReceiveBefore.sort((a, b) => new Date(a.date) - new Date(b.date));
-    toReceiveAfter.sort((a, b) => new Date(a.date) - new Date(b.date));
+  res.status(200).json({
+    success: true,
+    data: discountRequest
+  });
+});
 
-    res.status(200).json({
-      success: true,
-      data: {
-        agreementInfo: {
-          agreementId: agreement._id,
-          projectName: agreement.siteId?.name || 'N/A',
-          customerName: agreement.buyerId?.fullName || 'N/A',
-          lots: agreement.lotIds?.map(lot => normalizeLotLabel(lot.lotNumber)).filter(lot => lot !== null).join(", ") || 'N/A'
-        },
-        filterDate: filterDate.toISOString(),
-        toReceiveBefore: {
-          payments: toReceiveBefore,
-          totalAmount: totalBeforeAmount,
-          count: toReceiveBefore.length
-        },
-        toReceiveAfter: {
-          payments: toReceiveAfter,
-          totalAmount: totalAfterAmount,
-          count: toReceiveAfter.length
-        },
-        summary: {
-          totalUnpaidAmount: totalBeforeAmount + totalAfterAmount,
-          totalUnpaidCount: unpaidInstallments.length
-        }
-      }
-    });
-  })
+/**
+ * @desc    Delete discount request
+ * @route   DELETE /api/discount-requests/:id
+ * @access  Private
+ */
+exports.deleteDiscountRequest = asyncHandler(async (req, res, next) => {
+  const discountRequest = await DiscountRequest.findById(req.params.id);
 
+  if (!discountRequest) {
+    return next(
+      new ErrorResponse(`Discount request not found with id of ${req.params.id}`, 404)
+    );
+  }
 
-  
+  await discountRequest.deleteOne();
 
+  res.status(200).json({
+    success: true,
+    data: {}
+  });
+});
 
+/**
+ * @desc    Get discount requests by site
+ * @route   GET /api/discount-requests/site/:siteId
+ * @access  Private
+ */
+exports.getDiscountRequestsBySite = asyncHandler(async (req, res, next) => {
+  const discountRequests = await DiscountRequest.find({ siteId: req.params.siteId })
+    .populate('siteId', 'name')
+    .populate('agreementId', 'id')
+    .populate('buyerId', 'firstName lastName fullName')
+    .sort('-createdAt');
 
-
-
-
-
-
-
-
-
+  res.status(200).json({
+    success: true,
+    count: discountRequests.length,
+    data: discountRequests
+  });
+});

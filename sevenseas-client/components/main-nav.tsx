@@ -18,6 +18,7 @@ Home,
   HelpCircle,
   Briefcase,
   UserPlus,
+  Coins ,
 ShieldCheck,
   Lock,
   UserCircle,
@@ -92,6 +93,15 @@ export function MainNav({ className }: MainNavProps) {
       active: pathname === "/property-management",
       visible: hasActivePermission("main_navigation", "Property Management", "index"),
       group: "main_navigation",
+    },
+    {
+      title: "Discount Requests",
+      href: "/discount-requests",
+      icon: <Coins className="h-5 w-5" />,
+      active: pathname === "/discount-requests",
+      visible: hasActivePermission("main_navigation", "Property Management", "index"),
+      group: "main_navigation",
+
     },
     {
       title: "Agreements",
