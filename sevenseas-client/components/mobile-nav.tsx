@@ -62,7 +62,7 @@ export function MobileNav() {
     { title: "Analytics", href: "/analitics", icon: <BarChart3 className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Dashboard", "index"), group: "main_navigation" },
     { title: "Sites", href: "/sites", icon: <Map className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Sites (All)", "index"), group: "main_navigation" },
     { title: "Property Management", href: "/property-management", icon: <Home className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Property Management", "index"), group: "main_navigation" },
-    { title: "Discount Requests", href: "/discount-requests", icon: <Coins className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Discount Requests", "index"), group: "main_navigation" },
+    { title: "Discount Requests", href: "/discount-requests", icon: <Coins className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Property Management", "index"), group: "main_navigation" },
     { title: "Agreements", href: "/agreements", icon: <FileCheck className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Agreements", "index"), group: "main_navigation" },
     { title: "Deed Process", href: "/deed", icon: <CalendarClock className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Deed Process", "index"), group: "main_navigation" },
     { title: "Payments", href: "/payments", icon: <CircleDollarSign className="h-5 w-5" />, visible: hasActivePermission("main_navigation", "Payments", "index"), group: "main_navigation" },
