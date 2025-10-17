@@ -1191,3 +1191,23 @@ exports.getDiscountRequestsBySite = asyncHandler(async (req, res, next) => {
     data: discountRequests
   });
 });
+
+
+exports.getLotAvailabilityBySite = asyncHandler(async (req, res, next) => {
+  const siteId = req.params.siteId;
+
+  // Validate siteId
+  if (!siteId) {
+    return next(
+      new ErrorResponse('Site ID is required', 400)
+    );
+  }
+  const site = Site.findById(siteId);
+  if (!site) {
+    return next(
+      new ErrorResponse('Site not found', 404)
+    );
+  }
+
+  
+});
