@@ -1,61 +1,42 @@
 "use client"
 
-import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
-import { CardContent } from "@/components/ui/card"
-import { Card } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
 import type React from "react"
 // import { useRouter } from 'next/router'
-import { useState, useEffect, useMemo, useCallback, useRef } from "react"
-import { format, addDays, parseISO, addMonths, isBefore } from "date-fns"
-import { useMediaQuery } from "@/hooks/use-media-query"
-import { UserProvider, useUsers } from "@/contexts/user-context"
-import { useAuth } from "@/contexts/auth-context"
 import { useAgreements } from "@/contexts/agreement-context"
-import type { Agreement } from "@/types/Agreement"
-import type { ClientTitle } from "@/types/Client"
-import type { Lot } from "@/types/Lot"
-import type { Discount } from "@/types/Discount"
+import { useAuth } from "@/contexts/auth-context"
+import { UserProvider } from "@/contexts/user-context"
+import { useMediaQuery } from "@/hooks/use-media-query"
 
+import type { Discount } from "@/types/Discount"
+import { addDays, addMonths, format, isBefore, parseISO } from "date-fns"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+
+import { useDiscounts } from "@/hooks/use-discounts"
+import type { InstallmentWithError as Installment, Agreement } from "@/types/Agreement"
 import {
+    AlertCircleIcon,
     CalendarIcon,
     DollarSignIcon,
-    UserIcon,
     HomeIcon,
     PlusCircleIcon,
-    XCircleIcon,
-    AlertCircleIcon,
-    CakeIcon,
+    XCircleIcon
 } from "lucide-react"
-import type { InstallmentWithError as Installment } from "@/types/Agreement"
-import { useDiscounts } from "@/hooks/use-discounts"
-import { useQuotationForLots } from "@/contexts/quotation-context"
 
 
 
 
 
 interface AgreementFormProps {
-    selectedLots: Lot[]
-    siteId: string
-    projectName: string
-    teamId: string
-    onClose: () => void
-    onSubmit: (agreementData: any) => void
-    installments?: Installment[]
-    userData?: {
-        selectedUser?: any
-        saveUserDetails?: boolean
-        userFormData?: {
-            title: ClientTitle
-            firstName: string
-            lastName: string
-            initials: string
-            email: string
-            mobile: string
-            birthdate: string
-        }
-    }
+
+    readonly onClose: () => void
+   
+    readonly agreement?: any
+    readonly selectedUser?: any
+
+
 }
 
 export function AgreementFormEdit(props: AgreementFormProps) {
@@ -93,29 +74,28 @@ function dateToLocalISOString(date: Date): string {
     return `${year}-${month}-${day}T00:00:00.000Z`
 }
 
-// Helper function to parse date input value and create a proper Date object
-function parseDateInput(dateString: string): Date {
-    // Create date at start of day in local timezone
-    const [year, month, day] = dateString.split('-').map(Number)
-    return new Date(year, month - 1, day, 0, 0, 0, 0)
-}
-
-function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSubmit, onClose, installments: propInstallments, userData }: AgreementFormProps) {
-    // Quotation context integration
-    const { quotationData, hasQuotation, saveData, clearData } = useQuotationForLots(selectedLots, siteId)
-
-    // Track if quotation data was loaded when form initially opened (not during typing)
-    const [wasQuotationLoaded] = useState<boolean>(!!quotationData)
 
 
+function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFormProps) {
 
-    const { users, getUsersByName, addUser } = useUsers()
-    // const router = useRouter()
+
+    console.log(agreement);
+
+
+    const siteId = agreement?.siteId._id || ""
+
+
+    const advancePaymentDate = agreement?.installments.find((i: any) => i.type === 'advancedpayment')?.date
+
+    const downPaymentDate = agreement?.installments.find((i: any) => i.type === 'downpayment')?.date
+
+    const extraDiscount = agreement?.extraDiscount || 0
+    const paymentType = "custom"
     const { hasPermission } = useAuth()
-    const { createAgreement } = useAgreements()
+    const { createAgreement , updateAgreement } = useAgreements()
 
     const { discounts: siteDiscounts, isLoading: siteDiscountsLoading } = useDiscounts({
-        siteId: siteId,
+        siteId,
         prefetch: true,
     })
 
@@ -127,24 +107,14 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     const canCreateUser = true
     const canViewUsers = true
 
-    const [customerName, setCustomerName] = useState(userData?.selectedUser?.fullName || quotationData?.customerName || "")
-    const [advancePayment, setAdvancePayment] = useState<number>(quotationData?.advancePayment || 0)
-    const [advancePaymentDate, setAdvancePaymentDate] = useState<Date>(() => {
-        const today = new Date()
-        return new Date(today.getFullYear(), today.getMonth(), today.getDate())
-    })
-    const [downPayment, setDownPayment] = useState<number>(quotationData?.downPayment || 0)
-    const [extraDiscount, setExtraDiscount] = useState<number>(quotationData?.extraDiscount || 0)
-    const [downPaymentDate, setDownPaymentDate] = useState<Date>(() => {
-        const future = addDays(new Date(), 7)
-        return new Date(future.getFullYear(), future.getMonth(), future.getDate())
-    })
-    const [paymentType, setPaymentType] = useState<"full" | "plan" | "custom">(quotationData?.paymentType || "plan")
+    const [customerName, setCustomerName] = useState(selectedUser?.fullName || "")
+    const [advancePayment, setAdvancePayment] = useState<number>(agreement?.advancedPayment || 0)
+
+    const [downPayment, setDownPayment] = useState<number>(agreement?.downPayment || 0)
+
+
     const [installments, setInstallments] = useState<Installment[]>(
-        propInstallments?.map(installment => ({
-            ...installment,
-            date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
-        })) || quotationData?.installments?.map(installment => ({
+        agreement?.installments?.map((installment: any) => ({
             ...installment,
             date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
         })) || []
@@ -163,41 +133,19 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     }>({})
 
     const [planStartDate, setPlanStartDate] = useState<Date>(
-        safeParseDate(quotationData?.planStartDate, addDays(new Date(), 30))
+        safeParseDate(new Date(), addDays(new Date(), 30))
     )
-    const [planMonths, setPlanMonths] = useState<number>(quotationData?.planMonths || 12)
+    const [planMonths, setPlanMonths] = useState<number>(12)
 
     const [userSuggestions, setUserSuggestions] = useState<any[]>([])
     const [showSuggestions, setShowSuggestions] = useState(false)
-    const [selectedUser, setSelectedUser] = useState<any | null>(userData?.selectedUser || quotationData?.selectedUser || null)
-    const [selectedUserId, setSelectedUserId] = useState<string | null>(userData?.selectedUser?._id || quotationData?.selectedUser?._id || null)
-    const [saveUserDetails, setSaveUserDetails] = useState(userData?.saveUserDetails || quotationData?.saveUserDetails || false)
-    const [userFormData, setUserFormData] = useState({
-        title: (userData?.userFormData?.title || quotationData?.userFormData?.title || quotationData?.selectedUser?.title || userData?.selectedUser?.title || "Mr") as ClientTitle,
-        firstName: userData?.userFormData?.firstName || quotationData?.userFormData?.firstName || quotationData?.selectedUser?.firstName || userData?.selectedUser?.firstName || "",
-        lastName: userData?.userFormData?.lastName || quotationData?.userFormData?.lastName || quotationData?.selectedUser?.lastName || userData?.selectedUser?.lastName || "",
-        initials: userData?.userFormData?.initials || quotationData?.userFormData?.initials || quotationData?.selectedUser?.initials || userData?.selectedUser?.initials || "",
-        email: userData?.userFormData?.email || quotationData?.userFormData?.email || quotationData?.selectedUser?.email || userData?.selectedUser?.email || "",
-        mobile: userData?.userFormData?.mobile || quotationData?.userFormData?.mobile || quotationData?.selectedUser?.mobile || userData?.selectedUser?.mobile || "",
-        birthdate: userData?.userFormData?.birthdate || quotationData?.userFormData?.birthdate || quotationData?.selectedUser?.birthdate || userData?.selectedUser?.birthdate || "",
-    })
 
-    const [downPaymentInstallments, setDownPaymentInstallments] = useState<Installment[]>(
-        quotationData?.downPaymentInstallments?.map(installment => ({
-            ...installment,
-            date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
-        })) || []
-    )
-    const [showDownPaymentInstallments, setShowDownPaymentInstallments] = useState(
-        quotationData?.showDownPaymentInstallments || false
-    )
-    const [newDownPaymentInstallment, setNewDownPaymentInstallment] = useState<{
-        date: Date
-        amount: number
-    }>({
-        date: addDays(new Date(), 7),
-        amount: 0,
-    })
+    const [selectedUserId, setSelectedUserId] = useState<string | null>(selectedUser?._id || null)
+
+
+
+
+
 
     const [customPaymentPeriods, setCustomPaymentPeriods] = useState<
         {
@@ -205,19 +153,18 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
             months: number
             id: string
         }[]
-    >(quotationData?.customPaymentPeriods || [])
+    >([])
     const [newCustomPeriod, setNewCustomPeriod] = useState({
         amount: 0,
         months: 1,
     })
-    const [remainderMonths, setRemainderMonths] = useState(quotationData?.remainderMonths || 1)
+    const [remainderMonths, setRemainderMonths] = useState(1)
 
     const suggestionRef = useRef<HTMLDivElement>(null)
     const isMobile = useMediaQuery("(max-width: 640px)")
     const today = format(new Date(), "yyyy-MM-dd")
 
-    // Track if form has been initialized with initial data
-    const [hasInitialized, setHasInitialized] = useState(false)
+
 
     // Handle clicking outside suggestions dropdown
     useEffect(() => {
@@ -233,7 +180,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         }
     }, [showSuggestions])
 
-    const totalLandValue = useMemo(() => selectedLots.reduce((sum, lot) => sum + lot.listingPrice, 0), [selectedLots])
+    const totalLandValue = agreement?.totalBeforeDiscount || 0
 
     const combinedPaymentPercentage = useMemo(
         () => (totalLandValue > 0 ? ((advancePayment + downPayment) / totalLandValue) * 100 : 0),
@@ -274,14 +221,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
             return { discount: 0, discountAmount: 0, discountsUsed: "none" }
         }
 
-        if (paymentType === "full") {
-            const fullPaymentDiscount = discountArray.find((d: Discount) => d.type === "full_payment")
-            if (fullPaymentDiscount) {
-                const discountAmount = (remainingAmount * fullPaymentDiscount.percentage) / 100
-                // console.log(`Applied ${discountSource} full payment discount:`, fullPaymentDiscount.percentage, "%")
-                return { discount: fullPaymentDiscount.percentage, discountAmount, discountsUsed: discountSource }
-            }
-        }
+
 
         const totalPaidAmount = downPayment // Only consider downpayment for discount calculation
         const totalPaidPercentage = totalLandValue > 0 ? (totalPaidAmount / totalLandValue) * 100 : 0
@@ -335,16 +275,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
 
     // Installment management
     const generateInstallments = useCallback(() => {
-        if (paymentType === "full") {
-            return [
-                {
-                    date: addDays(new Date(), 7),
-                    amount: finalAmount,
-                    paid: false,
-                    type: "regular" as const,
-                },
-            ]
-        }
+
 
         if (paymentType === "custom") {
             const installments: Installment[] = []
@@ -409,46 +340,28 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         setCustomPaymentPeriods(customPaymentPeriods.filter((period) => period.id !== id))
     }
 
+    // Update plan start date when down payment date changes
+    useEffect(() => {
+        if (downPaymentDate) {
+            const downPaymentDateObj = new Date(downPaymentDate)
+            const nextDay = addDays(downPaymentDateObj, 1)
+            
+            // If current plan start date is before or equal to down payment date, update it
+            if (planStartDate <= downPaymentDateObj) {
+                setPlanStartDate(nextDay)
+            }
+        }
+    }, [downPaymentDate, planStartDate])
+
     // Form validation
     useEffect(() => {
         const errors: typeof formErrors = {}
-        // Only count regular installments (not advance/down payment installments)
-        const regularInstallments = installments.filter(i => i.type === "regular" || !i.type)
-        const totalRegularInstallments = regularInstallments.reduce((sum, i) => sum + i.amount, 0)
-        const expectedTotal = finalAmount
 
-        if (!customerName?.trim() && !saveUserDetails) errors.customerName = "Required"
-        if (
-            saveUserDetails &&
-            (!userFormData.firstName?.trim() ||
-                !userFormData.lastName?.trim() ||
-                !userFormData.email?.trim() ||
-                !userFormData.mobile?.trim() ||
-                !userFormData.initials?.trim())
-        ) {
-            errors.customerName = "Complete all required fields for new customer"
-        }
-        if (advancePayment < 0) errors.advancePayment = "Cannot be negative"
-        if (advancePayment > totalLandValue) errors.advancePayment = "Exceeds total value"
-        if (advancePayment > downPayment && downPayment > 0) errors.advancePayment = "Must be less than down payment"
-        if (downPayment < 0) errors.downPayment = "Cannot be negative"
-        if (downPayment > totalLandValue) errors.downPayment = "Exceeds total property value"
-        if (extraDiscount < 0) errors.extraDiscount = "Cannot be negative"
-        if (extraDiscount > remainingAmount - discountAmount) errors.extraDiscount = "Exceeds remaining amount"
-        if (paymentType !== "full" && Math.abs(totalRegularInstallments - expectedTotal) > 1) {
-            errors.installments = "Installments don't match final amount"
-        }
-        if (installments.some((i) => isBefore(i.date, new Date()))) {
-            errors.installments = "Contains past dates"
-        }
-        if (paymentType === "plan") {
-            if (!planStartDate || isBefore(planStartDate, new Date())) {
-                errors.planStartDate = "Invalid start date"
-            }
-            if (planMonths < 1 || planMonths > 240) {
-                errors.planMonths = "Must be 1-240 months"
-            }
-        }
+
+
+
+
+
 
         setFormErrors(errors)
         setIsFormValid(Object.keys(errors).length === 0)
@@ -463,195 +376,54 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         planStartDate,
         planMonths,
         finalAmount,
-        saveUserDetails,
-        userFormData.firstName,
-        userFormData.lastName,
-        userFormData.email,
-        userFormData.mobile,
-        userFormData.initials,
+
+
+
     ])
 
-    // Auto-save form data to quotation context whenever any field changes
-    useEffect(() => {
-        // Only save if we have some meaningful data to save
-        const hasData = customerName ||
-            advancePayment > 0 ||
-            downPayment > 0 ||
-            extraDiscount > 0 ||
-            selectedUser ||
-            saveUserDetails ||
-            customPaymentPeriods.length > 0 ||
-            downPaymentInstallments.length > 0
 
-        if (hasData) {
-            const quotationData = {
-                customerName,
-                selectedUser,
-                saveUserDetails,
-                userFormData,
-                advancePayment,
-                downPayment,
-                extraDiscount,
-                paymentType,
-                showDownPaymentInstallments,
-                downPaymentInstallments,
-                planStartDate,
-                planMonths,
-                customPaymentPeriods,
-                remainderMonths,
-                installments: installments.length > 0 ? installments : undefined
-            }
 
-            // Use a small delay to avoid excessive saves during rapid typing
-            const timeoutId = setTimeout(() => {
-                saveData(quotationData)
-            }, 500)
 
-            return () => clearTimeout(timeoutId)
-        }
-    }, [
-        customerName,
-        selectedUser,
-        saveUserDetails,
-        userFormData,
-        advancePayment,
-        downPayment,
-        extraDiscount,
-        paymentType,
-        showDownPaymentInstallments,
-        downPaymentInstallments,
-        planStartDate,
-        planMonths,
-        customPaymentPeriods,
-        remainderMonths,
-        installments,
-        saveData
-    ])
 
-    // User handling
-    const handleCustomerNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value
-        setCustomerName(value)
-        setSelectedUser(null)
-
-        if (value.length >= 2 && canViewUsers) {
-            const suggestions = getUsersByName(value)
-            setUserSuggestions(suggestions)
-            setShowSuggestions(true)
-        } else {
-            setUserSuggestions([])
-            setShowSuggestions(false)
-        }
-    }
-
-    const handleSelectUser = (user: any) => {
-        setSelectedUser(user)
-        setCustomerName(`${user.fullName || ""}`)
-        setUserFormData({
-            title: user.title || "Mr",
-            firstName: user.firstName || "",
-            lastName: user.lastName || "",
-            initials: user.initials || "",
-            email: user.email || "",
-            mobile: user.mobile || "",
-            birthdate: user.birthdate || "",
-        })
-        setShowSuggestions(false)
-    }
-
-    const handleAddDownPaymentInstallment = () => {
-        if (newDownPaymentInstallment.amount <= 0) return
-
-        const totalDownPaymentInstallments = downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0)
-        const effectiveDownPayment = downPayment - advancePayment
-        const remainingDownPayment = effectiveDownPayment - totalDownPaymentInstallments
-
-        if (newDownPaymentInstallment.amount > remainingDownPayment) {
-            return
-        }
-
-        setDownPaymentInstallments([
-            ...downPaymentInstallments,
-            {
-                ...newDownPaymentInstallment,
-                paid: false,
-                type: "downpayment",
-            },
-        ])
-
-        setNewDownPaymentInstallment({
-            date: addDays(new Date(), 7),
-            amount: 0,
-        })
-    }
-
-    const handleRemoveDownPaymentInstallment = (index: number) => {
-        setDownPaymentInstallments(downPaymentInstallments.filter((_, i) => i !== index))
-    }
 
     // Form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
+
+
 
         if (!isFormValid) {
             alert("Please fix all form errors before submitting.")
             return
         }
 
-        if (!selectedUser && !saveUserDetails) {
-            alert("Please select a customer or enable 'Save as new customer' option.")
-            return
-        }
+
 
         try {
-            let buyerId = selectedUser?._id
-            if (saveUserDetails && !selectedUser && canCreateUser) {
-                const newUser = await addUser(userFormData)
-                buyerId = newUser._id
-            } else if (!selectedUser && !saveUserDetails) {
-                throw new Error("No customer selected")
-            }
 
+
+            let buyerId = selectedUser?._id
+            const advancePaymentObject = agreement?.installments.find((i: any) => i.type === 'advancedpayment')
+            const downPaymentObject = agreement?.installments.filter((i: any) => i.type === 'downpayment')
             const allPayments = [
-                ...(advancePayment > 0
-                    ? [
-                        {
-                            date: advancePaymentDate,
-                            amount: advancePayment,
-                            paid: false,
-                            type: "advancedpayment" as const,
-                        },
-                    ]
-                    : []),
-                ...(downPayment > 0
-                    ? showDownPaymentInstallments && downPaymentInstallments.length > 0
-                        ? downPaymentInstallments
-                        : [
-                            {
-                                date: downPaymentDate,
-                                amount: downPayment - advancePayment, // Subtract advance payment from down payment
-                                paid: false,
-                                type: "downpayment" as const,
-                            },
-                        ]
-                    : []),
+                ...(advancePaymentObject ? [advancePaymentObject] : []),
+                ...(downPaymentObject ?? []),
                 ...installments,
             ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
+            const installmentsNew = allPayments.map((i) => ({
+                date: i.date instanceof Date ? dateToLocalISOString(i.date) : i.date,
+                amount: i.amount,
+                paid: i.paid,
+                type: i.type || "regular",
+            }))
+
+            console.log(installmentsNew)
+
+
             // Create agreement data
-            const agreementData: Omit<Agreement, "id" | "createdAt" | "updatedAt"> = {
-                siteId,
-                teamId,
-                advancedPayment: advancePayment,
-                downPayment: downPayment,
-                totalBeforeDiscount: totalLandValue,
-                totalPayment: totalLandValue - discountAmount - extraDiscount,
-                discountPercentage: discount,
-                discountAmount: discountAmount,
-                extraDiscount: extraDiscount,
-                paymentType: paymentType === "full" ? "fullPayment" : paymentType === "plan" ? "paymentPlan" : "customPlan",
-                lotIds: selectedLots.map((lot) => lot.id),
-                buyerId: buyerId ?? "",
+            const agreementData: Partial<Agreement> = {
+               
                 installments: allPayments.map((i) => ({
                     date: i.date instanceof Date ? dateToLocalISOString(i.date) : i.date,
                     amount: i.amount,
@@ -664,10 +436,9 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
             }
 
             console.log("Creating agreement with data:", agreementData)
-            await createAgreement(agreementData)
+            await updateAgreement(agreement.id, agreementData)
 
-            // Clear quotation data after successful agreement creation
-            clearData()
+
 
             onClose()
             // router.push('/agreements')
@@ -684,43 +455,6 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         }
     }, [finalAmount, paymentType, planStartDate, planMonths, customPaymentPeriods, remainderMonths, generateInstallments])
 
-    // Initialize form when quotationData or props change
-    useEffect(() => {
-        if ((quotationData || propInstallments || userData) && !hasInitialized) {
-            // Set customer name display based on props or quotation data
-            if (userData?.selectedUser) {
-                setCustomerName(userData.selectedUser.fullName)
-            } else if (quotationData?.selectedUser) {
-                setCustomerName(quotationData.selectedUser.fullName)
-            } else if (quotationData?.customerName) {
-                setCustomerName(quotationData.customerName)
-            }
-
-            // If we have installments from props, use them
-            if (propInstallments && propInstallments.length > 0) {
-                const convertedInstallments = propInstallments.map(installment => ({
-                    ...installment,
-                    date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
-                }))
-                setInstallments(convertedInstallments)
-                setHasInitialized(true)
-                return
-            }
-
-            // If we have pre-calculated installments from quotation, use them
-            if (quotationData?.installments && quotationData.installments.length > 0) {
-                const convertedInstallments = quotationData.installments.map(installment => ({
-                    ...installment,
-                    date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
-                }))
-                setInstallments(convertedInstallments)
-                setHasInitialized(true)
-                return
-            }
-
-            setHasInitialized(true)
-        }
-    }, [quotationData, propInstallments, userData, hasInitialized])
 
     const discountsLoading = siteDiscountsLoading || globalDiscountsLoading
 
@@ -742,30 +476,15 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                             <span className="text-sm text-muted-foreground">Total Property Value</span>
                             <span className="text-xl font-bold text-primary">{formatCurrency(totalLandValue)}</span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                            {selectedLots.map((lot) => (
-                                <div
-                                    key={lot.id}
-                                    className="flex items-center p-3 rounded-md bg-background border hover:border-primary transition-colors"
-                                >
-                                    <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center mr-2 text-white">
-                                        {lot.lotNumber}
-                                    </div>
-                                    <div>
-                                        <div className="text-sm font-medium">{lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</div>
-                                        <div className="text-xs text-muted-foreground">{formatCurrency(lot.listingPrice)}</div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+
                     </div>
                 </CardContent>
             </Card>
 
-       
-        
 
-        
+
+
+
             <Card className="shadow-sm">
                 <CardContent className="p-4">
                     <h3 className="font-medium mb-4 flex items-center gap-2">
@@ -780,139 +499,54 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                                 {formErrors.downPayment && <span className="text-red-500 text-xs">({formErrors.downPayment})</span>}
                             </label>
                             <div className="flex items-center gap-2">
-                                <input
-                                    id="downPayment"
-                                    type="text"
-                                    className={`w-full rounded-md border ${formErrors.downPayment ? "border-red-500" : "border-input"
-                                        } px-3 py-2 text-sm`}
-                                    value={formatNumber(String(downPayment))}
-                                    onChange={(e) => {
-                                        const rawValue = e.target.value.replace(/,/g, "")
-                                        setDownPayment(Number(rawValue))
-                                    }}
-                                    min="0"
-                                    max={totalLandValue - advancePayment}
-                                />
+                                <p
+
+                                >{downPayment}</p>
                                 <div className="text-sm text-muted-foreground whitespace-nowrap">
                                     {formatCurrency(downPayment)} (Combined: {combinedPaymentPercentage.toFixed(1)}%)
                                 </div>
                             </div>
                         </div>
 
-                      
+
+                        {downPayment > 0 && (
+                            <div>
+                                <span className="text-sm text-muted-foreground">
+                                    Payment Date
+                                </span>
+                                <p className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1 bg-muted">
+                                    {downPaymentDate ? format(new Date(downPaymentDate), "MMM d, yyyy") : "Not scheduled"}
+                                </p>
+                            </div>
+                        )}
+
                     </div>
 
                     {/* Down Payment Installments */}
                     <div className="mt-4">
-                        
 
-                        {showDownPaymentInstallments && (
-                            <div className="mt-4 space-y-4">
-                                <div className="rounded-md border p-4 bg-muted/50">
-                                    
 
-                                    {downPaymentInstallments.length > 0 && (
-                                        <div className="space-y-2 max-h-40 overflow-auto mb-4">
-                                            {downPaymentInstallments.map((installment, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="flex justify-between items-center text-sm p-2 rounded-md border hover:bg-muted transition-colors"
-                                                >
-                                                    <span>{format(installment.date, "MMM d, yyyy")}</span>
-                                                    <div className="flex items-center gap-2">
-                                                        <span>{formatCurrency(installment.amount)}</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveDownPaymentInstallment(index)}
-                                                            className="text-muted-foreground hover:text-destructive"
-                                                        >
-                                                            <XCircleIcon className="h-4 w-4" />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label htmlFor="downPaymentInstallmentDate" className="text-sm text-muted-foreground">
-                                                Payment Date
-                                            </label>
-                                            <input
-                                                id="downPaymentInstallmentDate"
-                                                type="date"
-                                                className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1"
-                                                value={format(newDownPaymentInstallment.date, "yyyy-MM-dd")}
-                                                onChange={(e) =>
-                                                    setNewDownPaymentInstallment((prev) => ({
-                                                        ...prev,
-                                                        date: parseISO(e.target.value),
-                                                    }))
-                                                }
-                                                min={today}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="downPaymentInstallmentAmount" className="text-sm text-muted-foreground">
-                                                Amount
-                                            </label>
-                                            <input
-                                                id="downPaymentInstallmentAmount"
-                                                type="text"
-                                                className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1"
-                                                value={formatNumber(String(newDownPaymentInstallment.amount))}
-                                                onChange={(e) => {
-                                                    const rawValue = e.target.value.replace(/,/g, "")
-                                                    setNewDownPaymentInstallment((prev) => ({ ...prev, amount: Number(rawValue) }))
-                                                }}
-                                                min="0"
-                                                max={downPayment - advancePayment - downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0)}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-2 flex justify-between items-center">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={handleAddDownPaymentInstallment}
-                                            disabled={newDownPaymentInstallment.amount <= 0}
-                                            className="mt-2 flex items-center gap-1 bg-transparent"
-                                        >
-                                            <PlusCircleIcon className="h-4 w-4" />
-                                            Add Installment
-                                        </Button>
-                                        <div className="text-sm text-muted-foreground">
-                                            Remaining:{" "}
-                                            {formatCurrency(downPayment - advancePayment - downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0))}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
 
                         {/* Discount Display */}
                         <div className="rounded-md bg-primary/5 p-4 space-y-2 mt-4">
-                           
+
                             <div>
                                 <label htmlFor="extraDiscount" className="text-sm text-muted-foreground">
                                     Approved Discount{" "}
                                     {formErrors.extraDiscount && <span className="text-red-500 text-xs">({formErrors.extraDiscount})</span>}
                                 </label>
-                                <input
-                                    id="extraDiscount"
-                                    type="text"
+
+
+                                <p
+
+
                                     className={`w-full rounded-md border ${formErrors.extraDiscount ? "border-red-500" : "border-input"} px-3 py-2 text-sm mt-1`}
-                                    value={formatNumber(String(extraDiscount))}
-                                    onChange={(e) => {
-                                        const rawValue = e.target.value.replace(/,/g, "")
-                                        setExtraDiscount(Number(rawValue))
-                                    }}
-                                    min="0"
-                                    max={remainingAmount - discountAmount}
-                                />
+
+
+
+
+                                > {formatCurrency(extraDiscount + agreement?.discountAmount)}</p>
                             </div>
                             <Separator className="my-2" />
                             <div className="flex justify-between">
@@ -939,38 +573,24 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                                 {formErrors.advancePayment && <span className="text-red-500 text-xs">({formErrors.advancePayment})</span>}
                             </label>
                             <div className="flex items-center gap-2">
-                                <input
-                                    id="advancePayment"
-                                    type="text"
+                                <p
+
                                     className={`w-full rounded-md border ${formErrors.advancePayment ? "border-red-500" : "border-input"
                                         } px-3 py-2 text-sm`}
-                                    value={formatNumber(String(advancePayment))}
-                                    onChange={(e) => {
-                                        const rawValue = e.target.value.replace(/,/g, "")
-                                        setAdvancePayment(Number(rawValue))
-                                    }}
-                                    min="0"
-                                    max={downPayment}
-                                />
+                                > {formatCurrency(advancePayment)}
+                                </p>
                                 <div className="text-sm text-muted-foreground whitespace-nowrap">{formatCurrency(advancePayment)}</div>
                             </div>
                         </div>
 
                         {advancePayment > 0 && (
                             <div>
-                                <label htmlFor="advancePaymentDate" className="text-sm text-muted-foreground">
-                                    Payment Date{" "}
-                                    {formErrors.advancePaymentDate && <span className="text-red-500 text-xs">({formErrors.advancePaymentDate})</span>}
-                                </label>
-                                <input
-                                    id="advancePaymentDate"
-                                    type="date"
-                                    className={`w-full rounded-md border ${formErrors.advancePaymentDate ? "border-red-500" : "border-input"
-                                        } px-3 py-2 text-sm mt-1`}
-                                    value={format(advancePaymentDate, "yyyy-MM-dd")}
-                                    onChange={(e) => setAdvancePaymentDate(parseDateInput(e.target.value))}
-                                    min={today}
-                                />
+                                <span className="text-sm text-muted-foreground">
+                                    Payment Date
+                                </span>
+                                <p className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1 bg-muted">
+                                    {advancePaymentDate ? format(new Date(advancePaymentDate), "MMM d, yyyy") : "Not scheduled"}
+                                </p>
                             </div>
                         )}
                     </div>
@@ -982,127 +602,10 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                 <CardContent className="p-4">
                     <h3 className="font-medium mb-4 flex items-center gap-2">
                         <DollarSignIcon className="h-4 w-4 text-primary" />
-                        Payment Type
+                        Adjust Custom Payment Plan
                     </h3>
 
-                    <div className="grid grid-cols-3 gap-4">
-                        <label
-                            className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${paymentType === "full" ? "border-primary bg-primary/5" : "border-muted"
-                                }`}
-                        >
-                            <input
-                                type="radio"
-                                name="paymentType"
-                                value="full"
-                                checked={paymentType === "full"}
-                                onChange={() => setPaymentType("full")}
-                                className="hidden"
-                            />
-                            <span className="text-sm font-medium">Full Payment</span>
-                            <span className="text-xs text-muted-foreground">Pay remaining amount in full</span>
-                        </label>
 
-                        <label
-                            className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${paymentType === "plan" ? "border-primary bg-primary/5" : "border-muted"
-                                }`}
-                        >
-                            <input
-                                type="radio"
-                                name="paymentType"
-                                value="plan"
-                                checked={paymentType === "plan"}
-                                onChange={() => setPaymentType("plan")}
-                                className="hidden"
-                            />
-                            <span className="text-sm font-medium">Payment Plan</span>
-                            <span className="text-xs text-muted-foreground">Pay in installments</span>
-                        </label>
-
-                        <label
-                            className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${paymentType === "custom" ? "border-primary bg-primary/5" : "border-muted"
-                                }`}
-                        >
-                            <input
-                                type="radio"
-                                name="paymentType"
-                                value="custom"
-                                checked={paymentType === "custom"}
-                                onChange={() => setPaymentType("custom")}
-                                className="hidden"
-                            />
-                            <span className="text-sm font-medium">Custom Plan</span>
-                            <span className="text-xs text-muted-foreground">Flexible payment schedule</span>
-                        </label>
-                    </div>
-
-                    {/* Installment Plan */}
-                    {paymentType === "plan" && (
-                        <div className="space-y-4 mt-4 pt-4 border-t">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label htmlFor="planStartDate" className="text-sm text-muted-foreground">
-                                        Start Date{" "}
-                                        {formErrors.planStartDate && (
-                                            <span className="text-red-500 text-xs">({formErrors.planStartDate})</span>
-                                        )}
-                                    </label>
-                                    <input
-                                        id="planStartDate"
-                                        type="date"
-                                        className={`w-full rounded-md border ${formErrors.planStartDate ? "border-red-500" : "border-input"
-                                            } px-3 py-2 text-sm mt-1`}
-                                        value={format(planStartDate, "yyyy-MM-dd")}
-                                        onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                                        min={today}
-                                    />
-                                </div>
-                                <div>
-                                    <label htmlFor="planMonths" className="text-sm text-muted-foreground">
-                                        Duration (Months){" "}
-                                        {formErrors.planMonths && <span className="text-red-500 text-xs">({formErrors.planMonths})</span>}
-                                    </label>
-                                    <input
-                                        id="planMonths"
-                                        type="number"
-                                        className={`w-full rounded-md border ${formErrors.planMonths ? "border-red-500" : "border-input"
-                                            } px-3 py-2 text-sm mt-1`}
-                                        value={planMonths}
-                                        onChange={(e) => setPlanMonths(Number(e.target.value))}
-                                        min="1"
-                                        max="240"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Installment Preview */}
-                            <div className="rounded-md border p-4 bg-muted/50">
-                                <h4 className="text-sm font-medium mb-2 flex items-center gap-1.5">
-                                    <CalendarIcon className="h-4 w-4 text-primary" />
-                                    Payment Schedule Preview
-                                </h4>
-                                <div className="space-y-2 max-h-60 overflow-auto">
-                                    {installments.filter(i => i.type === "regular" || !i.type).map((installment, index) => (
-                                        <div
-                                            key={index}
-                                            className="flex justify-between text-sm p-2 rounded-md border hover:bg-muted transition-colors"
-                                        >
-                                            <span>{format(installment.date, "MMM d, yyyy")}</span>
-                                            <span>{formatCurrency(installment.amount)}</span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {formErrors.installments && (
-                                    <div className="mt-2 text-sm text-red-500 flex items-center gap-1.5 bg-red-50 p-2 rounded">
-                                        <AlertCircleIcon className="h-4 w-4" />
-                                        {formErrors.installments}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Custom Payment Plan */}
                     {paymentType === "custom" && (
                         <div className="space-y-4 mt-4 pt-4 border-t">
                             <div>
@@ -1119,7 +622,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                                         } px-3 py-2 text-sm mt-1`}
                                     value={format(planStartDate, "yyyy-MM-dd")}
                                     onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                                    min={today}
+                                    min={downPaymentDate ? format(addDays(new Date(downPaymentDate), 1), "yyyy-MM-dd") : today}
                                 />
                             </div>
 
@@ -1191,7 +694,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                                     variant="outline"
                                     size="sm"
                                     onClick={handleAddCustomPeriod}
-                                    disabled={newCustomPeriod.amount <= 0 || newCustomPeriod.months <= 0}
+                                    disabled={newCustomPeriod.amount <= 0 || newCustomPeriod.months <= 0 || (newCustomPeriod.amount * newCustomPeriod.months) > calculateRemainingAmount()}
                                     className="flex items-center gap-1 bg-transparent"
                                 >
                                     <PlusCircleIcon className="h-4 w-4" />
@@ -1285,29 +788,14 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
 
             {/* Form Actions */}
             <div className="flex justify-between items-center">
-                {wasQuotationLoaded && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                            if (confirm('Are you sure you want to clear the saved quotation data?')) {
-                                clearData()
-                                window.location.reload() // Refresh to reset form
-                            }
-                        }}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                        Clear Saved Data
-                    </Button>
-                )}
+
 
                 <div className="flex gap-4 ml-auto">
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
                     <Button type="submit" disabled={!isFormValid} variant={isFormValid ? "default" : "secondary"}>
-                        Create Agreement
+                        Update Payment Plan
                     </Button>
                 </div>
             </div>
