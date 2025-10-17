@@ -375,3 +375,154 @@ exports.getPaymentById = async (req, res) => {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
+
+exports.getFinancialDashboardReport = async (req, res) => {
+  try {
+    // --- STEP 1: Fetch data from DB ---
+    const payments = await Payment.find({ status: 'approved' });
+    const agreements = await Agreement.find();
+    const lots = await Lot.find();
+
+    // --- STEP 2: Compute high-level metrics ---
+
+    const totalInflow = payments.reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
+
+    const landOwnerPayments = payments
+      .filter(p => p.paymentType === 'landowner' || p.paymentType === 'contractor')
+      .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
+
+    const developmentExpenses = payments
+      .filter(p => p.paymentType === 'development' || p.paymentType === 'expense')
+      .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
+
+    const totalOutflow = landOwnerPayments + developmentExpenses;
+
+    const projectedInflow = agreements
+      .filter(a => a.status !== 'Completed')
+      .reduce((sum, a) => sum + (a.remainingAmount || 0), 0);
+
+    const netCashFlow = totalInflow - totalOutflow;
+
+    // Land owner payment metrics
+    const totalLandOwnerPayable = 185000000;
+    const paidLandOwner = landOwnerPayments;
+    const remainingLandOwner = totalLandOwnerPayable - paidLandOwner;
+
+    // Development expenses metrics
+    const totalReserved = 95000000;
+    const paidDev = developmentExpenses;
+    const remainingDev = totalReserved - paidDev;
+
+    // Income breakdown
+    const soldLandsIncome = agreements
+      .filter(a => a.status === 'Completed')
+      .reduce((sum, a) => sum + (a.totalAmount || 0), 0);
+
+    const easyPaymentsIncome = payments
+      .filter(p => p.paymentType === 'regular')
+      .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
+
+    const receivedIncome = soldLandsIncome + easyPaymentsIncome;
+    const receivableAmount = projectedInflow;
+    const easyPaymentsToReceive = projectedInflow * 0.3;
+    const remainingLandsIncome = projectedInflow * 0.7;
+
+    // Discounts (placeholder)
+    const discountsReserved = 8500000;
+    const discountsUsed = 3200000;
+    const discountsRemaining = discountsReserved - discountsUsed;
+
+    // --- STEP 3: Monthly trend analytics ---
+
+    // Helper to format month keys: e.g., "2025-01"
+    const formatMonth = (date) => {
+      const d = new Date(date);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    };
+
+    // Group payments by month
+    const monthlyData = {};
+
+    payments.forEach(p => {
+      if (!p.date) return;
+      const monthKey = formatMonth(p.date);
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { inflow: 0, outflow: 0 };
+      }
+
+      const amt = p.paymentAmount || 0;
+
+      if (['landowner', 'contractor', 'development', 'expense'].includes(p.paymentType)) {
+        monthlyData[monthKey].outflow += amt;
+      } else {
+        monthlyData[monthKey].inflow += amt;
+      }
+    });
+
+    // Build monthly trend array sorted by month
+    const monthlyTrend = Object.keys(monthlyData)
+      .sort()
+      .map(month => ({
+        month,
+        inflow: monthlyData[month].inflow,
+        outflow: monthlyData[month].outflow,
+        netCashFlow: monthlyData[month].inflow - monthlyData[month].outflow,
+      }));
+
+    // --- STEP 4: Build structured analytics report ---
+    const report = {
+      financial: {
+        landOwnerPayments: {
+          totalAmount: totalLandOwnerPayable,
+          paidAmount: paidLandOwner,
+          remainingAmount: remainingLandOwner
+        },
+        developmentExpenses: {
+          totalReserved,
+          paidAmount: paidDev,
+          remainingAmount: remainingDev,
+          breakdown: {
+            infrastructure: paidDev * 0.45,
+            utilities: paidDev * 0.25,
+            landscaping: paidDev * 0.15,
+            administration: paidDev * 0.10
+          }
+        },
+        projectIncome: {
+          receivedIncome,
+          receivableAmount,
+          soldLandsIncome,
+          easyPaymentsIncome,
+          projectedInstallmentIncome: projectedInflow,
+          easyPaymentsToReceive,
+          remainingLandsIncome
+        },
+        discounts: {
+          reserved: discountsReserved,
+          used: discountsUsed,
+          remaining: discountsRemaining
+        },
+        cashFlow: {
+          inflow: totalInflow,
+          outflow: totalOutflow,
+          netCashFlow,
+          projectedInflow
+        },
+        monthlyTrend // 👈 New section for charts
+      }
+    };
+
+    // --- STEP 5: Respond ---
+    res.status(200).json({
+      message: "Financial dashboard analytics generated successfully",
+      data: report
+    });
+
+  } catch (err) {
+    console.error("Error generating financial dashboard:", err);
+    res.status(500).json({
+      message: "Failed to generate financial dashboard report",
+      error: err.message
+    });
+  }
+};

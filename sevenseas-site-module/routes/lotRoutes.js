@@ -1,3 +1,4 @@
+// routes/lotRoutes.js
 const express = require('express');
 const router = express.Router();
 const {
@@ -8,7 +9,8 @@ const {
   deleteLot,
   bulkCreateLots,
   bulkUpdateLots,
-  bulkDeleteLots
+  bulkDeleteLots,
+  getLotDashboard 
 } = require('../controllers/lotController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -29,5 +31,9 @@ router.route('/:id')
   .get(getLotById)
   .put(protect, authorize('admin', 'super_admin'), updateLot)
   .delete(protect, authorize('admin', 'super_admin'), deleteLot);
+
+// Lot dashboard
+router.route('/reports/dashboard') 
+  .get(getLotDashboard);
 
 module.exports = router;

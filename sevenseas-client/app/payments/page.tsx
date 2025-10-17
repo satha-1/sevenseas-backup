@@ -46,7 +46,9 @@ import { cn } from "@/lib/utils"
 import type { Agreement, Installment } from "@/types/Agreement"
 import type { Payment } from "@/types/Payment"
 import{ RoleGuard} from "@/components/role-guard"
-import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/receipt-generator"
+import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
+import { downloadInstallmentReceiptCanvas,  } from "@/utils/installment-receipt-generator"
+import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
@@ -679,6 +681,8 @@ export default function PaymentsPage() {
       toast.error("Could not find agreement for this payment.")
       return
     }
+    console.log("=== Starting receipt generation ===", payment);
+
 
     const receiptData = {
       receiptNumber: payment._id.slice(-8).toUpperCase(),
@@ -691,13 +695,45 @@ export default function PaymentsPage() {
       buyerNIC: agreement.buyerId.nic,
       siteName: agreement.siteId.name,
       lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
-      installmentNumber: undefined, // Since we can't match specific installments without IDs
+      installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
       notes: payment.notes,
+      buyerEmail: agreement.buyerId.email,
+      buyerAddress: agreement.buyerId.address,
+      landExtent: agreement.lotIds.reduce((total, lot) => total + (lot.size || 0), 0),
+      planNo: agreement.lotIds.map(lot => lot.id).join(", "),
+      propertyValue: agreement.totalPayment,
+      reservationFee: agreement.advancedPayment,
+      nonRefundableFee: agreement.discountAmount,
+      deedNo: agreement.siteId.deedNumber,
+      balancePayable: agreement.totalPayment - (agreement.advancedPayment + agreement.discountAmount),
+      nextDueDate: agreement.nextPaymentDate ? new Date(agreement.nextPaymentDate) : undefined,
+      issuedBy: agreement.createdBy.id, // Replace with actual user name if available
+      salesPerson: agreement.createdBy.name,
+      location: agreement.siteId.address,
+      agreementType: selectedInstallment ? selectedInstallment.type : "Payment",
+      agreementStatus: agreement.status,
+      status: payment.status || "pending",
     }
+    console.log("Payment:", payment);
+    console.log("Agreements:", agreements);
+    console.log("Selected Installment:", selectedInstallment);
+
+    console.log("Generated receipt data:", receiptData)
 
     try {
-      await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-      toast.success("Payment receipt has been downloaded successfully.")
+      switch (payment.paymentType) {
+        case "installment":
+          await downloadInstallmentReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+          break
+        case "downpayment":
+          await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+          break
+        case "advance":
+          await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+          break
+        default:
+          await downloadRegularReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+      }
     } catch (error) {
       toast.error("Failed to download receipt. Please try again.")
     }
