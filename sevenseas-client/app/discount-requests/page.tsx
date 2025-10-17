@@ -18,6 +18,7 @@ import { toast } from "react-hot-toast"
 import Link from "next/link"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
+import { RoleGuard } from "@/components/role-guard"
 
 export default function DiscountRequestsPage() {
     const [discountRequests, setDiscountRequests] = useState<DiscountRequest[]>([])
@@ -222,6 +223,11 @@ export default function DiscountRequestsPage() {
                 <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-gray-100">
                     {request.status === 'Pending' && (
                         <>
+                        <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Discount Requests", action: "approve" }
+                  ]}
+                >
+                        
                             <Button
                                 onClick={() => handleApprove(request._id)}
                                 disabled={updating === request._id}
@@ -235,9 +241,14 @@ export default function DiscountRequestsPage() {
                                 )}
                                 Approve
                             </Button>
+                            </RoleGuard>
 
                             <Dialog open={showRejectDialog && selectedRequest?._id === request._id} onOpenChange={setShowRejectDialog}>
                                 <DialogTrigger asChild>
+                                <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Discount Requests", action: "approve" }
+                  ]}
+                >
                                     <Button
                                         variant="destructive"
                                         onClick={() => {
@@ -249,7 +260,7 @@ export default function DiscountRequestsPage() {
                                     >
                                         <XCircle className="h-4 w-4 mr-2" />
                                         Reject
-                                    </Button>
+                                    </Button></RoleGuard>
                                 </DialogTrigger>
                                 <DialogContent className="mx-4 max-w-md">
                                     <DialogHeader>
@@ -307,7 +318,10 @@ export default function DiscountRequestsPage() {
                             </Dialog>
                         </>
                     )}
-
+<RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Discount Requests", action: "view" }
+                  ]}
+                >
                     {shouldShowAgreementButton(request) && (
                         <Button
                             variant="outline"
@@ -319,6 +333,7 @@ export default function DiscountRequestsPage() {
                             View Agreement
                         </Button>
                     )}
+                    </RoleGuard>
                 </div>
             </CardContent>
         </Card>
@@ -512,6 +527,10 @@ export default function DiscountRequestsPage() {
                             <span>Loading lot details...</span>
                         </div>
                     )}
+                    <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Discount Requests", action: "update" }
+                  ]}
+                >
                     {selectedRequest && !loadingLots && (
                         <AgreementFormEdit
 
@@ -526,6 +545,7 @@ export default function DiscountRequestsPage() {
 
                         />
                     )}
+                    </RoleGuard>
                 </DialogContent>
             </Dialog>
                     </div>

@@ -144,6 +144,7 @@ export const MODULES: Record<string, { label: string; submodules: string[] }> = 
       "Cost Management",
       "Account Management",
       "Clients",
+      "Discount Requests"
     ],
   },
 
