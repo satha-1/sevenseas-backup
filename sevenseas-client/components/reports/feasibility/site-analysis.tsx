@@ -201,336 +201,434 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
 
     const reportTemplate = `
     <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sevenseas Real Estate - Feasibility Report</title>
-  <style>
-    @page {
-      size: A4;
-      margin: 0;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: 'Arial', sans-serif;
-      color: #333;
-      background-color: #f5f5f5;
-      line-height: 1.4;
-    }
-
-    .page-container {
-      width: 210mm;
-      height: 297mm;
-      margin: 0 auto;
-      background: white;
-      padding: 12mm 15mm;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Header */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 3px solid #4a7c39;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
-    }
-
-    .logo-container {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .logo {
-      width: 55px;
-      height: 55px;
-      object-fit: contain;
-    }
-
-    .company-name {
-      color: #4a7c39;
-    }
-
-    .company-name h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: normal;
-    }
-
-    .company-name p {
-      margin: 0;
-      font-size: 12px;
-    }
-
-    .slogan {
-      background-color: #4a7c39;
-      color: white;
-      padding: 8px 14px;
-      border-radius: 5px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-height: 50px;
-    }
-
-    .slogan p {
-      margin: 0;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-
-    .slogan em {
-      font-style: italic;
-      font-size: 11px;
-    }
-
-    /* Title */
-    .title {
-      text-align: center;
-      border: 2px solid #333;
-      padding: 10px;
-      margin: 12px 0;
-      font-weight: bold;
-      font-size: 16px;
-      line-height: 1.2;
-    }
-
-    /* Section Headers */
-    .section-title {
-      background-color: #c2e0b2;
-      text-align: center;
-      padding: 8px 10px;
-      margin: 10px 0 6px 0;
-      font-weight: bold;
-      font-size: 12px;
-      line-height: 1.2;
-    }
-
-    /* Tables */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 10px;
-      font-size: 11px;
-    }
-
-    table, th, td {
-      border: 1px solid #999;
-    }
-
-    th, td {
-      padding: 8px;
-      vertical-align: middle;
-      line-height: 1.2;
-    }
-
-    th {
-      background-color: #f2f6f2;
-      text-align: center;
-      font-weight: bold;
-      font-size: 11px;
-    }
-
-    td {
-      font-size: 10.5px;
-    }
-
-    td:first-child {
-      font-weight: 500;
-    }
-
-    td strong {
-      font-weight: bold;
-    }
-
-    .num {
-      text-align: right;
-      font-family: 'Consolas', 'Courier New', monospace;
-    }
-
-    .category-row {
-      background-color: #e6f2e6;
-      font-weight: bold;
-      text-align: left;
-    }
-
-    .category-row td {
-      vertical-align: middle;
-      padding: 6px 8px;
-    }
-
-    .subtotal-row {
-      background-color: #f9f9f9;
-      font-weight: bold;
-    }
-
-    .subtotal-row td {
-      vertical-align: middle;
-      padding: 7px 8px;
-    }
-
-    /* Footer */
-    .footer {
-      margin-top: auto;
-      padding-top: 10px;
-    }
-
-    .date-section {
-      text-align: right;
-      margin: 10px 0;
-      font-size: 11px;
-    }
-
-    .date-section p {
-      margin: 2px 0;
-    }
-
-    .date-section small {
-      font-size: 9px;
-      color: #666;
-    }
-
-    .contact-bar {
-      background-color: #4a7c39;
-      color: white;
-      padding: 8px 10px;
-      text-align: center;
-      border-radius: 5px;
-      margin: 10px 0;
-      font-size: 9px;
-      line-height: 1.5;
-    }
-
-    .disclaimer {
-      font-size: 9px;
-      margin-top: 8px;
-      border-top: 1px solid #ccc;
-      padding-top: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* Print Styles */
-    @media print {
-      body {
-        margin: 0;
-        padding: 0;
-        background-color: #ffffff;
-      }
-      
-      .page-container {
-        width: 210mm;
-        height: 297mm;
-        margin: 0;
-        box-shadow: none;
-        page-break-after: always;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="page-container">
-
-    <!-- Header -->
-    <div class="header">
-      <div class="logo-container">
-        <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Logo" />
-        <div class="company-name">
-          <h1>sevenseas</h1>
-          <p>Residence (Pvt) Ltd</p>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Sevenseas Real Estate - Feasibility Report</title>
+      <style>
+        @page {
+          size: A4;
+          margin: 0;
+        }
+    
+        * {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+        }
+    
+        body {
+          font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif;
+          color: #1a1a1a;
+          background-color: #f0f4f8;
+          line-height: 1.4;
+        }
+    
+        .page-container {
+          width: 210mm;
+          height: 297mm;
+          margin: 0 auto;
+          background: white;
+          padding: 15mm 15mm;
+          box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+          display: flex;
+          flex-direction: column;
+        }
+    
+        /* Header */
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 3px solid #1e3a8a;
+          padding-bottom: 12px;
+          margin-bottom: 15px;
+        }
+    
+        .logo-container {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+    
+        .logo {
+          width: 55px;
+          height: 55px;
+          object-fit: contain;
+        }
+    
+        .company-name {
+          color: #1e40af;
+        }
+    
+        .company-name h1 {
+          margin: 0;
+          font-size: 22px;
+          font-weight: 600;
+          letter-spacing: -0.5px;
+        }
+    
+        .company-name p {
+          margin: 2px 0 0 0;
+          font-size: 11px;
+          color: #64748b;
+          font-weight: 500;
+        }
+    
+        .header-badge {
+          background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+          color: white;
+          padding: 10px 16px;
+          border-radius: 4px;
+          text-align: center;
+          box-shadow: 0 2px 8px rgba(30, 64, 175, 0.2);
+        }
+    
+        .header-badge p {
+          margin: 0;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.3px;
+        }
+    
+        .header-badge em {
+          font-style: normal;
+          font-size: 10px;
+          opacity: 0.9;
+          display: block;
+          margin-top: 2px;
+        }
+    
+        /* Title */
+        .title {
+          text-align: center;
+          background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+          color: white;
+          padding: 14px 16px;
+          margin: 15px 0;
+          font-weight: 600;
+          font-size: 16px;
+          letter-spacing: 0.5px;
+          border-radius: 2px;
+          box-shadow: 0 2px 8px rgba(30, 64, 175, 0.15);
+        }
+    
+        /* Report Metadata */
+        .report-meta {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 6px 0;
+          font-size: 8.5px;
+          color: #64748b;
+          border-bottom: 1px solid #e2e8f0;
+          margin-bottom: 8px;
+        }
+    
+        .report-id {
+          font-family: 'Consolas', monospace;
+          font-weight: 600;
+          color: #475569;
+        }
+    
+        /* Section Headers */
+        .section-title {
+          background: linear-gradient(to right, #e0e7ff 0%, #f8fafc 100%);
+          text-align: center;
+          padding: 8px 12px;
+          margin: 12px 0 8px 0;
+          font-weight: 600;
+          font-size: 11px;
+          letter-spacing: 0.8px;
+          text-transform: uppercase;
+          color: #1e40af;
+          border-left: 4px solid #2563eb;
+        }
+    
+        /* Tables */
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 10px;
+          font-size: 9.5px;
+          background-color: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 2px;
+          overflow: hidden;
+        }
+    
+        table, th, td {
+          border: 1px solid #e2e8f0;
+        }
+    
+        th, td {
+          padding: 7px 10px;
+          vertical-align: middle;
+        }
+    
+        th {
+          background: linear-gradient(to bottom, #dbeafe 0%, #e0e7ff 100%);
+          text-align: center;
+          font-weight: 600;
+          font-size: 9.5px;
+          color: #1e40af;
+          text-transform: uppercase;
+          letter-spacing: 0.3px;
+        }
+    
+        td {
+          font-size: 9.5px;
+          color: #334155;
+        }
+    
+        td:first-child {
+          font-weight: 500;
+          color: #1e293b;
+        }
+    
+        td strong {
+          font-weight: 600;
+          color: #1e293b;
+        }
+    
+        .num {
+          text-align: right;
+          font-family: 'Consolas', 'Courier New', monospace;
+          font-weight: 500;
+          color: #1e293b;
+        }
+    
+        .category-row {
+          background: linear-gradient(to right, #3b82f6 0%, #60a5fa 100%);
+          color: white;
+          font-weight: 600;
+          text-align: left;
+        }
+    
+        .category-row td {
+          vertical-align: middle;
+          padding: 6px 10px;
+          color: white;
+          font-size: 9px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+    
+        .subtotal-row {
+          background: linear-gradient(to right, #1e40af 0%, #2563eb 100%);
+          color: white;
+          font-weight: 700;
+        }
+    
+        .subtotal-row td {
+          vertical-align: middle;
+          padding: 8px 10px;
+          color: white;
+          font-size: 10px;
+        }
+    
+        .highlight-row {
+          background-color: #eff6ff;
+        }
+    
+        /* Footer */
+        .footer {
+          margin-top: auto;
+          padding-top: 12px;
+        }
+    
+        .date-section {
+          text-align: right;
+          margin: 8px 0 10px 0;
+          font-size: 9px;
+        }
+    
+        .date-section p {
+          margin: 2px 0;
+          color: #1e293b;
+          font-weight: 600;
+        }
+    
+        .date-section small {
+          font-size: 8px;
+          color: #64748b;
+          font-weight: 500;
+        }
+    
+        .contact-bar {
+          background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+          color: white;
+          padding: 10px 12px;
+          text-align: center;
+          border-radius: 2px;
+          margin: 10px 0;
+          font-size: 8px;
+          line-height: 1.6;
+        }
+    
+        .contact-bar strong {
+          font-weight: 600;
+          color: #dbeafe;
+        }
+    
+        .disclaimer {
+          font-size: 8px;
+          margin-top: 8px;
+          border-top: 2px solid #e2e8f0;
+          padding-top: 8px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          color: #64748b;
+        }
+    
+        .disclaimer div:last-child {
+          font-family: 'Consolas', monospace;
+          font-weight: 600;
+          color: #475569;
+        }
+    
+        /* Print Styles */
+        @media print {
+          body {
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+          }
+          
+          .page-container {
+            width: 210mm;
+            height: 297mm;
+            margin: 0;
+            box-shadow: none;
+            page-break-after: always;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="page-container">
+    
+        <!-- Header -->
+        <div class="header">
+          <div class="logo-container">
+            <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Logo" />
+            <div class="company-name">
+              <h1>sevenseas</h1>
+              <p>Residence (Pvt) Ltd</p>
+            </div>
+          </div>
+          <div class="header-badge">
+            <p>Sevenseas Real Estate</p>
+            <em>Feasibility Analysis</em>
+          </div>
         </div>
+    
+        <!-- Report Metadata -->
+        <div class="report-meta">
+          <div class="report-id">Report ID: {{ReportID}}</div>
+          <div><strong>Issue Date:</strong> {{ReportDate}}</div>
+        </div>
+    
+        <!-- Title -->
+        <div class="title">PROJECT FEASIBILITY REPORT - {{ProjectName}}</div>
+    
+        <!-- Project Details -->
+        <div class="section-title">Project Information</div>
+        <table>
+          <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
+          <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
+          <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
+          <tr class="highlight-row"><td><strong>Land Perch Purchasing Price</strong></td><td class="num"><strong>{{LandPerchPurchasingPrice}}</strong></td></tr>
+          <tr class="highlight-row"><td><strong>Total Land Purchasing Value</strong></td><td class="num"><strong>{{TotalLandPurchasingValue}}</strong></td></tr>
+        </table>
+    
+        <!-- Land Details -->
+        <div class="section-title">Land Allocation Breakdown</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align: left;">Description</th>
+              <th style="width: 30%;">Area (Perch)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Total Land Extent</strong></td><td class="num">{{TotalLandExtent}}</td></tr>
+            <tr><td>Non-Salable Area</td><td class="num">{{NonSalableArea}}</td></tr>
+            <tr><td>Common Reserve Area</td><td class="num">{{CommonReserveArea}}</td></tr>
+            <tr class="highlight-row"><td><strong>Salable Area</strong></td><td class="num"><strong>{{SalableArea}}</strong></td></tr>
+          </tbody>
+        </table>
+    
+        <!-- Cost Breakdown -->
+        <div class="section-title">Comprehensive Cost Structure</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align: left;">Category / Item</th>
+              <th style="width: 18%;">Type</th>
+              <th style="width: 22%;">Amount (LKR)</th>
+              <th style="width: 12%;">% Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{CostBreakdownRows}}
+            <tr class="subtotal-row">
+              <td colspan="2"><strong>TOTAL PROJECT COST</strong></td>
+              <td class="num"><strong>{{TotalProjectCost}}</strong></td>
+              <td class="num"><strong>100%</strong></td>
+            </tr>
+          </tbody>
+        </table>
+    
+        <!-- Sales & Profitability -->
+        <div class="section-title">Financial Performance Analysis</div>
+        <table>
+          <tbody>
+            <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
+            <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">({{DiscountAmount}})</td></tr>
+            <tr class="highlight-row"><td><strong>Net Sale Income (After Discount)</strong></td><td class="num"><strong>{{AfterDiscountSaleIncome}}</strong></td></tr>
+            <tr class="highlight-row"><td><strong>Total Net Profit</strong></td><td class="num"><strong>{{TotalNetProfit}}</strong></td></tr>
+          </tbody>
+        </table>
+    
+        <!-- Key Performance Indicators -->
+        <table style="margin-top: 8px;">
+          <thead>
+            <tr>
+              <th style="text-align: left;">Key Performance Indicator</th>
+              <th style="width: 30%;">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row"><td><strong>Return on Investment (ROI)</strong></td><td class="num"><strong>{{ROI}}%</strong></td></tr>
+            <tr class="highlight-row"><td><strong>Profit Margin</strong></td><td class="num"><strong>{{ProfitMargin}}%</strong></td></tr>
+            <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+          </tbody>
+        </table>
+    
+        <!-- Footer -->
+        <div class="footer">
+          <div class="date-section">
+            <p>{{ReportDate}}</p>
+            <small>Date of Issue</small>
+          </div>
+          <div class="contact-bar">
+            <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
+            <strong>BRANCH OFFICE:</strong> No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+            <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+            <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
+          </div>
+          <div class="disclaimer">
+            <div>This is a computer-generated feasibility report for internal assessment purposes only</div>
+            <div>Report ID: {{ReportID}}</div>
+          </div>
+        </div>
+    
       </div>
-      <div class="slogan">
-        <p>Sevenseas Real Estate</p>
-        <p><em>Feasibility Report</em></p>
-      </div>
-    </div>
-
-    <!-- Title -->
-    <div class="title">Feasibility Report - {{ProjectName}}</div>
-
-    <!-- Project Details -->
-    <div class="section-title">Project Details</div>
-    <table>
-      <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
-      <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
-      <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
-      <tr><td><strong>Land Perch Purchasing Price</strong></td><td>{{LandPerchPurchasingPrice}}</td></tr>
-      <tr><td><strong>Total Land Purchasing Value</strong></td><td>{{TotalLandPurchasingValue}}</td></tr>
-      <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}} perch</td></tr>
-      <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}} perch</td></tr>
-      <tr><td><strong>Common Reserve Area</strong></td><td>{{CommonReserveArea}} perch</td></tr>
-      <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}} perch</td></tr>
-    </table>
-
-    <!-- Cost Breakdown -->
-    <div class="section-title">Cost Breakdown</div>
-    <table>
-      <thead>
-        <tr>
-          <th>Category / Item</th>
-          <th style="width: 20%;">Type</th>
-          <th style="width: 20%;">Amount (LKR)</th>
-          <th style="width: 12%;">% of Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{CostBreakdownRows}}
-        <tr class="subtotal-row">
-          <td colspan="2"><strong>Total Project Cost</strong></td>
-          <td class="num"><strong>{{TotalProjectCost}}</strong></td>
-          <td class="num"><strong>100%</strong></td>
-        </tr>
-      </tbody>
-    </table>
-
-    <!-- Sales & Profitability -->
-    <div class="section-title">Sales & Profitability</div>
-    <table>
-      <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
-      <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">{{DiscountAmount}}</td></tr>
-      <tr><td><strong>After Discount Sale Income</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
-      <tr><td><strong>Total Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
-      <tr><td><strong>Return on Investment (ROI)</strong></td><td class="num">{{ROI}}%</td></tr>
-      <tr><td><strong>Profit Margin</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
-      <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
-    </table>
-
-    <!-- Footer -->
-    <div class="footer">
-      <div class="date-section">
-        <p><strong>{{ReportDate}}</strong></p>
-        <p><small>Date of Issue</small></p>
-      </div>
-      <div class="contact-bar">
-        <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | sevenseasresidence@outlook.com | sevenseasresidence/facebook.lk<br>
-        <strong>No 387B, Vipulasara Mawatha, Hokandara South, Hokandara.</strong><br>
-        No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
-        Contact: 070 3777 000 | 070 3777 666 | 0117 655 566<br>
-        Email: info@sevenseasislands.lk | Web: www.sevenseasislands.lk
-      </div>
-      <div class="disclaimer">
-        <div>This is a computer-generated report and does not require a signature</div>
-        <div>Report ID: {{ReportID}}</div>
-      </div>
-    </div>
-
-  </div>
-</body>
-</html>
+    </body>
+    </html>
 `;
     function generateReportHTML(template: string, data: Record<string, string | number>) {
         let html = template;

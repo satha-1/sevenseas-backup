@@ -1,12 +1,14 @@
 "use client"
 
 import { useAuth } from "@/contexts/auth-context";
-import { useFirstLoginRedirect } from "@/hooks/use-first-login-redirect";
-import { CommissionAnalytics } from "@/components/commission-analytics";
 import { Layers, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserNav } from "@/components/user-nav";
 import { MobileNav } from "@/components/mobile-nav";
+import { AdministrativeDashboard } from "@/components/administrative-dashboard";
+import { SalesDashboard } from "@/components/sales-dashboard";
+import { ExecutiveDashboard } from "@/components/executive-dashboard";
+import { FinancialDashboard } from "@/components/financial-dashboard";
 
 export default function HomePage() {
   const { user, isLoading } = useAuth();
@@ -23,6 +25,20 @@ export default function HomePage() {
   }
 
   if (!user) return null;
+
+  // Mapping roles to dashboards
+  const roleDashboardMap = {
+    recovery_officer: <ExecutiveDashboard />,
+    sales_executive: <SalesDashboard />,
+    assistant_sales_manager: <SalesDashboard />,
+    super_admin: <AdministrativeDashboard />,
+    legal_officer:  <FinancialDashboard />,
+    development_officer: <ExecutiveDashboard />,
+    sales_manager: <SalesDashboard />,
+    assistant_accountant: <FinancialDashboard />,
+  };
+
+  const Dashboard = roleDashboardMap[user.role as keyof typeof roleDashboardMap] || null;
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -48,11 +64,14 @@ export default function HomePage() {
 
         <main className="flex-1 overflow-y-auto">
           <div className="container py-6 md:py-8">
-            <div className="mb-6 md:mb-8">
-              <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Commission Analytics</h2>
-              <p className="text-muted-foreground">Track your commission performance and earnings.</p>
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Welcome back, {user.name}!</p>
+              </div>
             </div>
-            <CommissionAnalytics />
+
+            {/* Render the appropriate dashboard */}
+            {Dashboard}
           </div>
         </main>
       </div>

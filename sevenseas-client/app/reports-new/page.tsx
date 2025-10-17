@@ -32,24 +32,24 @@ const reportTemplate = `
       margin: 0;
       padding: 0;
     }
-
     body {
-      font-family: 'Arial', sans-serif;
-      color: #000;
-      background-color: #f5f5f5;
-      line-height: 1.3;
+      font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif;
+      color: #1a1a1a;
+      background-color: #ffffff;
+      line-height: 1.15;
+      margin: 0;
+      padding: 0;
     }
 
     .page-container {
       width: 210mm;
       height: 297mm;
-      margin: 0 auto;
+      margin: 0;
       background: white;
-      padding: 10mm 12mm;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      padding: 6mm 8mm;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      border: 2px solid #000;
     }
 
     /* Header */
@@ -57,187 +57,259 @@ const reportTemplate = `
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 10px;
-      border: 2px solid #000;
-      margin-bottom: 8px;
-      background-color: #fff;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
     }
-    
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .logo {
-      height: 45px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
     }
 
-    /* Title Section */
-    .title {
-      background-color: #fff;
-      border: 2px solid #000;
-      color: #000;
-      text-align: center;
-      font-weight: bold;
-      font-size: 13px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 32px;
+    .company-name {
+      color: #1e40af;
     }
 
-    .subtitle {
-      background-color: #4a7c59;
-      color: #fff;
+    .company-name h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .company-name p {
+      margin: 2px 0 0 0;
+      font-size: 8px;
+      color: #64748b;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .header-badge {
+      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 3px;
       text-align: center;
-      font-weight: bold;
-      font-size: 11px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-      border: 1px solid #000;
+    }
+
+    .header-badge p {
+      margin: 0;
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .header-badge em {
+      font-style: normal;
+      font-size: 7px;
+      opacity: 0.9;
+      display: block;
+      margin-top: 2px;
+      line-height: 1;
+    }
+
+    /* Report Metadata */
+    .report-meta {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      min-height: 28px;
+      padding: 3px 0;
+      font-size: 7px;
+      color: #64748b;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 3px;
+    }
+
+    .report-id {
+      font-family: 'Consolas', monospace;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* Title */
+    .title {
+      text-align: center;
+      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      color: white;
+      padding: 5px 8px;
+      margin: 4px 0;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+      border-radius: 2px;
+      line-height: 1.2;
     }
 
     /* Section Headers */
     .section-title {
-      background-color: #b8d4a8;
-      color: #000;
-      font-weight: bold;
-      font-size: 10px;
-      padding: 5px 8px;
-      margin-top: 6px;
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      border: 1px solid #000;
+      background: linear-gradient(to right, #e0e7ff 0%, #f8fafc 100%);
       text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 24px;
+      font-weight: 600;
+      font-size: 8px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #1e40af;
+      border-left: 3px solid #2563eb;
+      padding: 3px 6px;
+      margin: 3px 0 2px 0;
+      line-height: 1.2;
     }
 
     /* Tables */
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 9px;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
+      font-size: 7px;
       background-color: #ffffff;
-      border: 2px solid #000;
+      border: 1px solid #e2e8f0;
     }
 
-    table th, table td {
-      border: 1px solid #000;
+    table, th, td {
+      border: 1px solid #e2e8f0;
+    }
+
+    th, td {
+      padding: 3px 5px;
+      vertical-align: middle;
+      line-height: 1.2;
     }
 
     th {
-      background-color: #e8f5e8;
+      background: linear-gradient(to bottom, #dbeafe 0%, #e0e7ff 100%);
       text-align: center;
-      font-weight: bold;
-      padding: 4px 5px;
-      color: #000;
-      font-size: 9px;
-      vertical-align: middle;
+      font-weight: 600;
+      font-size: 7px;
+      color: #1e40af;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
     }
 
     td {
-      padding: 5px 6px;
-      vertical-align: middle;
+      font-size: 7px;
+      color: #334155;
     }
 
     td:first-child {
-      width: 55%;
       font-weight: 500;
+      color: #1e293b;
     }
 
     td strong {
-      font-weight: bold;
+      font-weight: 600;
+      color: #1e293b;
     }
 
     .num {
       text-align: right;
-      font-family: 'Courier New', monospace;
-      font-weight: normal;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-weight: 500;
+      color: #1e293b;
     }
 
     .category-row {
-      background-color: #b8d4a8;
-      font-weight: bold;
-      font-size: 8.5px;
-      text-transform: uppercase;
-      text-align: center;
+      background: linear-gradient(to right, #3b82f6 0%, #60a5fa 100%);
+      color: white;
+      font-weight: 600;
+      text-align: left;
     }
 
     .category-row td {
+      vertical-align: middle;
       padding: 3px 5px;
+      color: white;
+      font-size: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
 
     .subtotal-row {
-      background-color: #d4e8c8;
-      font-weight: bold;
+      background: linear-gradient(to right, #1e40af 0%, #2563eb 100%);
+      color: white;
+      font-weight: 700;
     }
 
     .subtotal-row td {
+      vertical-align: middle;
       padding: 4px 5px;
+      color: white;
+      font-size: 7.5px;
     }
 
-    /* Date Section */
-    .date-section {
-      text-align: right;
-      font-size: 9px;
-      margin: 6px 0;
-      font-weight: bold;
-      padding-right: 5px;
+    .highlight-row {
+      background-color: #eff6ff;
     }
 
     /* Footer */
-    .footer-wrapper {
-      margin-top: auto;
-      padding-top: 6px;
-    }
-
     .footer {
-      background-color: #4a7c59;
-      color: #ffffff;
-      padding: 6px;
-      text-align: center;
-      font-size: 8.5px;
-      line-height: 1.4;
-      border: 2px solid #000;
+      margin-top: auto;
+      padding-top: 4px;
     }
 
-    .footer a {
-      color: #ffffff;
-      text-decoration: none;
+    .date-section {
+      text-align: right;
+      margin: 3px 0 4px 0;
+      font-size: 7px;
+    }
+
+    .date-section p {
+      margin: 1px 0;
+      color: #1e293b;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .date-section small {
+      font-size: 6px;
+      color: #64748b;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .contact-bar {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: white;
+      padding: 5px 6px;
+      text-align: center;
+      border-radius: 2px;
+      margin: 4px 0;
+      font-size: 6px;
+      line-height: 1.4;
+    }
+
+    .contact-bar strong {
+      font-weight: 600;
+      color: #dbeafe;
     }
 
     .disclaimer {
-      text-align: center;
-      font-size: 7.5px;
-      color: #666;
-      margin: 4px 0 0 0;
-      padding: 2px;
-      font-style: italic;
-      border: 1px solid #ccc;
-    }
-
-    /* Two column layout for project details */
-    .details-row {
+      font-size: 6px;
+      margin-top: 3px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 3px;
       display: flex;
-      gap: 8px;
-      margin-bottom: 6px;
+      justify-content: space-between;
+      align-items: center;
+      color: #64748b;
+      line-height: 1.2;
     }
 
-    .details-col {
-      flex: 1;
+    .disclaimer div:last-child {
+      font-family: 'Consolas', monospace;
+      font-weight: 600;
+      color: #475569;
     }
-
-    .details-col table {
-      height: 100%;
-    }
-
     /* Print Styles */
     @media print {
       body {
@@ -261,39 +333,49 @@ const reportTemplate = `
 
     <!-- Header -->
     <div class="header">
-      <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Residence Logo" />
-      <img class="logo" src="data:image/png;base64,LOGO_BASE64_RIGHT" alt="Seven Seas Real Estate Logo" />
+      <div class="logo-container">
+        <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Logo" />
+        <div class="company-name">
+          <h1>sevenseas</h1>
+          <p>Residence (Pvt) Ltd</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <p>Sevenseas Real Estate</p>
+        <em>Feasibility Analysis</em>
+      </div>
+    </div>
+
+    <!-- Report Metadata -->
+    <div class="report-meta">
+      <div class="report-id">Report ID: {{ReportID}}</div>
+      <div><strong>Issue Date:</strong> {{ReportDate}}</div>
     </div>
 
     <!-- Title -->
-    <div class="title">
-      Feasibility Report
-    </div>
-
-    <div class="subtitle">
-      Project: {{ProjectName}} – Feasibility Analysis
-    </div>
+    <div class="title">PROJECT FEASIBILITY REPORT - {{ProjectName}}</div>
 
     <!-- Project Details -->
-    <div class="section-title">Project Details</div>
+    <div class="section-title">Project Information</div>
     <table>
       <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
       <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
       <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
       <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}} perch</td></tr>
-      <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}} perch</td></tr>
-      <tr><td><strong>Common Reserve Area</strong></td><td>{{CommonReserveArea}} perch</td></tr>
-      <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}} perch</td></tr>
-    </table>
+        <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}} perch</td></tr>
+        <tr><td><strong>Common Reserve Area</strong></td><td>{{CommonReserveArea}} perch</td></tr>
+        <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}} perch</td></tr>
+          </table>
 
     <!-- Cost Breakdown -->
-    <div class="section-title">Feasibility Cost Breakdown</div>
+    <div class="section-title">Comprehensive Cost Structure</div>
     <table>
       <thead>
         <tr>
-          <th>Category / Item</th>
-          <th style="width: 25%;">Amount (LKR)</th>
-          <th style="width: 15%;">% of Total</th>
+          <th style="text-align: left;">Category / Item</th>
+          <th style="width: 18%;">Type</th>
+          <th style="width: 22%;">Amount (LKR)</th>
+          <th style="width: 12%;">% Share</th>
         </tr>
       </thead>
       <tbody>
@@ -326,34 +408,46 @@ const reportTemplate = `
     </table>
 
     <!-- Sales & Profitability -->
-    <div class="section-title">Sales & Profitability Analysis</div>
+    <div class="section-title">Financial Performance Analysis</div>
     <table>
-      <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
-      <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">{{DiscountAmount}}</td></tr>
-      <tr><td><strong>After Discount Sale Income</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
-      <tr><td><strong>Total Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
-      <tr><td><strong>Return on Investment (ROI)</strong></td><td class="num">{{ROI}}%</td></tr>
-      <tr><td><strong>Profit Margin</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
-      <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+      <tbody>
+        <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
+        <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">({{DiscountAmount}})</td></tr>
+        <tr class="highlight-row"><td><strong>Net Sale Income (After Discount)</strong></td><td class="num"><strong>{{AfterDiscountSaleIncome}}</strong></td></tr>
+        <tr class="highlight-row"><td><strong>Total Net Profit</strong></td><td class="num"><strong>{{TotalNetProfit}}</strong></td></tr>
+      </tbody>
     </table>
 
-    <!-- Date -->
-    <div class="date-section">
-      <strong>Date:</strong> {{ReportDate}}
-    </div>
+    <!-- Key Performance Indicators -->
+    <table style="margin-top: 8px;">
+      <thead>
+        <tr>
+          <th style="text-align: left;">Key Performance Indicator</th>
+          <th style="width: 30%;">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row"><td><strong>Return on Investment (ROI)</strong></td><td class="num"><strong>{{ROI}}%</strong></td></tr>
+        <tr class="highlight-row"><td><strong>Profit Margin</strong></td><td class="num"><strong>{{ProfitMargin}}%</strong></td></tr>
+        <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+      </tbody>
+    </table>
 
     <!-- Footer -->
-    <div class="footer-wrapper">
-      <div class="footer">
-        <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | sevenseasresidence@outlook.com | sevenseasresidence/facebook.lk<br>
-        <strong>No 387B, Vipulasara Mawatha, Hokandara South, Hokandara.</strong><br>
-        No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
-        Contact: 070 3777 000 | 070 3777 666 | 0117 655 566<br>
-        Email: info@sevenseasislands.lk | Web: www.sevenseasislands.lk
+    <div class="footer">
+      <div class="date-section">
+        <p>{{ReportDate}}</p>
+        <small>Date of Issue</small>
       </div>
-
+      <div class="contact-bar">
+        <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
+        <strong>BRANCH OFFICE:</strong> No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+        <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+        <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
+      </div>
       <div class="disclaimer">
-        This is a computer-generated report and does not require a signature. | Report ID: {{ReportID}}
+        <div>This is a computer-generated feasibility report for internal assessment purposes only</div>
+        <div>Report ID: {{ReportID}}</div>
       </div>
     </div>
 
@@ -409,10 +503,9 @@ async function downloadPDFReport(html: string, filename: string) {
     container.style.position = 'absolute';
     container.style.left = '-9999px';
     container.style.top = '-9999px';
-    container.style.width = '190mm'; // A4 width minus margins (210mm - 20mm)
+    container.style.width = '210mm'; // Full A4 width
+    container.style.height = '297mm'; // Full A4 height
     container.style.background = 'white';
-    container.style.padding = '10mm';
-    container.style.boxSizing = 'border-box';
     document.body.appendChild(container);
 
     // Import jsPDF and html2canvas dynamically
@@ -421,113 +514,42 @@ async function downloadPDFReport(html: string, filename: string) {
       import('html2canvas')
     ]);
 
-    // Convert HTML to canvas
+    // Convert HTML to canvas with proper scaling
     const canvas = await html2canvas(container, {
-      scale: 2,
+      scale: 3, // Higher quality
       useCORS: true,
       allowTaint: true,
       backgroundColor: '#ffffff',
       logging: false,
-      width: container.scrollWidth,
-      height: container.scrollHeight
+      windowWidth: 794, // A4 width in pixels at 96 DPI (210mm)
+      windowHeight: 1123, // A4 height in pixels at 96 DPI (297mm)
     } as any);
 
     // Remove temporary container
     document.body.removeChild(container);
 
-    // Create PDF with margins
+    // Create PDF
     const pdf = new jsPDF('p', 'mm', 'a4');
 
     const pageWidth = 210; // A4 width in mm
     const pageHeight = 297; // A4 height in mm
-    const margin = 10; // 10mm margins on all sides
-    const contentWidth = pageWidth - (2 * margin); // 190mm
-    const contentHeight = pageHeight - (2 * margin); // 277mm
-
-    const imgWidth = contentWidth;
-    const imgHeight = (canvas.height * contentWidth) / canvas.width;
-
-    const imgData = canvas.toDataURL('image/png');
-
-    // Check if content fits in one page
-    if (imgHeight <= contentHeight) {
-      // Single page - just add the image with margins
-      pdf.addImage(
-        imgData,
-        'PNG',
-        margin,
-        margin,
-        imgWidth,
-        imgHeight
-      );
-      // Download the PDF for single page
-      pdf.save(filename);
-    } else {
-      // Multi-page - create separate canvas sections to avoid overlap
-      const canvasElement = document.createElement('canvas');
-      const ctx = canvasElement.getContext('2d');
-      const img = new Image();
-
-      if (!ctx) {
-        console.error('Could not get canvas context');
-        pdf.save(filename);
-        return;
-      }
-
-      img.onload = () => {
-        let yPosition = 0;
-        let pageNumber = 0;
-
-        const pixelsPerMM = canvas.height / imgHeight; // conversion factor
-        const pageHeightPixels = contentHeight * pixelsPerMM;
-
-        while (yPosition * pixelsPerMM < canvas.height) {
-          if (pageNumber > 0) {
-            pdf.addPage();
-          }
-
-          // Set canvas size for this page section
-          const remainingPixels = canvas.height - (yPosition * pixelsPerMM);
-          const sectionHeightPixels = Math.min(pageHeightPixels, remainingPixels);
-
-          canvasElement.width = canvas.width;
-          canvasElement.height = sectionHeightPixels;
-
-          // Clear canvas and draw the specific section
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvasElement.width, canvasElement.height);
-
-          ctx.drawImage(
-            canvas,
-            0, yPosition * pixelsPerMM, // source x, y
-            canvas.width, sectionHeightPixels, // source width, height
-            0, 0, // destination x, y
-            canvasElement.width, sectionHeightPixels // destination width, height
-          );
-
-          // Add this section to PDF
-          const sectionImgData = canvasElement.toDataURL('image/png');
-          const sectionHeightMM = sectionHeightPixels / pixelsPerMM;
-
-          pdf.addImage(
-            sectionImgData,
-            'PNG',
-            margin,
-            margin,
-            imgWidth,
-            sectionHeightMM
-          );
-
-          yPosition += contentHeight;
-          pageNumber++;
-        }
-
-        // Download after all pages are processed
-        pdf.save(filename);
-      };
-
-      img.src = imgData;
-    }
+    
+    const imgData = canvas.toDataURL('image/png', 1.0);
+    
+    // Add image to fill entire page
+    pdf.addImage(
+      imgData,
+      'PNG',
+      0,
+      0,
+      pageWidth,
+      pageHeight,
+      undefined,
+      'FAST'
+    );
+    
+    // Download the PDF
+    pdf.save(filename);
   } catch (error) {
     console.error('Error generating PDF:', error);
     // Fallback to HTML download if PDF generation fails
