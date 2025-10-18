@@ -167,8 +167,10 @@ export default function DiscountRequestsPage() {
     }
 
     const shouldShowAgreementButton = (request: DiscountRequest) => {
+        console.log("request" , request);
+        
       
-        if (request.status === 'Rejected' && request.paymentType === 'customPlan') {
+        if (request.status === 'Rejected' && request.paymentType === 'customPlan' && request.agreementId.status === "Waiting" ) {
             return true
         }
         return false

@@ -79,6 +79,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { RoleGuard } from "@/components/role-guard"
 import { errorMonitor } from "events"
+import TablePagination from "@/components/table-pagination"
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -1064,7 +1065,7 @@ const PieChartComponent = ({ data, title }: { data: any[]; title: string }) => {
         <CardTitle className="text-lg">{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex justify-center">
-        <div className="relative h-[200px] w-[200px]">
+        <div className="relative h-[150px] w-[150px] sm:h-[200px] sm:w-[200px]">
           <svg width="100%" height="100%" viewBox="0 0 42 42" className="transform -rotate-90">
             <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#e9e9e9" strokeWidth="3"></circle>
 
@@ -1091,7 +1092,7 @@ const PieChartComponent = ({ data, title }: { data: any[]; title: string }) => {
             })}
 
             <g className="transform rotate-90">
-              <text x="50%" y="50%" className="text-xl" dominantBaseline="middle" textAnchor="middle">
+              <text x="50%" y="50%" className="text-lg sm:text-xl" dominantBaseline="middle" textAnchor="middle">
                 {total}
               </text>
             </g>
@@ -1130,6 +1131,8 @@ export default function AgreementsPage() {
   const prefetchAgreement = usePrefetchAgreement()
   
   const isMobile = useMediaQuery("(max-width: 768px)")
+  const isTablet = useMediaQuery("(max-width: 1024px)")
+  const isSmallScreen = useMediaQuery("(max-width: 640px)")
   const [filteredAgreements, setFilteredAgreements] = useState<Agreement[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<AgreementStatus | "all">("all")
@@ -1141,6 +1144,8 @@ export default function AgreementsPage() {
   const [showAnalytics, setShowAnalytics] = useState(true)
   const [editingAgreementId, setEditingAgreementId] = useState<string | null>(null)
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState("10")
 
   const analytics = useMemo(() => {
     if (!agreements || agreements.length === 0) {
@@ -1316,6 +1321,30 @@ export default function AgreementsPage() {
 
     setFilteredAgreements(result)
   }, [agreements, searchTerm, statusFilter, sortBy, sortOrder, timeRange, dateRange])
+
+  // Pagination logic
+  const paginatedAgreements = useMemo(() => {
+    const startIndex = (currentPage - 1) * parseInt(itemsPerPage)
+    const endIndex = startIndex + parseInt(itemsPerPage)
+    return filteredAgreements.slice(startIndex, endIndex)
+  }, [filteredAgreements, currentPage, itemsPerPage])
+
+  // Status-specific paginated agreements
+  const getPaginatedAgreementsByStatus = (status: AgreementStatus) => {
+    const statusAgreements = filteredAgreements.filter(a => a.status === status)
+    const startIndex = (currentPage - 1) * parseInt(itemsPerPage)
+    const endIndex = startIndex + parseInt(itemsPerPage)
+    return statusAgreements.slice(startIndex, endIndex)
+  }
+
+  const getTotalAgreementsByStatus = (status: AgreementStatus) => {
+    return filteredAgreements.filter(a => a.status === status).length
+  }
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, statusFilter, timeRange, dateRange])
 
   const handleAgreementHover = (agreementId: string) => {
     prefetchAgreement(agreementId)
@@ -2159,25 +2188,25 @@ const handleDownload = async (agreementId: string) => {
     <div className="flex h-screen overflow-hidden">
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-          <div className="flex h-16 items-center justify-between px-4 md:px-6">
+          <div className="flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4 md:px-6">
             <div className="flex items-center gap-2 md:gap-4">
               <div className="flex items-center">
                 <MobileNav />
               </div>
             </div>
-            <div className="flex items-center gap-2 md:gap-4">
-              <div className="relative w-full max-w-[180px] md:max-w-[240px]">
+            <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-1 max-w-md">
+              <div className="relative w-full max-w-[140px] sm:max-w-[180px] md:max-w-[240px] lg:max-w-[300px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="search"
                   placeholder="Search agreements..."
-                  className="w-full pl-8"
+                  className="w-full pl-8 h-9 sm:h-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Link href="/sites">
-                <Button size="sm" className="hidden md:flex">
+              <Link href="/sites" className="hidden lg:flex">
+                <Button size="sm" className="h-9 sm:h-10">
                   <Plus className="mr-2 h-4 w-4" />
                   New Agreement
                 </Button>
@@ -2188,19 +2217,20 @@ const handleDownload = async (agreementId: string) => {
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className="container py-6 md:py-8">
-            <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="container py-4 sm:py-6 md:py-8 px-3 sm:px-4 md:px-6 lg:px-8">
+            <div className="mb-4 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
               <div>
-                <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Agreements</h2>
-                <p className="text-muted-foreground">Manage and view all customer agreements</p>
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Agreements</h2>
+                <p className="text-sm sm:text-base text-muted-foreground">Manage and view all customer agreements</p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-1 sm:gap-2">
                   <Button
                     variant={statusFilter === "all" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("all")}
+                    className="h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     All
                   </Button>
@@ -2208,7 +2238,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Completed" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Completed")}
-                    className="text-green-600"
+                    className="text-green-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Completed
                   </Button>
@@ -2216,7 +2246,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Signed" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Signed")}
-                    className="text-blue-600"
+                    className="text-blue-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Signed
                   </Button>
@@ -2224,7 +2254,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Reserved" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Reserved")}
-                    className="text-yellow-600"
+                    className="text-yellow-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Reserved
                   </Button>
@@ -2232,7 +2262,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Pending" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Pending")}
-                    className="text-orange-600"
+                    className="text-orange-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Pending
                   </Button>
@@ -2240,87 +2270,104 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Cancelled" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Cancelled")}
-                    className="text-red-600"
+                    className="text-red-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Cancelled
                   </Button>
                 </div>
 
-                <Popover>
-                  <PopoverTrigger asChild>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={cn("justify-start text-left font-normal h-8 sm:h-9 text-xs sm:text-sm", !dateRange && "text-muted-foreground")}
+                      >
+                        <CalendarIcon className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                        {dateRange?.from ? (
+                          dateRange.to ? (
+                            <>
+                              {format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}
+                            </>
+                          ) : (
+                            format(dateRange.from, "LLL dd, y")
+                          )
+                        ) : (
+                          <span>Filter by date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={(date) => {
+                          if (date instanceof Date) {
+                            setDateRange({ from: date, to: undefined })
+                          } else if (date) {
+                            setDateRange({ from: date.from, to: date.to })
+                          }
+                        }}
+                        numberOfMonths={1}
+                        className="sm:hidden"
+                      />
+                      <CalendarComponent
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={(date) => {
+                          if (date instanceof Date) {
+                            setDateRange({ from: date, to: undefined })
+                          } else if (date) {
+                            setDateRange({ from: date.from, to: date.to })
+                          }
+                        }}
+                        numberOfMonths={2}
+                        className="hidden sm:block"
+                      />
+                      {dateRange && (
+                        <div className="p-3 border-t">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full bg-transparent h-8 sm:h-9"
+                            onClick={() => setDateRange(undefined)}
+                          >
+                            Clear dates
+                          </Button>
+                        </div>
+                      )}
+                    </PopoverContent>
+                  </Popover>
+
+                  <div className="flex gap-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      className={cn("justify-start text-left font-normal", !dateRange && "text-muted-foreground")}
+                      onClick={() => setShowAnalytics(!showAnalytics)}
+                      className="hidden md:flex h-8 sm:h-9 text-xs sm:text-sm"
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateRange?.from ? (
-                        dateRange.to ? (
-                          <>
-                            {format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}
-                          </>
-                        ) : (
-                          format(dateRange.from, "LLL dd, y")
-                        )
-                      ) : (
-                        <span>Filter by date</span>
-                      )}
+                      <BarChart3 className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                      {showAnalytics ? "Hide Analytics" : "Show Analytics"}
                     </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <CalendarComponent
-                      mode="range"
-                      defaultMonth={dateRange?.from}
-                      selected={dateRange}
-                      onSelect={(date) => {
-                        if (date instanceof Date) {
-                          setDateRange({ from: date, to: undefined })
-                        } else if (date) {
-                          setDateRange({ from: date.from, to: date.to })
-                        }
-                      }}
-                      numberOfMonths={2}
-                    />
-                    {dateRange && (
-                      <div className="p-3 border-t">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="w-full bg-transparent"
-                          onClick={() => setDateRange(undefined)}
-                        >
-                          Clear dates
-                        </Button>
-                      </div>
-                    )}
-                  </PopoverContent>
-                </Popover>
-
-                <div className="flex gap-2 ml-auto">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowAnalytics(!showAnalytics)}
-                    className="hidden md:flex"
-                  >
-                    <BarChart3 className="mr-2 h-4 w-4" />
-                    {showAnalytics ? "Hide Analytics" : "Show Analytics"}
-                  </Button>
-                  <Link href="/agreements/new" className="md:hidden">
-                    <Button size="sm">
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </Link>
+                    <Link href="/agreements/new" className="lg:hidden">
+                      <Button size="sm" className="h-8 sm:h-9">
+                        <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
 
             {showAnalytics && (
-              <div className="mb-8">
+              <div className="mb-6 sm:mb-8">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-medium">Analytics Dashboard</h3>
+                  <h3 className="text-base sm:text-lg font-medium">Analytics Dashboard</h3>
                   <Select value={timeRange} onValueChange={setTimeRange}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger className="w-[140px] sm:w-[180px] h-8 sm:h-10">
                       <SelectValue placeholder="Select time range" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2332,7 +2379,7 @@ const handleDownload = async (agreementId: string) => {
                   </Select>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
                   <AnalyticsSummaryCard
                     title="Total Agreements"
                     value={analytics.totalAgreements}
@@ -2351,23 +2398,27 @@ const handleDownload = async (agreementId: string) => {
                       analytics.valueChange > 0 ? "increase" : analytics.valueChange < 0 ? "decrease" : "neutral"
                     }
                   />
-                </div>
-
-                <div className="mt-4">
-                  <PieChartComponent data={statusData} title="Agreements by Status" />
+                  <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2">
+                    <div className="mt-4">
+                      <PieChartComponent data={statusData} title="Agreements by Status" />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
 
             <Tabs defaultValue="all" className="mb-6">
-              <TabsList>
-                <TabsTrigger value="all">All Agreements</TabsTrigger>
-                <TabsTrigger value="completed">Completed</TabsTrigger>
-                <TabsTrigger value="signed">Signed</TabsTrigger>
-                <TabsTrigger value="reserved">Reserved</TabsTrigger>
-                <TabsTrigger value="pending">Pending</TabsTrigger>
-                <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
-              </TabsList>
+              <div className="overflow-x-auto">
+                <TabsList className="inline-flex h-10 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground w-max min-w-full sm:w-auto">
+                  <TabsTrigger value="all" className="whitespace-nowrap">All Agreements</TabsTrigger>
+                  <TabsTrigger value="completed" className="whitespace-nowrap">Completed</TabsTrigger>
+                  <TabsTrigger value="signed" className="whitespace-nowrap">Signed</TabsTrigger>
+                  <TabsTrigger value="reserved" className="whitespace-nowrap">Reserved</TabsTrigger>
+                  <TabsTrigger value="waiting" className="whitespace-nowrap">Waiting</TabsTrigger>
+                  <TabsTrigger value="pending" className="whitespace-nowrap">Pending</TabsTrigger>
+                  <TabsTrigger value="cancelled" className="whitespace-nowrap">Cancelled</TabsTrigger>
+                </TabsList>
+              </div>
 
               {/* All Agreements Tab */}
               <TabsContent value="all" className="mt-4">
@@ -2389,7 +2440,7 @@ const handleDownload = async (agreementId: string) => {
                         <p className="text-muted-foreground">No agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements.map((agreement) => (
+                      paginatedAgreements.map((agreement) => (
                         <React.Fragment key={agreement.id}>
                           <AgreementCard
                             agreement={agreement}
@@ -2459,7 +2510,7 @@ const handleDownload = async (agreementId: string) => {
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements.map((agreement: Agreement) => (
+                          paginatedAgreements.map((agreement: Agreement) => (
                             <React.Fragment key={agreement.id}>
                               <TableRow
                                 onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2550,6 +2601,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && filteredAgreements.length > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), filteredAgreements.length)}
+                        totalItems={filteredAgreements.length}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -2569,14 +2631,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Completed").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Completed") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No completed agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Completed")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Completed").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -2639,16 +2699,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Completed").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Completed") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No completed agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Completed")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Completed").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2739,6 +2797,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Completed") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Completed"))}
+                        totalItems={getTotalAgreementsByStatus("Completed")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -2758,14 +2827,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Signed").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Signed") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No signed agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Signed")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Signed").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -2828,16 +2895,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Signed").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Signed") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No signed agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Signed")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Signed").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2928,6 +2993,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Signed") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Signed"))}
+                        totalItems={getTotalAgreementsByStatus("Signed")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -2947,14 +3023,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Reserved").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Reserved") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No reserved agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Reserved")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Reserved").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -3017,16 +3091,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Reserved").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Reserved") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No reserved agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Reserved")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Reserved").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -3116,6 +3188,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Reserved") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Reserved"))}
+                        totalItems={getTotalAgreementsByStatus("Reserved")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -3135,14 +3218,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Cancelled").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Cancelled") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No cancelled agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Cancelled")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Cancelled").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -3205,16 +3286,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Cancelled").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Cancelled") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No cancelled agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Cancelled")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Cancelled").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -3312,6 +3391,213 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Cancelled") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Cancelled"))}
+                        totalItems={getTotalAgreementsByStatus("Cancelled")}
+                      />
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+
+              {/* Waiting Agreements Tab */}
+              <TabsContent value="waiting" className="mt-4">
+                {isMobile ? (
+                  <div className="space-y-4">
+                    {isLoading ? (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">Loading agreements...</p>
+                      </div>
+                    ) : isError ? (
+                      <div className="text-center py-8">
+                        <p className="text-destructive mb-2">Failed to load agreements</p>
+                        <Button variant="outline" size="sm" onClick={refresh}>
+                          Try again
+                        </Button>
+                      </div>
+                    ) : getTotalAgreementsByStatus("Waiting") === 0 ? (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">No waiting agreements found</p>
+                      </div>
+                    ) : (
+                      getPaginatedAgreementsByStatus("Waiting").map((agreement) => (
+                          <React.Fragment key={agreement.id}>
+                            <AgreementCard
+                              agreement={agreement}
+                              onView={() => viewAgreementDetails(agreement)}
+                              onMouseEnter={() => handleAgreementHover(agreement.id)}
+                            />
+                            {editingAgreementId === agreement.id && (
+                              <Card className="mb-4 overflow-hidden">
+                                <CardContent className="p-0">
+                                  <EditableAgreementRow
+                                    agreement={agreement}
+                                    onCancel={() => setEditingAgreementId(null)}
+                                    onSave={async (updatedAgreement) => {
+                                      try {
+                                        await updateAgreement(agreement.id, updatedAgreement)
+                                        toast("The agreement has been successfully updated.")
+                                        setEditingAgreementId(null)
+                                        refresh()
+                                      } catch (error) {
+                                        toast("There was an error updating the agreement. Please try again.")
+                                      }
+                                    }}
+                                  />
+                                </CardContent>
+                              </Card>
+                            )}
+                          </React.Fragment>
+                        ))
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Agreement ID</TableHead>
+                          <TableHead>Buyer</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Project & Lots</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {isLoading ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                              Loading agreements...
+                            </TableCell>
+                          </TableRow>
+                        ) : isError ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                              <div className="flex flex-col items-center justify-center">
+                                <p className="text-destructive mb-2">Failed to load agreements</p>
+                                <Button variant="outline" size="sm" onClick={refresh}>
+                                  Try again
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ) : getTotalAgreementsByStatus("Waiting") === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                              No waiting agreements found
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          getPaginatedAgreementsByStatus("Waiting").map((agreement) => (
+                              <React.Fragment key={agreement.id}>
+                                <TableRow
+                                  onMouseEnter={() => handleAgreementHover(agreement.id)}
+                                  className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
+                                >
+                                  <TableCell className="font-medium">{agreement.id}</TableCell>
+                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>
+                                    {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
+                                  </TableCell>
+                                  <TableCell>
+                                    Site Name: {agreement.siteId.name}
+                                    <br />
+                                    <span className="text-xs text-muted-foreground">
+                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
+                                  <TableCell>
+                                    <StatusBadge status={agreement.status} />
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                                          <MoreHorizontal className="h-4 w-4" />
+                                          <span className="sr-only">Open menu</span>
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end">
+                                        <RoleGuard
+                                          requiredPermission={[
+                                            { module: "main_navigation", submodule: "Agreements", action: "view" }
+                                          ]}
+                                        >
+                                          <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
+                                            <FileText className="mr-2 h-4 w-4" />
+                                            View Details
+                                          </DropdownMenuItem>
+                                        </RoleGuard>
+                                        <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
+                                          <Download className="mr-2 h-4 w-4" />
+                                          Download
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <RoleGuard
+                                          requiredPermission={[
+                                            { module: "main_navigation", submodule: "Agreements", action: "update" }
+                                          ]}
+                                        >
+                                          <DropdownMenuItem
+                                            onClick={() =>
+                                              setEditingAgreementId(
+                                                editingAgreementId === agreement.id ? null : agreement.id,
+                                              )
+                                            }
+                                          >
+                                            <Filter className="mr-2 h-4 w-4" />
+                                            {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
+                                          </DropdownMenuItem>
+                                        </RoleGuard>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </TableCell>
+                                </TableRow>
+                                {editingAgreementId === agreement.id && (
+                                  <TableRow>
+                                    <TableCell colSpan={7} className="p-0 border-t-0">
+                                      <EditableAgreementRow
+                                        agreement={agreement}
+                                        onCancel={() => setEditingAgreementId(null)}
+                                        onSave={async (updatedAgreement) => {
+                                          try {
+                                            await updateAgreement(agreement.id, updatedAgreement)
+                                            toast("The agreement has been successfully updated.")
+                                            setEditingAgreementId(null)
+                                            refresh()
+                                          } catch (error) {
+                                            toast("There was an error updating the agreement. Please try again.")
+                                          }
+                                        }}
+                                      />
+                                    </TableCell>
+                                  </TableRow>
+                                )}
+                              </React.Fragment>
+                            ))
+                        )}
+                      </TableBody>
+                    </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Waiting") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Waiting"))}
+                        totalItems={getTotalAgreementsByStatus("Waiting")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -3331,14 +3617,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Pending").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Pending") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No pending agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Pending")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Pending").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -3408,16 +3692,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Pending").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Pending") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No pending agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Pending")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Pending").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -3518,6 +3800,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Pending") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Pending"))}
+                        totalItems={getTotalAgreementsByStatus("Pending")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
