@@ -552,8 +552,9 @@ const EditableAgreementRow = ({
       }
 
       await onSave(editedAgreement)
+      toast.success("Agreement, "+ agreement.id.slice(-6) + ", updated/created successfully.")
     } catch (error) {
-      toast("There was a problem saving your changes. Please try again.")
+      toast.error("There was a problem saving your changes. Please try again.")
     } finally {
       setIsSaving(false)
     }

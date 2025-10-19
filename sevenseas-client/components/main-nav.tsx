@@ -99,7 +99,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/discount-requests",
       icon: <Coins className="h-5 w-5" />,
       active: pathname === "/discount-requests",
-      visible: hasActivePermission("main_navigation", "Property Management", "index"),
+      visible: hasActivePermission("main_navigation", "Discount Requests", "index"),
       group: "main_navigation",
 
     },

@@ -226,7 +226,7 @@ export default function DiscountRequestsPage() {
                     {request.status === 'Pending' && (
                         <>
                         <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Property Management", action: "approve" }
+                    { module: "main_navigation", submodule: "Discount Requests", action: "approve" }
                   ]}
                 >
                         
@@ -265,7 +265,7 @@ export default function DiscountRequestsPage() {
                         </>
                     )}
 <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Property Management", action: "view" }
+                    { module: "main_navigation", submodule: "Discount Requests", action: "view" }
                   ]}
                 >
                     {shouldShowAgreementButton(request) && (
@@ -474,7 +474,7 @@ export default function DiscountRequestsPage() {
                         </div>
                     )}
                     <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Property Management", action: "update" }
+                    { module: "main_navigation", submodule: "Discount Requests", action: "update" }
                   ]}
                 >
                     {selectedRequest && !loadingLots && (
