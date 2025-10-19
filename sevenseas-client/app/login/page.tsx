@@ -34,7 +34,7 @@ export default function LoginPage() {
       const { success, user } = await login(email, password)
   
       if (success && user) {
-        if (user.logged_before === false) {
+        if (user.mustChangePassword === true) {
           toast("Welcome! Please update your profile.")
           router.push("/profile")
         } else {

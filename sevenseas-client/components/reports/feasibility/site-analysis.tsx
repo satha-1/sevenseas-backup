@@ -116,24 +116,8 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
 
     // Update inputs when costs data is loaded
 
-
-
-
-
-
-
-    
-
-
-
-
     const feasibilityResults = useProjectFeasibilityCalculations(inputs);
     const estimationResults = useProjectEstimationCalculations(inputs);
-
-
-
-
-
 
     const handleCalculate = () => {
   // helpers
@@ -810,84 +794,93 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
         }
     }
 
-    // const handleDownloadFeasibilityReport = () => {
-    //     // Generate dynamic cost breakdown rows from actual costs data
-    //     let costBreakdownRows = '';
-    //     let currentCategory = '';
+    const formatCurrencyPlain = (amount: number) => {
+        return amount.toLocaleString('en-LK', {
+            style: 'currency',
+            currency: 'LKR',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    };
 
-    //     if (costs.length > 0) {
-    //         costs.forEach(cost => {
-    //             // Add category header if it's a new category
-    //             if (cost.costCategory !== currentCategory) {
-    //                 costBreakdownRows += `<tr class="category-row"><td colspan="4">${cost.costCategory}</td></tr>`;
-    //                 currentCategory = cost.costCategory;
-    //             }
+    const handleDownloadFeasibilityReport = () => {
+       // Generate dynamic cost breakdown rows from actual costs data
+     let costBreakdownRows = '';
+         let currentCategory = '';
 
-    //             // Calculate percentage of total cost
-    //             const percentage = feasibilityResults.totalProjectCost > 0 ? (cost.amount / feasibilityResults.totalProjectCost) * 100 : 0;
+         if (costs.length > 0) {
+             costs.forEach(cost => {
+                 // Add category header if it's a new category
+                 if (cost.costCategory !== currentCategory) {
+                     costBreakdownRows += `<tr class="category-row"><td colspan="4">${cost.costCategory}</td></tr>`;
+                     currentCategory = cost.costCategory;
+                }
 
-    //             // Add cost row
-    //             costBreakdownRows += `
-    //                 <tr>
-    //                     <td>${cost.costCategory}</td>
-    //                     <td>${cost.costType || 'N/A'}</td>
-    //                     <td class="num">${formatCurrencyPlain(cost.amount)}</td>
-    //                     <td class="num">${percentage.toFixed(2)}%</td>
-    //                 </tr>`;
-    //         });
-    //     } else {
-    //         // Fallback to calculated totals if no individual cost items
-    //         const costItems = [
-    //             { name: 'Cost of Purchase', amount: results.costOfPurchaseAmount, percentage: results.costOfPurchasePercentage },
-    //             { name: 'Development Cost', amount: results.developmentCostAmount, percentage: results.developmentCostPercentage },
-    //             { name: 'Approval and Survey Cost', amount: results.approvalSurveyCostAmount, percentage: results.approvalSurveyCostPercentage },
-    //             { name: 'Utilities Cost', amount: results.utilitiesCostAmount, percentage: results.utilitiesCostPercentage },
-    //             { name: 'Travelling Cost', amount: results.travellingCostAmount, percentage: results.travellingCostPercentage },
-    //             { name: 'Sales & Advertising Cost', amount: results.salesAdvertisingCostAmount, percentage: results.salesAdvertisingCostPercentage },
-    //             { name: 'Admin Cost', amount: results.adminCostAmount, percentage: results.adminCostPercentage },
-    //             { name: 'Government Tax & Levy', amount: results.governmentTaxLevyCostAmount, percentage: results.governmentTaxLevyCostPercentage }
-    //         ];
+                 // Calculate percentage of total cost
+                 const percentage = feasibilityResults.totalProjectCost > 0 ? (cost.amount / feasibilityResults.totalProjectCost) * 100 : 0;
 
-    //         costItems.forEach(item => {
-    //             if (item.amount > 0) {
-    //                 costBreakdownRows += `
-    //                     <tr>
-    //                         <td>${item.name}</td>
-    //                         <td>Calculated Total</td>
-    //                         <td class="num">${formatCurrencyPlain(item.amount)}</td>
-    //                         <td class="num">${item.percentage.toFixed(2)}%</td>
-    //                     </tr>`;
-    //             }
-    //         });
-    //     }
+                 // Add cost row
+                 costBreakdownRows += `
+                     <tr>
+                         <td>${cost.costCategory}</td>
+                         <td>${cost.costType || 'N/A'}</td>
+                         <td class="num">${formatCurrencyPlain(cost.amount)}</td>
+                         <td class="num">${percentage.toFixed(2)}%</td>
+                     </tr>`;
+             });
+         } else {
+             // Fallback to calculated totals if no individual cost items
+             const costItems = [
+                 { name: 'Cost of Purchase', amount: estimationResults.costOfPurchaseAmount, percentage: estimationResults.costOfPurchasePercentage },
+                 { name: 'Development Cost', amount: estimationResults.developmentCostAmount, percentage: estimationResults.developmentCostPercentage },
+                 { name: 'Approval and Survey Cost', amount: estimationResults.approvalSurveyCostAmount, percentage: estimationResults.approvalSurveyCostPercentage },
+                 { name: 'Utilities Cost', amount: estimationResults.utilitiesCostAmount, percentage: estimationResults.utilitiesCostPercentage },
+                 { name: 'Travelling Cost', amount: estimationResults.travellingCostAmount, percentage: estimationResults.travellingCostPercentage },
+                 { name: 'Sales & Advertising Cost', amount: estimationResults.salesAdvertisingCostAmount, percentage: estimationResults.salesAdvertisingCostPercentage },
+                 { name: 'Admin Cost', amount: estimationResults.adminCostAmount, percentage: estimationResults.adminCostPercentage },
+                 { name: 'Government Tax & Levy', amount: estimationResults.governmentTaxLevyCostAmount, percentage: estimationResults.governmentTaxLevyCostPercentage }
+             ];
 
-    //     const reportData = {
-    //         ProjectName: inputs.projectName || "Site Feasibility Project",
-    //         ProjectLocation: inputs.projectLocation || "N/A",
-    //         ProjectCategory: inputs.category || "Site Development",
-    //         LandPerchPurchasingPrice: formatCurrencyPlain(results.landPerchPurchasingPrice),
-    //         TotalLandPurchasingValue: formatCurrencyPlain(inputs.totalLandPurchasingValue),
-    //         TotalLandExtent: inputs.landExtent.toFixed(2),
-    //         NonSalableArea: results.nonSaleableExtent.toFixed(2),
-    //         CommonReserveArea: results.commonReserveArea.toFixed(2),
-    //         SalableArea: results.sellableExtent.toFixed(2),
-    //         CostBreakdownRows: costBreakdownRows,
-    //         TotalProjectCost: formatCurrencyPlain(results.totalProjectCost),
-    //         TotalSaleValue: formatCurrencyPlain(results.totalSellingPrice),
-    //         DiscountPercentage: inputs.discountPercentage.toFixed(1),
-    //         DiscountAmount: formatCurrencyPlain(results.totalSellingPrice * (inputs.discountPercentage / 100)),
-    //         AfterDiscountSaleIncome: formatCurrencyPlain(results.afterDiscountSaleIncome),
-    //         TotalNetProfit: formatCurrencyPlain(results.totalNetProfit),
-    //         ROI: results.returnOnInvestment.toFixed(2),
-    //         ProfitMargin: results.profitMargin.toFixed(2),
-    //         CostPerPerchDeveloped: formatCurrencyPlain(results.costPerPerchDeveloped),
-    //         ReportDate: new Date().toLocaleDateString('en-GB'),
-    //         ReportID: `SFR-${Date.now()}`,
-    //     };
+             costItems.forEach(item => {
+                 if (item.amount > 0) {
+                     costBreakdownRows += `
+                         <tr>
+                             <td>${item.name}</td>
+                             <td>Calculated Total</td>
+                             <td class="num">${formatCurrencyPlain(item.amount)}</td>
+                             <td class="num">${item.percentage.toFixed(2)}%</td>
+                         </tr>`;
+                 }
+             });
+         }
 
-    //     const html = generateReportHTML(reportTemplate, reportData);
-    //     downloadPDFReport(html, `Site-Feasibility-Report-${site.name}-${Date.now()}.pdf`);
-    // };
+         const reportData = {
+             ProjectName: inputs.projectName || "Site Feasibility Project",
+             ProjectLocation: inputs.projectLocation || "N/A",
+             ProjectCategory: inputs.category || "Site Development",
+             LandPerchPurchasingPrice: formatCurrencyPlain(feasibilityResults.landPerchPurchasingPrice),
+             TotalLandPurchasingValue: formatCurrencyPlain(inputs.totalLandPurchasingValue),
+             TotalLandExtent: inputs.landExtent.toFixed(2),
+             NonSalableArea: feasibilityResults.nonSaleableExtent.toFixed(2),
+             CommonReserveArea: feasibilityResults.commonReserveArea.toFixed(2),
+             SalableArea: feasibilityResults.sellableExtent.toFixed(2),
+             CostBreakdownRows: costBreakdownRows,
+             TotalProjectCost: formatCurrencyPlain(feasibilityResults.totalProjectCost),
+             TotalSaleValue: formatCurrencyPlain(feasibilityResults.totalSellingPrice),
+             DiscountPercentage: inputs.discountPercentage.toFixed(1),
+             DiscountAmount: formatCurrencyPlain(feasibilityResults.totalSellingPrice * (inputs.discountPercentage / 100)),
+             AfterDiscountSaleIncome: formatCurrencyPlain(feasibilityResults.afterDiscountSaleIncome),
+             TotalNetProfit: formatCurrencyPlain(feasibilityResults.totalNetProfit),
+             ROI: feasibilityResults.returnOnInvestment.toFixed(2),
+             ProfitMargin: feasibilityResults.profitMargin.toFixed(2),
+             CostPerPerchDeveloped: formatCurrencyPlain(feasibilityResults.costPerPerchDeveloped),
+             ReportDate: new Date().toLocaleDateString('en-GB'),
+             ReportID: `SFR-${Date.now()}`,
+         };
+
+         const html = generateReportHTML(reportTemplate, reportData);
+         downloadPDFReport(html, `Site-Feasibility-Report-${site.name}-${Date.now()}.pdf`);
+     };
 
     return (
         <div className="h-full w-full p-6">
@@ -902,23 +895,12 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
                     {/* Project Information */}
                     <ProjectInformationDisplay inputs={inputs} site={site} mode={mode} />
 
-
-
-
-
-
-
                     {/* Calculate Button */}
                     <div className="flex justify-center gap-4">
                         <Button onClick={handleCalculate} size="lg">
                             {mode === "feasibility" ? `Calculate Project Feasibility` : mode === "estimation" ? `Calculate Project Estimation` : `Calculate Cost Comparison`}
                         </Button>
-                        {/* {showResults && (
-                            <Button onClick={handleDownloadFeasibilityReport} variant="outline" size="lg">
-                                <Download className="w-4 h-4 mr-2" />
-                                Download PDF Report
-                            </Button>
-                        )} */}
+                        
                     </div>
                     {/* Results */}
                     {showResults && (
@@ -950,6 +932,11 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
                           {mode === "comparison" &&
                           <CalculationComparison feasibilityResults={feasibilityResults} estimationResults={estimationResults} />
                           }
+
+<Button onClick={handleDownloadFeasibilityReport} variant="outline" size="lg">
+                                <Download className="w-4 h-4 mr-2 items-center justify-center" />
+                                Download PDF Report
+                            </Button>
 
                         </div>
                     )}

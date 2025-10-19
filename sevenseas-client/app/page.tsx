@@ -9,9 +9,13 @@ import { AdministrativeDashboard } from "@/components/administrative-dashboard";
 import { SalesDashboard } from "@/components/sales-dashboard";
 import { ExecutiveDashboard } from "@/components/executive-dashboard";
 import { FinancialDashboard } from "@/components/financial-dashboard";
+import { useFirstLoginRedirect } from "@/hooks/use-first-login-redirect";
 
 export default function HomePage() {
   const { user, isLoading } = useAuth();
+  // centralized first-login redirect
+useFirstLoginRedirect();
+   
 
   if (isLoading) {
     return (
@@ -36,6 +40,7 @@ export default function HomePage() {
     development_officer: <ExecutiveDashboard />,
     sales_manager: <SalesDashboard />,
     assistant_accountant: <FinancialDashboard />,
+    accountant: <FinancialDashboard />
   };
 
   const Dashboard = roleDashboardMap[user.role as keyof typeof roleDashboardMap] || null;
