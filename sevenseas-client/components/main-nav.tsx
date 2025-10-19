@@ -210,7 +210,7 @@ export function MainNav({ className }: MainNavProps) {
       href: "/realtime-analysis",
       icon: < TimerReset  className="h-5 w-5" />,
       active: pathname === "/realtime-analysis",
-      visible: hasActivePermission("analytics_reporting", "Reports", "index"),
+      visible: hasActivePermission("analytics_reporting", "Realtime Analysis", "index"),
       group: "analytics_reporting",
     },
     
