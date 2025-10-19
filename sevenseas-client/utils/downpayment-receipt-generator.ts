@@ -657,7 +657,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   ctx.fillStyle = '#000';
   ctx.fillText('COMPANY SEAL', sealX + sealWidth / 2, y + 35);
 
-  y += 90;
+  y =1140;
 
   ctx.fillStyle = '#f8f9fa';
   ctx.fillRect(45, y, 784, 55);
@@ -670,7 +670,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', 437, y + 30);
   ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk', 437, y + 45);
 
-  y += 65;
+  y += 60;
   ctx.font = '7px Arial';
   ctx.fillStyle = '#666';
   ctx.fillText(

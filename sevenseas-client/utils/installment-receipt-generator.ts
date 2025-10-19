@@ -398,8 +398,8 @@ export const generateReceiptHTML = (paymentData: {
 
     <div class="section-title">Issued By (Salesperson Details)</div>
     <table class="details-table">
-      <tr><td>Issued By</td><td>${paymentData.issuedBy || paymentData.salesPerson || 'N/A'}</td></tr>
-      <tr><td>Salesperson ID</td><td>${paymentData.salesPerson || 'N/A'}</td></tr>
+      <tr><td>Issued By</td><td>${paymentData.salesPerson || 'N/A'}</td></tr>
+      <tr><td>Salesperson ID</td><td>${paymentData.issuedBy || paymentData.salesPerson || 'N/A'}</td></tr>
       <tr><td>Location</td><td>${paymentData.location || paymentData.siteName}</td></tr>
     </table>
 
@@ -591,8 +591,8 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   y += 10;
 
   drawSectionTitle('ISSUED BY (SALESPERSON DETAILS)');
-  drawRow('Issued By', paymentData.issuedBy || paymentData.salesPerson);
-  drawRow('Salesperson ID', paymentData.salesPerson);
+  drawRow('Issued By', paymentData.salesPerson);
+  drawRow('Salesperson ID', paymentData.issuedBy || paymentData.salesPerson);
   drawRow('Location', paymentData.location || paymentData.siteName);
   y += 10;
 
@@ -645,19 +645,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   terms.forEach((t, i) => {
     ctx.fillText(`${i + 1}. ${t}`, 60, y + 32 + i * 15);
   });
-  y += 150;
-
-  const sealWidth = 230;
-  const sealX = (canvas.width - sealWidth) / 2;
-  ctx.strokeStyle = '#888';
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(sealX, y, sealWidth, 60);
-  ctx.font = '8.5px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#000';
-  ctx.fillText('COMPANY SEAL', sealX + sealWidth / 2, y + 35);
-
-  y += 90;
+  y =1140;
 
   ctx.fillStyle = '#f8f9fa';
   ctx.fillRect(45, y, 784, 55);
@@ -670,7 +658,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', 437, y + 30);
   ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk', 437, y + 45);
 
-  y += 65;
+  y += 60;
   ctx.font = '7px Arial';
   ctx.fillStyle = '#666';
   ctx.fillText(
