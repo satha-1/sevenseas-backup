@@ -196,7 +196,9 @@ export default function ProfilePage() {
         toast.success("Password changed successfully. Please log in again.");
         setShowPasswordModal(false);
         setNewPassword("");
-        router.push("/");
+    
+        // Redirect to login page and reload
+        window.location.href = "/login";
       } else {
         toast.error("Failed to change password. Please try again.");
       }
@@ -206,7 +208,7 @@ export default function ProfilePage() {
     } finally {
       setIsChangingPassword(false);
     }
-  };  
+    };    
 
   if (isLoading) {
     return (

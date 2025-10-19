@@ -1,28 +1,24 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import axios from "axios"
+import { 
+  DollarSign, TrendingUp, Target, ArrowUpRight, Building2 
+} from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  Building2,
-  DollarSign,
-  TrendingUp,
-  Target,
-  Percent,
-  ArrowUpRight
-} from "lucide-react"
 
-const formatCurrency = (amount: number) =>
+const formatCurrency = (amount: number = 0) =>
   new Intl.NumberFormat("en-LK", {
     style: "currency",
     currency: "LKR",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
-  }).format(amount || 0)
+  }).format(amount)
 
-const formatNumber = (num: number) => new Intl.NumberFormat("en-LK").format(num || 0)
+const formatNumber = (num: number = 0) => new Intl.NumberFormat("en-LK").format(num)
 
 interface MetricCardProps {
   title: string
@@ -69,27 +65,30 @@ export function AdministrativeDashboard() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+  const paymentUrl = process.env.NEXT_PUBLIC_PAYMENT_URL
+
   useEffect(() => {
     async function fetchDashboardData() {
       try {
         const [financeRes, siteRes, lotRes] = await Promise.all([
-          fetch("/api/finance/dashboard"),
-          fetch("/api/site/dashboard"),
-          fetch("/api/lot/dashboard")
+          axios.get(`${paymentUrl}/payments/reports/financial-dashboard`),
+          axios.get(`${siteUrl}/sites/reports/executive-dashboard`),
+          axios.get(`${siteUrl}/lots/reports/dashboard`)
         ])
 
-        const [financeData, siteData, lotData] = await Promise.all([
-          financeRes.json(),
-          siteRes.json(),
-          lotRes.json()
-        ])
+        const finance = financeRes.data?.data?.financial || {}
+        const site = siteRes.data?.data || {}
+        const lot = lotRes.data?.data || {}
 
         setData({
-          financial: financeData,
-          projects: siteData.projects,
-          projectStatus: lotData.projectStatus,
-          discounts: financeData.discounts,
-          commissionPayouts: financeData.commissions
+          financial: finance,
+          executive: site.executive || {},
+          projects: site.projects || [],
+          profitMargin: site.profitMargin || 0,
+          sales: site.sales || {},
+          lots: lot,
+          discounts: finance.discounts || {},
         })
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error)
@@ -103,13 +102,11 @@ export function AdministrativeDashboard() {
 
   if (loading || !data) {
     return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading dashboard data...
-      </div>
+      <div className="p-8 text-center text-muted-foreground">Loading dashboard data...</div>
     )
   }
 
-  const { financial, projects, projectStatus, discounts, commissionPayouts } = data
+  const { financial, executive, projects, profitMargin, sales, lots, discounts } = data
 
   return (
     <div className="space-y-6 p-8 bg-gray-50 min-h-screen">
@@ -117,9 +114,7 @@ export function AdministrativeDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Administrative Dashboard</h2>
-          <p className="text-muted-foreground">
-            Overall business performance and metrics
-          </p>
+          <p className="text-muted-foreground">Overall business performance and metrics</p>
         </div>
         <Select defaultValue="ytd">
           <SelectTrigger className="w-[180px]">
@@ -133,242 +128,69 @@ export function AdministrativeDashboard() {
         </Select>
       </div>
 
-      {/* Business Metrics */}
+      {/* Financial Metrics */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          title="Total Revenue"
-          value={formatCurrency(financial.totalRevenue)}
-          subtitle="Year to Date"
+          title="Total Cash Inflow"
+          value={formatCurrency(financial.cashFlow?.inflow)}
+          subtitle="Project Cash Flow"
           icon={DollarSign}
           trend="up"
-          trendValue="12.5% YoY"
+          trendValue={`${executive?.cashFlowStatus?.percentage || 0}%`}
         />
         <MetricCard
-          title="Net Profit"
-          value={formatCurrency(financial.netProfit)}
-          subtitle={`${financial.profitMargin?.toFixed(2)}% Margin`}
+          title="Net Cash Flow"
+          value={formatCurrency(financial.cashFlow?.netCashFlow)}
+          subtitle="Inflow - Outflow"
           icon={TrendingUp}
-          trend="up"
-          trendValue="8.3% increase"
         />
         <MetricCard
-          title="ROI"
-          value={`${financial.roi?.toFixed(2)}%`}
-          subtitle="Return on Investment"
+          title="Development Expenses"
+          value={formatCurrency(financial.developmentExpenses?.totalReserved)}
+          subtitle="Reserved Budget"
           icon={Target}
-          trend="up"
-          trendValue="Strong performance"
         />
         <MetricCard
           title="Active Projects"
-          value={projects.active}
-          subtitle={`${projects.completed} Completed`}
+          value={executive?.projectStatus?.active || 0}
+          subtitle={`${projects.length} Total Projects`}
           icon={Building2}
         />
       </div>
 
-      {/* Project Overview */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Projects Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex justify-between">
-                <span className="text-sm font-medium">Active Projects</span>
-                <Badge>{projects.active}</Badge>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-sm font-medium">Completed Projects</span>
-                <Badge variant="secondary">{projects.completed}</Badge>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-sm font-medium">Upcoming Projects</span>
-                <Badge variant="outline">{projects.upcoming}</Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Land Inventory</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Perches</p>
-                <p className="text-3xl font-bold">
-                  {formatNumber(projects.totalInventory.perches)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Plots</p>
-                <p className="text-3xl font-bold">
-                  {formatNumber(projects.totalInventory.plots)}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Average Metrics</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Avg Price per Perch</p>
-                <p className="text-2xl font-bold">
-                  {formatCurrency(projects.avgPricePerPerch)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Avg Plot Size</p>
-                <p className="text-2xl font-bold">
-                  {projects.avgPlotSize} Perches
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Revenue Breakdown */}
+      {/* Lot Status */}
       <Card>
         <CardHeader>
-          <CardTitle>Revenue Breakdown</CardTitle>
-          <CardDescription>Detailed revenue analysis</CardDescription>
+          <CardTitle>Lot Inventory Status</CardTitle>
+          <CardDescription>Overview of total, reserved, and sold lots</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Revenue</p>
-                <p className="text-2xl font-bold">
-                  {formatCurrency(financial.totalRevenue)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Received Revenue</p>
-                <p className="text-2xl font-bold text-green-600">
-                  {formatCurrency(financial.receivedRevenue)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">To Receive</p>
-                <p className="text-2xl font-bold text-orange-600">
-                  {formatCurrency(financial.toReceiveRevenue)}
-                </p>
-              </div>
+          <div className="grid gap-4 md:grid-cols-4">
+            <div className="border rounded-lg p-4 bg-blue-50">
+              <p className="text-sm font-medium text-muted-foreground">Total Lots</p>
+              <p className="text-2xl font-bold mt-2">{lots.totalLots}</p>
             </div>
-            <Progress
-              value={(financial.receivedRevenue / financial.totalRevenue) * 100}
-              className="h-2"
-            />
+            <div className="border rounded-lg p-4 bg-green-50">
+              <p className="text-sm font-medium text-muted-foreground">Available Lots</p>
+              <p className="text-2xl font-bold mt-2">{lots.availableLots}</p>
+            </div>
+            <div className="border rounded-lg p-4 bg-orange-50">
+              <p className="text-sm font-medium text-muted-foreground">Reserved Lots</p>
+              <p className="text-2xl font-bold mt-2">{lots.reservedLots}</p>
+            </div>
+            <div className="border rounded-lg p-4 bg-red-50">
+              <p className="text-sm font-medium text-muted-foreground">Sold Lots</p>
+              <p className="text-2xl font-bold mt-2">{lots.soldLots}</p>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Profit Analysis */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Profit Analysis</CardTitle>
-            <CardDescription>Gross and net profit breakdown</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex justify-between border-b pb-3">
-                <span>Gross Profit</span>
-                <span className="font-bold">
-                  {formatCurrency(financial.grossProfit)}
-                </span>
-              </div>
-              <div className="flex justify-between border-b pb-3">
-                <span>Net Profit</span>
-                <span className="font-bold">
-                  {formatCurrency(financial.netProfit)}
-                </span>
-              </div>
-              <div className="flex justify-between border-b pb-3">
-                <span>Received Net Profit</span>
-                <span className="font-bold text-green-600">
-                  {formatCurrency(financial.receivedNetProfit)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>To Receive Net Profit</span>
-                <span className="font-bold text-orange-600">
-                  {formatCurrency(financial.toReceiveNetProfit)}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Project Completion</CardTitle>
-            <CardDescription>Reserved vs remaining inventory</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              <div>
-                <div className="flex justify-between mb-2">
-                  <span>Plots Reserved</span>
-                  <span>
-                    {projectStatus.soldLandPlots.count +
-                      projectStatus.paymentPlanPlots.count}{" "}
-                    / {projectStatus.totalLandPlots.count}
-                  </span>
-                </div>
-                <Progress
-                  value={
-                    ((projectStatus.soldLandPlots.count +
-                      projectStatus.paymentPlanPlots.count) /
-                      projectStatus.totalLandPlots.count) *
-                    100
-                  }
-                  className="h-3"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {(
-                    ((projectStatus.soldLandPlots.count +
-                      projectStatus.paymentPlanPlots.count) /
-                      projectStatus.totalLandPlots.count) *
-                    100
-                  ).toFixed(2)}
-                  % Complete
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Reserved Plots</p>
-                  <p className="text-2xl font-bold">
-                    {projectStatus.soldLandPlots.count +
-                      projectStatus.paymentPlanPlots.count}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Remaining Plots</p>
-                  <p className="text-2xl font-bold">
-                    {projectStatus.remainingPlots.count}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Discounts */}
       <Card>
         <CardHeader>
-          <CardTitle>Discount Scheme Overview</CardTitle>
-          <CardDescription>Marketing impact and discount utilization</CardDescription>
+          <CardTitle>Discount Overview</CardTitle>
+          <CardDescription>Marketing discount utilization summary</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-3">
@@ -378,81 +200,16 @@ export function AdministrativeDashboard() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Used Discount</p>
-              <p className="text-2xl font-bold text-red-600">
-                {formatCurrency(discounts.used)}
-              </p>
+              <p className="text-2xl font-bold text-red-600">{formatCurrency(discounts.used)}</p>
               <p className="text-xs text-muted-foreground">
-                {((discounts.used / discounts.reserved) * 100).toFixed(2)}% Utilized
+                {((discounts.used / discounts.reserved) * 100 || 0).toFixed(2)}% Utilized
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Remaining Discount</p>
-              <p className="text-2xl font-bold text-green-600">
-                {formatCurrency(discounts.remaining)}
-              </p>
+              <p className="text-2xl font-bold text-green-600">{formatCurrency(discounts.remaining)}</p>
               <p className="text-xs text-muted-foreground">
-                {((discounts.remaining / discounts.reserved) * 100).toFixed(2)}% Available
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Land Plot Status */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Land Plot Status - Sales</CardTitle>
-          <CardDescription>Complete breakdown of land plot inventory</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            {[
-              ["Total Land Plots", projectStatus.totalLandPlots],
-              ["Sold Land Plots", projectStatus.soldLandPlots],
-              ["Payment Plan Plots", projectStatus.paymentPlanPlots],
-              ["Remaining Land Plots", projectStatus.remainingPlots]
-            ].map(([label, value]: any, i) => (
-              <div
-                key={i}
-                className={`border rounded-lg p-4 ${
-                  i === 0
-                    ? "bg-blue-50"
-                    : i === 1
-                    ? "bg-green-50"
-                    : i === 2
-                    ? "bg-orange-50"
-                    : "bg-red-50"
-                }`}
-              >
-                <p className="text-sm font-medium text-muted-foreground">{label}</p>
-                <p className="text-2xl font-bold mt-2">{value.count}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {formatNumber(value.perches)} Perches
-                </p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Commissions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Commission Payouts</CardTitle>
-          <CardDescription>Sales and Recovery Commission Breakdown</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="border rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Sales Commission</p>
-              <p className="text-2xl font-bold mt-2">
-                {formatCurrency(commissionPayouts.sales)}
-              </p>
-            </div>
-            <div className="border rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Recovery Commission</p>
-              <p className="text-2xl font-bold mt-2">
-                {formatCurrency(commissionPayouts.recovery)}
+                {((discounts.remaining / discounts.reserved) * 100 || 0).toFixed(2)}% Available
               </p>
             </div>
           </div>

@@ -96,7 +96,9 @@ exports.register = asyncHandler(async (req, res, next) => {
     avatar: avatar || '',
     department: department,
     assignedSites: assignedSites || 'N/A',
-    contactNumber: contactNumber
+    contactNumber: contactNumber,
+    logged_before: false,
+    mustChangePassword: true // Force password change on first login
   });
 
   // Generate JWT token
@@ -117,7 +119,9 @@ exports.register = asyncHandler(async (req, res, next) => {
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
       contactNumber: user.contactNumber,
-      permissions: user.permissions
+      permissions: user.permissions,
+      logged_before: user.logged_before,
+      mustChangePassword: user.mustChangePassword
     }
   });
 });
@@ -147,7 +151,7 @@ exports.login = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse('Invalid credentials', 401));
   }
 
-  const isFirstLogin = user.logged_before === false;
+  const isFirstLogin = user.logged_before===false;
 
   if (isFirstLogin) {
     user.logged_before = true;
@@ -267,9 +271,7 @@ exports.resetPassword = asyncHandler(async (req, res, next) => {
 
   // Set new password
   user.password = password;
-  user.logged_before = true;         // mark as logged in
   user.mustChangePassword = false;   // clear force-change flag
-
   await user.save();
 
   // Create token
