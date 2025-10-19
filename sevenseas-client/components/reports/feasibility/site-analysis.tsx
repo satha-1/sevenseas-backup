@@ -807,7 +807,7 @@ useEffect(() => {
 
                     {/* Results */}
                     {showResults && (
-  <div ref={resultsRef} className="space-y-6">
+  <div ref={resultsRef} className="space-y-6 mt-5 ">
     {/* Project Information Results */}
     <CommonResultsDisplay inputs={inputs} results={feasibilityResults} />
 

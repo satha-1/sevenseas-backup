@@ -14,73 +14,100 @@ interface ProjectInformationDisplayProps {
 const ProjectInformationDisplay: React.FC<ProjectInformationDisplayProps> = ({ site, inputs , mode }) => {
 
     const { costs, loading: costsLoading } = useSiteCosts(site.id);
-  return (
-    <div>
+    return (
+        <div>
 
-<Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg">Project Information</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <Label>Name of the Project</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.projectName || 'N/A'}</p>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">Project Information</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-muted-foreground/10">
+                            {/* Use label/value rows for consistent alignment */}
+                            <div className="flex items-center gap-4 py-2">
+                                <div className="w-44 text-sm text-muted-foreground">Project Name</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right truncate">{inputs.projectName || 'N/A'}</p>
+                                </div>
                             </div>
-                            <div>
-                                <Label>Initialized Date</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.implementedDate || 'N/A'}</p>
+
+                            <div className="flex items-center gap-4 py-2">
+                                <div className="w-44 text-sm text-muted-foreground">Initialized Date</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right">{inputs.implementedDate || 'N/A'}</p>
+                                </div>
                             </div>
-                            <div>
-                                <Label>Project Location</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.projectLocation || 'N/A'}</p>
+
+                            <div className="flex items-center gap-4 py-2">
+                                <div className="w-44 text-sm text-muted-foreground">Project Location</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded truncate text-right">{inputs.projectLocation || 'N/A'}</p>
+                                </div>
                             </div>
-                            <div>
-                                <Label>Land Extent (Perch)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.landExtent}</p>
+
+                            <div className="flex items-center gap-4 py-2">
+                                <div className="w-44 text-sm text-muted-foreground">Land Extent (Perch)</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right">{inputs.landExtent ?? 0}</p>
+                                </div>
                             </div>
-                            <div>
-                                <Label>Non-Saleable (%)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.nonSaleable}</p>
+
+                        <div className="flex items-center gap-4 py-2">
+                            <div className="w-44 text-sm text-muted-foreground">Non-Saleable (%)</div>
+                            <div className="flex-1">
+                                <p className="text-sm font-medium p-2 bg-muted rounded text-right">{inputs.nonSaleable ?? 0}</p>
                             </div>
-                            <div>
-                                <Label>Ownership of Company (%)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.ownershipOfCompany}</p>
+                        </div>
+
+                            <div className="flex items-center gap-4 py-2">
+                                <div className="w-44 text-sm text-muted-foreground">Ownership (%)</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right">{inputs.ownershipOfCompany ?? 0}</p>
+                                </div>
                             </div>
-                            <div>
-                                <Label>Total Land Purchasing Value </Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.totalLandPurchasingValue}</p>
+
+                            <div className="flex items-center gap-4 sm:col-span-2 py-2">
+                                <div className="w-44 text-sm text-muted-foreground">Total Land Purchasing Value</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right">{formatCurrency(inputs.totalLandPurchasingValue || 0)}</p>
+                                </div>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </CardContent>
+                </Card>
 
 
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-lg">Sale Information</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <Label>Average Sale Price Per Perch</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{formatCurrency(inputs.averageSalePricePerPerch)}</p>
+                <Card className="mt-4">
+                    <CardHeader>
+                        <CardTitle className="text-lg">Sale Information</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="flex items-center gap-4">
+                                <div className="w-40 text-sm text-muted-foreground">Average Sale Price / Perch</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right">{formatCurrency(inputs.averageSalePricePerPerch || 0)}</p>
+                                </div>
                             </div>
-                            <div>
-                                <Label>Discount Percentage (%)</Label>
-                                <p className="text-sm font-medium p-2 bg-muted rounded">{inputs.discountPercentage}%</p>
+
+                            <div className="flex items-center gap-4">
+                                <div className="w-40 text-sm text-muted-foreground">Discount (%)</div>
+                                <div className="flex-1">
+                                    <p className="text-sm font-medium p-2 bg-muted rounded text-right">{inputs.discountPercentage ?? 0}%</p>
+                                </div>
                             </div>
-                        </CardContent>
-                    </Card>
-
-
+                        </div>
+                    </CardContent>
+                </Card>
 
 
 
                     {/* Cost Breakdown */}
-                    {(mode === "feasibility" || mode === "comparison") && <div>
+                    {(mode === "feasibility" || mode === "comparison") && <div className='mt-5' >
                         {costsLoading ? (
                             <p>Loading cost breakdown...</p>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="space-y-4 mt-5">
                                 <h3 className="text-lg font-semibold">Cost Breakdown - Actual Land Development Costs</h3>
                                 {costs.length > 0 ? (
                                     costs.map((cost, index) => (
@@ -104,12 +131,12 @@ const ProjectInformationDisplay: React.FC<ProjectInformationDisplayProps> = ({ s
                         )}
                     </div>}
 
-                      {(mode === "estimation" || mode === "comparison") && <div>
+                      {(mode === "estimation" || mode === "comparison") && <div className='my-5'>
                                             <h3 className="text-lg font-semibold">Cost Breakdown - Land Development Estimation Costs </h3>
                     
                                             {/* Ensure developmentCost is always an array for type safety */}
-                                            {Array.isArray(site.developmentCost) && site.developmentCost.length > 0 ? (
-                                                <div className="space-y-4">
+                                            {site.developmentCost && site.developmentCost.length > 0 ? (
+                                                <div className="space-y-4 mt-5">
                                                     {site.developmentCost.map((cost, index) => (
                                                         <Card key={index} className="border border-muted-foreground/10">
                                                             <CardHeader>
