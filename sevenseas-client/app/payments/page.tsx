@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { useAgreements } from "@/contexts/agreement-context"
 import { usePayments } from "@/hooks/use-payments"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -53,6 +53,29 @@ import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
 type PaymentStatus = "pending" | "approved" | "rejected"
+
+// Helpers to safely access site and createdBy fields which may be strings or objects
+const getSiteId = (site: any) => {
+  if (!site) return "unknown"
+  if (typeof site === "string") return site
+  return site._id || site.id || site.name || "unknown"
+}
+
+const getSiteName = (site: any) => {
+  if (!site) return "Unnamed Site"
+  if (typeof site === "string") return site
+  return site.name || site.id || "Unnamed Site"
+}
+
+const getSiteField = (site: any, field: string) => {
+  if (!site || typeof site === "string") return undefined
+  return (site as any)[field]
+}
+
+const getCreatedByField = (createdBy: any, field: string) => {
+  if (!createdBy || typeof createdBy === "string") return undefined
+  return (createdBy as any)[field]
+}
 
 const PaymentMethodIcon = ({ method }: { method: PaymentMethod }) => {
   switch (method) {
@@ -181,7 +204,7 @@ const AgreementCard = ({
 
           <div className="flex items-center gap-2 text-xs">
             <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-            <span className="font-medium truncate">{agreement.siteId.name}</span>
+            <span className="font-medium truncate">{getSiteName(agreement.siteId)}</span>
           </div>
 
           <div className="flex flex-wrap gap-1">
@@ -379,7 +402,7 @@ const PaymentHistoryCard = ({
   onDownloadReceipt?: (payment: Payment) => void
   onUpdateStatus?: (paymentId: string, status: PaymentStatus) => void
 }) => {
-  const [showImage, setShowImage] = useState(false)
+  // preview removed: inline image preview and Eye view button removed per UI change
 
   return (
     <Card className="hover:shadow-md transition-all duration-200 border">
@@ -394,10 +417,11 @@ const PaymentHistoryCard = ({
               <p className="text-sm text-muted-foreground capitalize font-medium">
                 {payment.paymentMethod.replace("_", " ")} • {payment.paymentType}
               </p>
+              <p className="text-xs text-muted-foreground mt-1">Agreement: {payment.agreementId ? `#${payment.agreementId.slice(-6).toUpperCase()}` : payment.installmentId ? `#${payment.installmentId.slice(-6).toUpperCase()}` : "-"}</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-muted-foreground font-medium">{format(new Date(payment.date), "MMM d, yyyy")}</p>
+            <p className="text-xs text-muted-foreground font-medium">{format(new Date(payment.date), "MMM d, yyyy hh:mm a")}</p>
             <PaymentStatusBadge status={payment.status || "pending"} />
           </div>
         </div>
@@ -414,17 +438,7 @@ const PaymentHistoryCard = ({
             {payment.filePath ? "Receipt attached" : "Payment Record"}
           </div>
           <div className="flex items-center gap-2 justify-between ">
-            {payment.filePath && (
-              <RoleGuard requiredPermission={[
-                        { module: "main_navigation", submodule: "Payments", action: "view" }
-                      ]}
-                    >
-              <Button variant="ghost" size="sm" className="h-8 px-3 text-sm" onClick={() => setShowImage(!showImage)}>
-                <Eye className="h-4 w-4 mr-1" />
-                {showImage ? "Hide" : "View"}
-              </Button>
-              </RoleGuard>
-            )}
+            {/* Inline view removed - keep only download / actions */}
             {payment.status === "pending" && onUpdateStatus && (
               <RoleGuard requiredPermission={[
                         { module: "main_navigation", submodule: "Payments", action: "update" }
@@ -466,19 +480,7 @@ const PaymentHistoryCard = ({
           </div>
         </div>
 
-        {showImage && payment.filePath && (
-          <div className="mt-4 pt-4 border-t">
-            <div className="relative w-full h-40 bg-muted/30 rounded-lg overflow-hidden border">
-              <Image
-                src={`http://localhost:5002${payment.filePath}` || "/placeholder.svg"}
-                alt="Payment receipt"
-                fill
-                className="object-contain"
-                onError={() => setShowImage(false)}
-              />
-            </div>
-          </div>
-        )}
+        {/* Inline preview removed */}
       </CardContent>
     </Card>
   )
@@ -561,6 +563,8 @@ export default function PaymentsPage() {
   const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
   
+console.log(payments,"all payments");
+
 
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
@@ -573,7 +577,39 @@ export default function PaymentsPage() {
   const [pendingCurrentPage, setPendingCurrentPage] = useState(1)
   const [approvedCurrentPage, setApprovedCurrentPage] = useState(1)
   const [rejectedCurrentPage, setRejectedCurrentPage] = useState(1)
-  const paymentsPerPage = 5
+  const paymentsPerPage = 8
+
+  // Selected agreement for the Payment History tab
+  const [selectedAgreementHistory, setSelectedAgreementHistory] = useState<Agreement | null>(null)
+  const [historyCurrentPage, setHistoryCurrentPage] = useState(1)
+  // Sorting for history table
+  const [historySortBy, setHistorySortBy] = useState<"date" | "installment" | "amount" | "method" | "type" | "status" | "agreement">("date")
+  const [historySortOrder, setHistorySortOrder] = useState<"asc" | "desc">("desc")
+
+  useEffect(() => {
+    // Reset history pagination when selected agreement changes
+    setHistoryCurrentPage(1)
+  }, [selectedAgreementHistory])
+
+  const SortButton = ({ field, label }: { field: string; label?: string }) => {
+    const active = historySortBy === (field as any)
+    return (
+      <button
+        onClick={() => {
+          if (historySortBy === (field as any)) {
+            setHistorySortOrder(historySortOrder === "asc" ? "desc" : "asc")
+          } else {
+            setHistorySortBy(field as any)
+            setHistorySortOrder("desc")
+          }
+        }}
+        className={cn("inline-flex items-center gap-1", active ? "text-primary" : "text-muted-foreground")}
+      >
+        {label}
+        <ArrowUpDown className="h-4 w-4" />
+      </button>
+    )
+  }
 
   const [selectedAgreement, setSelectedAgreement] = useState<Agreement | null>(null)
   const [selectedInstallment, setSelectedInstallment] = useState<Installment | null>(null)
@@ -598,7 +634,7 @@ export default function PaymentsPage() {
 
       const matchesSearch =
         agreement.buyerId.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        agreement.siteId.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        getSiteName(agreement.siteId).toLowerCase().includes(searchTerm.toLowerCase()) ||
         agreement.id.toLowerCase().includes(searchTerm.toLowerCase())
 
       const matchesStatus = statusFilter === "all" || agreement.status === statusFilter
@@ -615,8 +651,9 @@ export default function PaymentsPage() {
           bValue = b.buyerId.fullName.toLowerCase()
           break
         case "site":
-          aValue = a.siteId.name.toLowerCase()
-          bValue = b.siteId.name.toLowerCase()
+          aValue = getSiteName(a.siteId).toLowerCase()
+          bValue = getSiteName(b.siteId).toLowerCase()
+          break
           break
         case "status":
           aValue = a.status.toLowerCase()
@@ -664,6 +701,10 @@ export default function PaymentsPage() {
     setSelectedInstallment(null)
     setPaymentAmount("")
     setShowPaymentForm(true)
+  }
+
+  const handleAgreementSelectForHistory = (agreement: Agreement) => {
+    setSelectedAgreementHistory(agreement)
   }
 
   const handleInstallmentSelect = (installment: Installment) => {
@@ -776,7 +817,7 @@ export default function PaymentsPage() {
       buyerName: agreement.buyerId.fullName,
       buyerMobile: agreement.buyerId.mobile,
       buyerNIC: agreement.buyerId.nic,
-      siteName: agreement.siteId.name,
+  siteName: getSiteName(agreement.siteId),
       lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
       installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
       notes: payment.notes,
@@ -787,12 +828,12 @@ export default function PaymentsPage() {
       propertyValue: agreement.totalPayment,
       reservationFee: agreement.advancedPayment,
       nonRefundableFee: agreement.discountAmount,
-      deedNo: agreement.siteId.deedNumber,
+  deedNo: getSiteField(agreement.siteId, "deedNumber"),
       balancePayable: agreement.totalPayment - (agreement.advancedPayment + agreement.discountAmount),
       nextDueDate: agreement.nextPaymentDate ? new Date(agreement.nextPaymentDate) : undefined,
-      issuedBy: agreement.createdBy.id, // Replace with actual user name if available
-      salesPerson: agreement.createdBy.name,
-      location: agreement.siteId.address,
+  issuedBy: getCreatedByField(agreement.createdBy, "id"), // Replace with actual user name if available
+  salesPerson: getCreatedByField(agreement.createdBy, "name"),
+  location: getSiteField(agreement.siteId, "address"),
       agreementType: selectedInstallment ? selectedInstallment.type : "Payment",
       agreementStatus: agreement.status,
       status: payment.status || "pending",
@@ -884,7 +925,7 @@ export default function PaymentsPage() {
         buyerName: selectedAgreement.buyerId.fullName,
         buyerMobile: selectedAgreement.buyerId.mobile,
         buyerNIC: selectedAgreement.buyerId.nic,
-        siteName: selectedAgreement.siteId.name,
+    siteName: getSiteName(selectedAgreement.siteId),
         lotNumbers: selectedAgreement.lotIds.map(lot => lot.lotNumber),
         installmentNumber: selectedInstallment ? selectedAgreement.installments.indexOf(selectedInstallment) + 1 : undefined,
         notes: specialNotes,
@@ -1013,10 +1054,16 @@ export default function PaymentsPage() {
             </div>
 
             <Tabs defaultValue="make-payment" className="space-y-8">
-              <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 gap-2 p-2 h-auto">
+              <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5 gap-2 p-2 h-auto">
                 <TabsTrigger value="make-payment" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <CreditCard className="h-4 w-4" />
                   <span className="font-medium text-center sm:text-left">Make Payment</span>
+                </TabsTrigger>
+                <TabsTrigger value="payment-history" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
+                  <History className="h-4 w-4" />
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Payment History</span>
+                  </div>
                 </TabsTrigger>
                 <TabsTrigger value="pending-requests" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <Clock className="h-4 w-4" />
@@ -1382,7 +1429,7 @@ export default function PaymentsPage() {
 
                       return paginatedPayments.length > 0 ? (
                         <>
-                          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
                               <PaymentHistoryCard 
                                 key={payment._id} 
@@ -1454,7 +1501,7 @@ export default function PaymentsPage() {
 
                       return paginatedPayments.length > 0 ? (
                         <>
-                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
                               <PaymentHistoryCard 
                                 key={payment._id} 
@@ -1526,7 +1573,7 @@ export default function PaymentsPage() {
 
                       return paginatedPayments.length > 0 ? (
                         <>
-                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
                               <PaymentHistoryCard 
                                 key={payment._id} 
@@ -1564,6 +1611,263 @@ export default function PaymentsPage() {
                     })()}
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="payment-history" className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                  <div className="lg:col-span-2 space-y-6">
+                    <Card>
+                      <CardHeader className="pb-4">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg font-semibold">Select Agreement</CardTitle>
+                          <Badge variant="outline" className="text-xs">
+                            {filteredAndSortedAgreements.length} found
+                          </Badge>
+                        </div>
+
+                        <div className="space-y-3 pt-2">
+                          <div className="flex gap-2">
+                            <Select value={statusFilter} onValueChange={setStatusFilter}>
+                              <SelectTrigger className="h-9 text-xs">
+                                <Filter className="h-3 w-3 mr-1" />
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                <SelectItem value="signed">Signed</SelectItem>
+                                <SelectItem value="completed">Completed</SelectItem>
+                                <SelectItem value="reserved">Reserved</SelectItem>
+                                <SelectItem value="pending">Pending</SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            <Select value={sortBy} onValueChange={handleSortChange}>
+                              <SelectTrigger className="h-9 text-xs">
+                                <ArrowUpDown className="h-3 w-3 mr-1" />
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pending">Pending Payments</SelectItem>
+                                <SelectItem value="name">Customer Name</SelectItem>
+                                <SelectItem value="site">Site Name</SelectItem>
+                                <SelectItem value="status">Status</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        <div className="space-y-3 max-h-[calc(100vh-400px)] overflow-y-auto p-2">
+                          {paginatedAgreements.map((agreement) => (
+                            <AgreementCard
+                              key={agreement.id}
+                              agreement={agreement}
+                              onSelect={() => handleAgreementSelectForHistory(agreement)}
+                              isSelected={selectedAgreementHistory?.id === agreement.id}
+                            />
+                          ))}
+
+                          {paginatedAgreements.length === 0 && !isLoading && (
+                            <div className="text-center py-12 text-muted-foreground">
+                              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                                <User className="h-8 w-8" />
+                              </div>
+                              <p className="text-sm font-medium">No agreements found</p>
+                              <p className="text-xs">Try adjusting your search or filters</p>
+                            </div>
+                          )}
+                        </div>
+
+                        {totalPages > 1 && (
+                          <div className="flex items-center justify-between pt-4 border-t">
+                            <p className="text-xs text-muted-foreground font-medium">
+                              Page {currentPage} of {totalPages}
+                            </p>
+                            <div className="flex gap-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0 bg-transparent"
+                                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                                disabled={currentPage === 1}
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0 bg-transparent"
+                                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                                disabled={currentPage === totalPages}
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="lg:col-span-3 space-y-6">
+                    {selectedAgreementHistory ? (
+                      <Card>
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <CardTitle className="text-xl font-semibold">Payment History</CardTitle>
+                              <p className="text-sm text-muted-foreground mt-1">History for {selectedAgreementHistory.buyerId.fullName} — {getSiteName(selectedAgreementHistory.siteId)}</p>
+                            </div>
+                            <Button variant="outline" onClick={refreshPayments}>
+                              <History className="h-4 w-4 mr-2" />
+                              Refresh
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="p-6">
+                          {isLoadingPayments ? (
+                            <div className="flex items-center justify-center py-16">
+                              <div className="text-center">
+                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto mb-4"></div>
+                                <p className="text-muted-foreground font-medium">Loading payments...</p>
+                              </div>
+                            </div>
+                          ) : (() => {
+                            const paymentsForAgreement = payments.filter(p => (p.agreementId === selectedAgreementHistory.id || p.installmentId === selectedAgreementHistory.id))
+                            if (paymentsForAgreement.length === 0) {
+                              return (
+                                <div className="text-center py-16 text-muted-foreground">
+                                  <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                                    <History className="h-10 w-10" />
+                                  </div>
+                                  <h3 className="text-lg font-semibold mb-2">No Payments Found</h3>
+                                  <p>There are no payments for the selected agreement.</p>
+                                </div>
+                              )
+                            }
+
+                            const sorted = [...paymentsForAgreement].sort((a, b) => {
+                              const dir = historySortOrder === "asc" ? 1 : -1
+                              switch (historySortBy) {
+                                case "date":
+                                  return dir * (new Date(a.date).getTime() - new Date(b.date).getTime())
+                                case "installment": {
+                                  const ai = selectedAgreementHistory.installments.find(inst => inst.id === a.installmentId || inst.id === a.installmentId)
+                                  const bi = selectedAgreementHistory.installments.find(inst => inst.id === b.installmentId || inst.id === b.installmentId)
+                                  const av = ai ? ai.amount : 0
+                                  const bv = bi ? bi.amount : 0
+                                  return dir * (av - bv)
+                                }
+                                case "amount":
+                                  return dir * (a.paymentAmount - b.paymentAmount)
+                                case "method":
+                                  return dir * a.paymentMethod.localeCompare(b.paymentMethod)
+                                case "type":
+                                  return dir * (a.paymentType || "").localeCompare(b.paymentType || "")
+                                case "status":
+                                  return dir * (a.status || "").localeCompare(b.status || "")
+                                case "agreement":
+                                  return dir * (String(a.agreementId || selectedAgreementHistory.id).localeCompare(String(b.agreementId || selectedAgreementHistory.id)))
+                                default:
+                                  return dir * (new Date(a.date).getTime() - new Date(b.date).getTime())
+                              }
+                            })
+
+                            const totalHistoryPages = Math.max(1, Math.ceil(sorted.length / paymentsPerPage))
+                            const historyStart = (historyCurrentPage - 1) * paymentsPerPage
+                            const historyEnd = historyStart + paymentsPerPage
+                            const paginatedHistory = sorted.slice(historyStart, historyEnd)
+
+                            return (
+                              <>
+                                <div className="overflow-x-auto">
+                                  <div className="min-w-max border rounded">
+                                    {/* Header */}
+                                    <div className="grid grid-cols-12 gap-2 p-3 bg-muted/20 text-sm font-medium">
+                                      <div className="col-span-2 min-w-[160px]"><SortButton field="date" label="Date" /></div>
+                                      <div className="col-span-2 min-w-[140px]"><SortButton field="installment" label="Installment Value" /></div>
+                                      <div className="col-span-2 min-w-[140px]"><SortButton field="amount" label="Payment Amount" /></div>
+                                      <div className="col-span-2 min-w-[140px]"><SortButton field="method" label="Method" /></div>
+                                      <div className="col-span-1 min-w-[120px]"><SortButton field="type" label="Type" /></div>
+                                      <div className="col-span-1 min-w-[120px]"><SortButton field="status" label="Status" /></div>
+                                      <div className="col-span-1 min-w-[120px]"><SortButton field="agreement" label="Agreement ID" /></div>
+                                      <div className="col-span-1 min-w-[120px] text-right">Actions</div>
+                                    </div>
+
+                                    {paginatedHistory.map((payment) => {
+                                      const installment = selectedAgreementHistory.installments.find(inst => inst.id === payment.installmentId || inst.id === payment.installmentId)
+                                      const installmentValue = installment ? installment.amount : null
+
+                                      return (
+                                        <div key={payment._id} className="grid grid-cols-12 gap-2 items-center p-3 border-t text-sm">
+                                          <div className="col-span-2 min-w-[160px]">{format(new Date(payment.date), "MMM d, yyyy hh:mm a")}</div>
+                                          <div className="col-span-2 min-w-[140px]">{installmentValue ? `LKR ${installmentValue.toLocaleString()}` : "-"}</div>
+                                          <div className="col-span-2 min-w-[140px]">LKR {payment.paymentAmount.toLocaleString()}</div>
+                                          <div className="col-span-2 min-w-[140px] capitalize">{payment.paymentMethod.replace("_", " ")}</div>
+                                          <div className="col-span-1 min-w-[120px] capitalize">{payment.paymentType}</div>
+                                          <div className="col-span-1 min-w-[120px]"><PaymentStatusBadge status={payment.status || "pending"} /></div>
+                                          <div className="col-span-1 min-w-[120px]">#{(payment.agreementId || selectedAgreementHistory.id).toString().slice(-6)}</div>
+                                          <div className="col-span-1 min-w-[120px] flex items-center justify-end gap-2">
+                                            {/* Inline view button removed; keep download action for approved payments */}
+
+                                            {payment.status === "pending" ? (
+                                              <RoleGuard requiredPermission={[{ module: "main_navigation", submodule: "Payments", action: "update" }]}>
+                                                <div className="flex gap-1">
+                                                  <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 px-2 text-sm text-green-600 border-green-200 hover:bg-green-50"
+                                                    onClick={() => handlePaymentAction(payment._id, "approved")}
+                                                  >
+                                                    <CheckCircle2 className="h-4 w-4" />
+                                                  </Button>
+                                                  <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 px-2 text-sm text-red-600 border-red-200 hover:bg-red-50"
+                                                    onClick={() => handlePaymentAction(payment._id, "rejected")}
+                                                  >
+                                                    <AlertCircle className="h-4 w-4" />
+                                                  </Button>
+                                                </div>
+                                              </RoleGuard>
+                                            ) : payment.status === "approved" ? (
+                                              <Button variant="ghost" size="sm" className="h-8 px-2 text-sm text-primary hover:text-primary" onClick={() => generateReceiptFromPayment(payment)}>
+                                                <Receipt className="h-4 w-4" />
+                                              </Button>
+                                            ) : null}
+                                          </div>
+                                        </div>
+                                      )
+                                    })}
+                                  </div>
+
+                                  {totalHistoryPages > 1 && (
+                                    <div className="mt-6">
+                                      <Pagination currentPage={historyCurrentPage} totalPages={totalHistoryPages} onPageChange={setHistoryCurrentPage} />
+                                    </div>
+                                  )}
+                                </div>
+                              </>
+                            )
+                          })()}
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      <Card>
+                        <CardContent className="flex items-center justify-center py-16">
+                          <div className="text-center text-muted-foreground">
+                            <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                              <History className="h-10 w-10" />
+                            </div>
+                            <h3 className="text-lg font-semibold mb-2">Select an Agreement</h3>
+                            <p>Choose an agreement from the left panel to view its payment history</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
@@ -1623,7 +1927,7 @@ export default function PaymentsPage() {
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Date</Label>
-                    <p className="font-medium">{format(new Date(confirmationPayment.date), "MMM d, yyyy")}</p>
+                    <p className="font-medium">{format(new Date(confirmationPayment.date), "MMM d, yyyy hh:mm a")}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Status</Label>
@@ -1657,7 +1961,7 @@ export default function PaymentsPage() {
                       </div>
                       <div>
                         <Label className="text-xs text-muted-foreground">Site</Label>
-                        <p className="font-medium">{agreement.siteId.name}</p>
+                        <p className="font-medium">{getSiteName(agreement.siteId)}</p>
                       </div>
                       <div>
                         <Label className="text-xs text-muted-foreground">Lots</Label>
