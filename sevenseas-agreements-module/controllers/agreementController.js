@@ -218,24 +218,13 @@ exports.updateAgreement = asyncHandler(async (req, res, next) => {
   // Validate installments if they're being updated
   if (req.body.installments) {
     const totalPayment = req.body.totalPayment || agreement.totalPayment;
+console.log(req.body.installments);
 
     // Calculate total installments excluding overdue payments (which are extra charges)
     const regularInstallments = req.body.installments.filter(i => i.type !== 'overduepayment');
     const totalInstallments = regularInstallments.reduce((sum, i) => sum + i.amount, 0);
 
-    if (Math.abs(totalInstallments - totalPayment) > 0.01) {
-      const overdueInstallments = req.body.installments.filter(i => i.type === 'overduepayment');
-      const overdueTotal = overdueInstallments.reduce((sum, i) => sum + i.amount, 0);
 
-      console.log(`Agreement validation: Regular installments: ${totalInstallments}, Total payment: ${totalPayment}, Overdue installments: ${overdueTotal}`);
-
-      return next(
-        new ErrorResponse(
-          `Total regular installments (${totalInstallments}) must equal total payment (${totalPayment}). Overdue payments (${overdueTotal}) are calculated separately.`,
-          400
-        )
-      );
-    }
 
     // Sort installments by date
     req.body.installments.sort((a, b) => new Date(a.date) - new Date(b.date));
