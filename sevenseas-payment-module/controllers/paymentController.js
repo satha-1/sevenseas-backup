@@ -131,6 +131,26 @@ exports.updatePayment = async (req, res) => {
                 console.error(`Failed to update lot ${lotId}:`, lotError.message);
               }
             }
+
+
+            const agreementsWithSameLots = await Agreement.find({ lotIds: { $in: lotIds }, _id: { $ne: payment.agreementId } });
+            console.log("number of pending agreements for same lots", agreementsWithSameLots.length);
+
+            // Cancel other agreements with the same lots
+            for (const otherAgreement of agreementsWithSameLots) {
+              try {
+                await Agreement.findByIdAndUpdate(
+                  otherAgreement._id,
+                  { status: 'Cancelled' },
+                  { new: true }
+                );
+                console.log(`Cancelled conflicting agreement ${otherAgreement._id} due to lot reservation.`);
+              } catch (agreementError) {
+                console.error(`Failed to cancel agreement ${otherAgreement._id}:`, agreementError.message);
+              }
+
+            }
+
           }
         }
 
@@ -150,48 +170,89 @@ exports.updatePayment = async (req, res) => {
 
 
 
+        let extraPayment = currentAgreement.extraPayment || 0;
+        console.log("extra payment at the start ", extraPayment);
 
 
         // Calculate extra payment for ALL payment types (paymentAmount - installmentValue)
-        const extraPaymentAmount = payment.paymentType !== "overduepayment" ? payment.paymentAmount - (payment.installmentValue || 0) : payment.paymentAmount;
-        console.log(`Extra payment amount for ${payment.paymentType}:`, extraPaymentAmount);
+        const extraPaymentAmount = (payment.paymentAmount - payment.installmentValue) || 0;
+        console.log("extra payment of the current transaction is", extraPaymentAmount);
+
+        if (extraPaymentAmount > 0) {
+
+          extraPayment = currentAgreement.extraPayment + extraPaymentAmount;
+          console.log("extra payment updated since it is positive", extraPayment);
+
+
+
+        }
+
 
         // Update agreement's extraPayment property and handle overdue payment installments for ALL payment types
         if (payment.agreementId) {
           try {
-            // Get the current agreement
+
 
 
             if (currentAgreement) {
               // Initialize extraPayment if it doesn't exist, then add the new amount
-              const currentExtraPayment = currentAgreement.extraPayment || 0;
-              const newExtraPayment = currentExtraPayment + extraPaymentAmount;
+
+
 
               // Handle overdue payment installment logic
-              let updatedInstallments = [...(currentAgreement.installments || [])];
-
-              // Remove existing overdue payment installment if it exists
-              updatedInstallments = updatedInstallments.filter(inst => inst.type !== 'overduepayment');
-
+              let currentInstallments = [...(currentAgreement.installments || [])];
+              let updatedInstallments = [...currentInstallments];
               // If new extra payment is negative (overdue), create overdue payment installment
-              if (newExtraPayment < 0) {
-                // Find the last installment date to set as due date for overdue payment
-                const lastInstallmentDate = updatedInstallments
-                  .filter(inst => inst.type !== 'overduepayment')
-                  .reduce((latest, inst) => {
-                    return !latest || new Date(inst.date) > new Date(latest) ? inst.date : latest;
-                  }, null);
+              if (extraPaymentAmount < 0) {
 
-                // Create overdue payment installment
-                const overdueInstallment = {
-                  date: lastInstallmentDate || new Date(),
-                  amount: Math.abs(newExtraPayment), // Make it positive amount
-                  type: 'overduepayment',
-                  paid: false
-                };
+                const nextDuePaymentInstallment = currentInstallments
+                  .filter(inst => !inst.paid)
+                  .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
 
-                updatedInstallments.push(overdueInstallment);
-                console.log(`Created overdue payment installment: ${Math.abs(newExtraPayment)}`);
+
+                const nextDuePaymentInstallmentId = nextDuePaymentInstallment ? nextDuePaymentInstallment._id : null;
+
+                if (nextDuePaymentInstallmentId) {
+                  // Try to update the specific installment using the positional operator
+                  updatedInstallments.find(inst => String(inst._id) === String(nextDuePaymentInstallmentId)).amount += Math.abs(extraPaymentAmount);
+
+
+
+                }
+
+
+              } else if (extraPaymentAmount > 0) {
+
+
+                console.log("extra payment is larger than zero");
+
+
+
+
+
+
+                updatedInstallments.reverse().forEach(inst => {
+                  if (inst.amount > extraPayment && !inst.paid) { 
+                    
+                    console.log("inside if part");
+                    
+                    return; }
+                  else if (inst.amount <= extraPayment && !inst.paid) {
+                    console.log("inside else part of installment update");
+
+                    const currentInstallmentId = inst._id;
+                    updatedInstallments.find(i => String(i._id) === String(currentInstallmentId)).paid = true;
+                    extraPayment -= inst.amount;
+                  }
+
+                })
+
+                updatedInstallments.reverse();
+
+                console.log(updatedInstallments, "updated installments");
+
+
+
               }
 
               // Validate installments before updating
@@ -212,7 +273,7 @@ exports.updatePayment = async (req, res) => {
               const updatedAgreement = await Agreement.findByIdAndUpdate(
                 payment.agreementId,
                 {
-                  extraPayment: newExtraPayment,
+                  extraPayment: extraPayment,
                   installments: updatedInstallments
                 },
                 { new: true, runValidators: true }
@@ -237,7 +298,7 @@ exports.updatePayment = async (req, res) => {
 
 
 
-                    // Update lot statuses to "reserved" using direct model access
+                    // Update lot statuses from "reserved" to "sold" after agreement completion
                     if (lotIds.length > 0) {
 
 
@@ -264,11 +325,55 @@ exports.updatePayment = async (req, res) => {
                   }
 
 
+                } else {
+
+
+                  const allInstallments = currentAgreement.installments || [];
+                  const allPaid = allInstallments.every(inst => inst.paid);
+
+                  if (allPaid) {
+                    console.log(`All installments paid for agreement ${payment.agreementId}`);
+                    await Agreement.findByIdAndUpdate(payment.agreementId,
+                      { status: 'Completed' }, { new: true, runValidators: true })
+
+                    const lotIds = payment.lots ? payment.lots.split(',').map(id => id.trim()) : [];
+                    console.log('Lot IDs to update:', lotIds);
+
+
+
+
+
+                    // Update lot statuses from "reserved" to "sold" after agreement completion
+                    if (lotIds.length > 0) {
+
+
+
+
+                      for (const lotId of lotIds) {
+                        try {
+                          const updatedLot = await Lot.findByIdAndUpdate(
+                            lotId,
+                            { status: 'sold' },
+                            { new: true }
+                          );
+                          if (updatedLot) {
+                            console.log(`Updated lot ${lotId} status to sold`);
+                          } else {
+                            console.error(`Lot ${lotId} not found`);
+                          }
+                        } catch (lotError) {
+                          console.error(`Failed to update lot ${lotId}:`, lotError.message);
+                        }
+                      }
+                    }
+
+                  }
+
                 }
               }
 
               if (updatedAgreement) {
-                console.log(`Updated agreement ${payment.agreementId} extraPayment from ${currentExtraPayment} to ${newExtraPayment} (Payment Type: ${payment.paymentType})`);
+                console.log(`Updated agreement ${payment.agreementId} `);
               } else {
                 console.error('Failed to update agreement - no updated document returned');
               }

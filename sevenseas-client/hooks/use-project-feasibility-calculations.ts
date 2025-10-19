@@ -7,7 +7,7 @@ export const useProjectFeasibilityCalculations = (inputs: ProjectFeasibilityInpu
 
     
     // Area calculations according to specification
-    const commonReserveArea = inputs.landExtent > 160 ? inputs.landExtent * 1.0 : 0; // If Yes(Land Extent * 100%)
+    const commonReserveArea = inputs.landExtent > 160 ? inputs.landExtent * 0.1 : 0; // If Yes(Land Extent * 100%)
     const nonSaleableExtent = inputs.landExtent * (inputs.nonSaleable / 100); // Land Extent – (Land Extent * Non-Saleable Percentage)
     const sellableExtent = inputs.landExtent - (nonSaleableExtent + commonReserveArea); // Land Extent – (Non-Saleable Extent + Common ReserveArea)
 

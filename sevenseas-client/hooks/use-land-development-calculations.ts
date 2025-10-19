@@ -34,7 +34,7 @@ export interface LandDevelopmentResults {
 export const useLandDevelopmentCalculations = (inputs: LandDevelopmentInputs): LandDevelopmentResults => {
   return useMemo(() => {
     // Common Reserve Area calculation
-    const commonReserveArea = inputs.landExtent > 160 ? inputs.landExtent * 1.0 : 0
+    const commonReserveArea = inputs.landExtent > 160 ? inputs.landExtent * 0.1 : 0
 
     // Non-Saleable Extent
     const nonSaleableExtent = inputs.landExtent * (inputs.nonSaleablePercentage / 100)

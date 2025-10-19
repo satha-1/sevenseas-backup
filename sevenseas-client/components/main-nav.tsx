@@ -179,14 +179,7 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("sales_management", "Discount Management", "index"),
       group: "sales_management",
     },
-        {
-      title: "Sales Performance",
-      href: "/sales-performance",
-      icon: <BarChart3 className="h-5 w-5" />,
-      active: pathname === "/sales-performance",
-      visible: hasActivePermission("analytics_reporting", "Sales Performance", "index"),
-      group: "analytics_reporting",
-    },
+       
     /*{
       title: "Reports",
       href: "/reports",
