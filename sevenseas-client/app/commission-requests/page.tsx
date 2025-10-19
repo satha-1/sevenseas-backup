@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Grid3X3,
   List,
+  RefreshCw,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -43,10 +44,11 @@ import { Separator } from "@/components/ui/separator"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { useCommissionRequests } from "@/hooks/use-commission-requests"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import type { CommissionRequest, CommissionEntry } from "@/types/CommissionRequest"
 import type { Agreement, Installment } from "@/types/Agreement"
 import { Textarea } from "@/components/ui/textarea"
+import { RoleGuard } from "@/components/role-guard"
 
 // Helper functions
 const formatCurrency = (amount?: number) => {
@@ -74,11 +76,18 @@ const formatPercentage = (percentage: number) => {
 
 const getStatusBadge = (status: string) => {
   switch (status) {
-    case "approved":
+    case "approvedManager":
+      return (
+        <Badge variant="default" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+          <CheckCircle className="h-3 w-3 mr-1" />
+          Approved by Manager
+        </Badge>
+      )
+    case "approvedAdmin":
       return (
         <Badge variant="default" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
           <CheckCircle className="h-3 w-3 mr-1" />
-          Approved
+          Approved by Admin
         </Badge>
       )
     case "rejected":
@@ -101,21 +110,27 @@ const getStatusBadge = (status: string) => {
 
 const CommissionRequestCard = ({
   request,
-  onApprove,
+  onApproveByManager,
+  onApproveByAdmin,
   onReject,
   isUpdating,
+  isValidating = false,
   isCompact = false,
 }: {
   request: CommissionRequest
-  onApprove: (id: string) => void
+  onApproveByManager: (id: string) => void
+  onApproveByAdmin: (id: string) => void
   onReject: (id: string, message: string) => void
   isUpdating: boolean
+  isValidating?: boolean
   isCompact?: boolean
 }) => {
   const [showDetails, setShowDetails] = useState(false)
-  const [showApprovalDialog, setShowApprovalDialog] = useState(false)
+  const [showManagerApprovalDialog, setShowManagerApprovalDialog] = useState(false)
+  const [showAdminApprovalDialog, setShowAdminApprovalDialog] = useState(false)
   const [showRejectionDialog, setShowRejectionDialog] = useState(false)
   const [rejectionMessage, setRejectionMessage] = useState("")
+  const [justUpdated, setJustUpdated] = useState(false)
 
   const agreement = typeof request.agreementId === "string" ? null : (request.agreementId as Agreement)
   const totalCommissionAmount = agreement?.totalBeforeDiscount
@@ -124,9 +139,18 @@ const CommissionRequestCard = ({
 
   const creator = typeof request.createdBy === "string" ? null : request.createdBy
 
-  const handleApprove = () => {
-    onApprove(request._id)
-    setShowApprovalDialog(false)
+  const handleApproveByManager = () => {
+    onApproveByManager(request._id)
+    setShowManagerApprovalDialog(false)
+    setJustUpdated(true)
+    setTimeout(() => setJustUpdated(false), 2000)
+  }
+
+  const handleApproveByAdmin = () => {
+    onApproveByAdmin(request._id)
+    setShowAdminApprovalDialog(false)
+    setJustUpdated(true)
+    setTimeout(() => setJustUpdated(false), 2000)
   }
 
   const handleReject = () => {
@@ -227,7 +251,11 @@ const CommissionRequestCard = ({
             </div>
           </CardContent>
         </Card> */}
-        <Card className="hover:shadow-md transition-shadow h-full flex flex-col">
+        <Card className={`hover:shadow-md transition-all duration-300 h-full flex flex-col ${
+          isValidating ? 'ring-1 ring-blue-200 dark:ring-blue-800 animate-pulse' : ''
+        } ${
+          justUpdated ? 'ring-2 ring-green-400 shadow-lg scale-[1.02]' : ''
+        }`}>
           <CardContent className="p-4 flex flex-col flex-1">
             <div>
               <div className="flex items-center justify-between mb-3">
@@ -254,16 +282,32 @@ const CommissionRequestCard = ({
                 </div>
               )}
 
-              {request.status === "approved" && (
+              {request.status === "approvedManager" && (
+                <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-950/50 rounded-lg border border-blue-200 dark:border-blue-800/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-1 bg-blue-100 dark:bg-blue-900/50 rounded-full flex-shrink-0">
+                      <CheckCircle className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-1">Approved by Sales Manager</p>
+                      <p className="text-xs text-blue-600 dark:text-blue-400">
+                        Commission request has been approved by the sales manager.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {request.status === "approvedAdmin" && (
                 <div className="mb-3 p-3 bg-green-50 dark:bg-green-950/50 rounded-lg border border-green-200 dark:border-green-800/50">
                   <div className="flex items-center gap-3">
                     <div className="p-1 bg-green-100 dark:bg-green-900/50 rounded-full flex-shrink-0">
                       <CheckCircle className="h-3 w-3 text-green-600 dark:text-green-400" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs font-semibold text-green-700 dark:text-green-300 mb-1">Request Approved</p>
+                      <p className="text-xs font-semibold text-green-700 dark:text-green-300 mb-1">Approved by Admin</p>
                       <p className="text-xs text-green-600 dark:text-green-400">
-                        Commission request has been successfully approved and processed.
+                        Commission request has been approved by the admin and is fully processed.
                       </p>
                     </div>
                   </div>
@@ -284,12 +328,22 @@ const CommissionRequestCard = ({
             {/* This div will push the buttons to the bottom */}
             <div className="mt-auto">
               <div className="flex items-center justify-between">
+              <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Commission Requests", action: "view" }
+                  ]}
+                >
                 <Button variant="ghost" size="sm" onClick={() => setShowDetails(true)}>
                   <Eye className="mr-1 h-3 w-3" />
                   Details
                 </Button>
-
-                {request.status === "pending" && (
+                </RoleGuard>
+                <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Commission Requests", action: "approve" }
+                  ]}
+                >
+                {(request.status === "pending" || request.status === "approvedManager") && (
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
@@ -300,16 +354,31 @@ const CommissionRequestCard = ({
                     >
                       <X className="h-3 w-3" />
                     </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => setShowApprovalDialog(true)}
-                      disabled={isUpdating}
-                      className="bg-green-600 hover:bg-green-700 h-8 px-2"
-                    >
-                      <Check className="h-3 w-3" />
-                    </Button>
+                    {request.status === "pending" && (
+                      <Button
+                        size="sm"
+                        onClick={() => setShowManagerApprovalDialog(true)}
+                        disabled={isUpdating}
+                        className="bg-blue-600 hover:bg-blue-700 h-8 px-2"
+                        title="Approve by Manager"
+                      >
+                        <Check className="h-3 w-3" />
+                      </Button>
+                    )}
+                    {request.status === "approvedManager" && (
+                      <Button
+                        size="sm"
+                        onClick={() => setShowAdminApprovalDialog(true)}
+                        disabled={isUpdating}
+                        className="bg-green-600 hover:bg-green-700 h-8 px-2"
+                        title="Approve by Admin"
+                      >
+                        <Check className="h-3 w-3" />
+                      </Button>
+                    )}
                   </div>
                 )}
+                </RoleGuard>
               </div>
             </div>
           </CardContent>
@@ -461,7 +530,7 @@ const CommissionRequestCard = ({
               <Button variant="outline" onClick={() => setShowDetails(false)}>
                 Close
               </Button>
-              {request.status === "pending" && (
+              {(request.status === "pending" || request.status === "approvedManager") && (
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -475,17 +544,32 @@ const CommissionRequestCard = ({
                     <X className="mr-2 h-4 w-4" />
                     Reject
                   </Button>
-                  <Button
-                    onClick={() => {
-                      setShowDetails(false)
-                      setShowApprovalDialog(true)
-                    }}
-                    disabled={isUpdating}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    <Check className="mr-2 h-4 w-4" />
-                    Approve
-                  </Button>
+                  {request.status === "pending" && (
+                    <Button
+                      onClick={() => {
+                        setShowDetails(false)
+                        setShowManagerApprovalDialog(true)
+                      }}
+                      disabled={isUpdating}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      <Check className="mr-2 h-4 w-4" />
+                      Approve by Manager
+                    </Button>
+                  )}
+                  {request.status === "approvedManager" && (
+                    <Button
+                      onClick={() => {
+                        setShowDetails(false)
+                        setShowAdminApprovalDialog(true)
+                      }}
+                      disabled={isUpdating}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <Check className="mr-2 h-4 w-4" />
+                      Approve by Admin
+                    </Button>
+                  )}
                 </div>
               )}
             </DialogFooter>
@@ -493,30 +577,87 @@ const CommissionRequestCard = ({
         </Dialog>
 
         {/* Approval Dialog */}
-        <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+        {/* Manager Approval Dialog */}
+        <Dialog open={showManagerApprovalDialog} onOpenChange={setShowManagerApprovalDialog}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Approve Commission Request</DialogTitle>
+              <DialogTitle>Manager Approval Required</DialogTitle>
               <DialogDescription>
-                Are you sure you want to approve this commission request? This action cannot be undone.
+                Are you sure you want to approve this commission request as a sales manager? 
+                This will move the request to the next approval stage.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <span>Total Commission Amount:</span>
-                <span className="font-bold text-green-600">{formatCurrency(totalCommissionAmount)}</span>
+            <div className="space-y-4">
+              <div className="p-4 bg-blue-50 dark:bg-blue-950/50 rounded-lg border border-blue-200 dark:border-blue-800/50">
+                <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">Commission Summary</h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-blue-700 dark:text-blue-300">Total Commission Amount:</span>
+                    <span className="font-bold text-blue-800 dark:text-blue-200">{formatCurrency(totalCommissionAmount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-blue-700 dark:text-blue-300">Commission Percentage:</span>
+                    <span className="font-medium text-blue-800 dark:text-blue-200">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-blue-700 dark:text-blue-300">Requested by:</span>
+                    <span className="font-medium text-blue-800 dark:text-blue-200">{creator?.name || "N/A"}</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span>Commission Percentage:</span>
-                <span className="font-medium">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
+              <div className="text-xs text-muted-foreground">
+                ⚠️ After manager approval, this request will require final admin approval to process payments.
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowApprovalDialog(false)}>
+              <Button variant="outline" onClick={() => setShowManagerApprovalDialog(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleApprove} disabled={isUpdating} className="bg-green-600 hover:bg-green-700">
-                {isUpdating ? "Approving..." : "Approve"}
+              <Button onClick={handleApproveByManager} disabled={isUpdating} className="bg-blue-600 hover:bg-blue-700">
+                {isUpdating ? "Approving..." : "Approve as Manager"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Admin Approval Dialog */}
+        <Dialog open={showAdminApprovalDialog} onOpenChange={setShowAdminApprovalDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Final Admin Approval</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to give final admin approval? This will immediately process 
+                the commission payments and complete the request.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="p-4 bg-green-50 dark:bg-green-950/50 rounded-lg border border-green-200 dark:border-green-800/50">
+                <h4 className="font-semibold text-green-800 dark:text-green-200 mb-2">Final Commission Processing</h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-green-700 dark:text-green-300">Total Commission Amount:</span>
+                    <span className="font-bold text-green-800 dark:text-green-200">{formatCurrency(totalCommissionAmount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-green-700 dark:text-green-300">Commission Percentage:</span>
+                    <span className="font-medium text-green-800 dark:text-green-200">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-green-700 dark:text-green-300">Status:</span>
+                    <span className="font-medium text-green-800 dark:text-green-200">Manager Approved ✓</span>
+                  </div>
+                </div>
+              </div>
+              <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+                ⚠️ This action cannot be undone. Commission entries will be created and processed immediately.
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowAdminApprovalDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleApproveByAdmin} disabled={isUpdating} className="bg-green-600 hover:bg-green-700">
+                {isUpdating ? "Processing..." : "Final Admin Approval"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -692,11 +833,16 @@ const CommissionRequestCard = ({
         </CardContent>
 
         <CardFooter className="flex justify-between pt-4 bg-muted/20">
+        <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "req_commission", action: "view" }
+                  ]}
+                >
           <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
             <Eye className="mr-2 h-4 w-4" />
             View Details
           </Button>
-
+          </RoleGuard>
           {request.status === "pending" && (
             <div className="flex gap-2">
               <Button
@@ -711,12 +857,12 @@ const CommissionRequestCard = ({
               </Button>
               <Button
                 size="sm"
-                onClick={() => setShowApprovalDialog(true)}
+                onClick={() => setShowManagerApprovalDialog(true)}
                 disabled={isUpdating}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-blue-600 hover:bg-blue-700"
               >
                 <Check className="mr-2 h-4 w-4" />
-                Approve
+                Approve by Manager
               </Button>
             </div>
           )}
@@ -780,13 +926,13 @@ const CommissionRequestCard = ({
                 <Button
                   onClick={() => {
                     setShowDetails(false)
-                    setShowApprovalDialog(true)
+                    setShowManagerApprovalDialog(true)
                   }}
                   disabled={isUpdating}
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-blue-600 hover:bg-blue-700"
                 >
                   <Check className="mr-2 h-4 w-4" />
-                  Approve
+                  Approve by Manager
                 </Button>
               </div>
             )}
@@ -794,35 +940,7 @@ const CommissionRequestCard = ({
         </DialogContent>
       </Dialog>
 
-      {/* Approval Dialog */}
-      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Approve Commission Request</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to approve this commission request? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <span>Total Commission Amount:</span>
-              <span className="font-bold text-green-600">{formatCurrency(totalCommissionAmount)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Commission Percentage:</span>
-              <span className="font-medium">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowApprovalDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleApprove} disabled={isUpdating} className="bg-green-600 hover:bg-green-700">
-              {isUpdating ? "Approving..." : "Approve"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
 
       {/* Rejection Dialog */}
       <Dialog open={showRejectionDialog} onOpenChange={handleCloseRejectionDialog}>
@@ -865,17 +983,20 @@ const CommissionRequestCard = ({
 // Table Row Component for list view
 const CommissionRequestTableRow = ({
   request,
-  onApprove,
+  onApproveByManager,
+  onApproveByAdmin,
   onReject,
   isUpdating,
 }: {
   request: CommissionRequest
-  onApprove: (id: string) => void
+  onApproveByManager: (id: string) => void
+  onApproveByAdmin: (id: string) => void
   onReject: (id: string, message: string) => void
   isUpdating: boolean
 }) => {
   const [showDetails, setShowDetails] = useState(false)
-  const [showApprovalDialog, setShowApprovalDialog] = useState(false)
+  const [showManagerApprovalDialog, setShowManagerApprovalDialog] = useState(false)
+  const [showAdminApprovalDialog, setShowAdminApprovalDialog] = useState(false)
   const [showRejectionDialog, setShowRejectionDialog] = useState(false)
   const [rejectionMessage, setRejectionMessage] = useState("")
 
@@ -885,9 +1006,14 @@ const CommissionRequestTableRow = ({
     : 0
   const creator = typeof request.createdBy === "string" ? null : request.createdBy
 
-  const handleApprove = () => {
-    onApprove(request._id)
-    setShowApprovalDialog(false)
+  const handleApproveByManager = () => {
+    onApproveByManager(request._id)
+    setShowManagerApprovalDialog(false)
+  }
+
+  const handleApproveByAdmin = () => {
+    onApproveByAdmin(request._id)
+    setShowAdminApprovalDialog(false)
   }
 
   const handleReject = () => {
@@ -933,13 +1059,28 @@ const CommissionRequestTableRow = ({
                 </div>
               </div>
             )}
-            {request.status === "approved" && (
+            {request.status === "approvedManager" && (
+              <div className="max-w-[280px]">
+                <div className="text-xs bg-blue-50 dark:bg-blue-950/50 px-3 py-2 rounded-md border border-blue-200 dark:border-blue-800/50">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-3 w-3 text-blue-500 flex-shrink-0" />
+                    <div className="flex-1">
+                      <p className="font-medium text-blue-700 dark:text-blue-300">Approved by Sales Manager</p>
+                      {formatDate(request.updatedAt) && (
+                        <p className="text-blue-600 dark:text-blue-400 mt-1">{formatDate(request.updatedAt)}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            {request.status === "approvedAdmin" && (
               <div className="max-w-[280px]">
                 <div className="text-xs bg-green-50 dark:bg-green-950/50 px-3 py-2 rounded-md border border-green-200 dark:border-green-800/50">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="h-3 w-3 text-green-500 flex-shrink-0" />
                     <div className="flex-1">
-                      <p className="font-medium text-green-700 dark:text-green-300">Approved & Processing</p>
+                      <p className="font-medium text-green-700 dark:text-green-300">Approved by Admin</p>
                       {formatDate(request.updatedAt) && (
                         <p className="text-green-600 dark:text-green-400 mt-1">{formatDate(request.updatedAt)}</p>
                       )}
@@ -956,7 +1097,7 @@ const CommissionRequestTableRow = ({
             <Button variant="ghost" size="sm" onClick={() => setShowDetails(true)}>
               <Eye className="h-4 w-4" />
             </Button>
-            {request.status === "pending" && (
+            {(request.status === "pending" || request.status === "approvedManager") && (
               <>
                 <Button
                   variant="ghost"
@@ -967,14 +1108,28 @@ const CommissionRequestTableRow = ({
                 >
                   <X className="h-4 w-4" />
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() => setShowApprovalDialog(true)}
-                  disabled={isUpdating}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  <Check className="h-4 w-4" />
-                </Button>
+                {request.status === "pending" && (
+                  <Button
+                    size="sm"
+                    onClick={() => setShowManagerApprovalDialog(true)}
+                    disabled={isUpdating}
+                    className="bg-blue-600 hover:bg-blue-700"
+                    title="Approve by Manager"
+                  >
+                    <Check className="h-4 w-4" />
+                  </Button>
+                )}
+                {request.status === "approvedManager" && (
+                  <Button
+                    size="sm"
+                    onClick={() => setShowAdminApprovalDialog(true)}
+                    disabled={isUpdating}
+                    className="bg-green-600 hover:bg-green-700"
+                    title="Approve by Admin"
+                  >
+                    <Check className="h-4 w-4" />
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -1009,12 +1164,27 @@ const CommissionRequestTableRow = ({
                   <span className="text-muted-foreground">Created:</span>
                   <span>{formatDate(request.createdAt)}</span>
                 </div>
-                {request.status === "approved" && (
+                {request.status === "approvedManager" && (
+                  <div className="flex flex-col pt-2 border-t border-muted">
+                    <span className="text-muted-foreground">Status:</span>
+                    <div className="flex items-center gap-2 mt-1">
+                      <CheckCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <span className="text-blue-600 dark:text-blue-400 font-medium">Approved by Sales Manager</span>
+                    </div>
+                    {formatDate(request.updatedAt) && (
+                      <span className="text-xs text-blue-500 dark:text-blue-400 mt-1">
+                        Approved on {formatDate(request.updatedAt)}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {request.status === "approvedAdmin" && (
                   <div className="flex flex-col pt-2 border-t border-muted">
                     <span className="text-muted-foreground">Status:</span>
                     <div className="flex items-center gap-2 mt-1">
                       <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                      <span className="text-green-600 dark:text-green-400 font-medium">Approved & Processing</span>
+                      <span className="text-green-600 dark:text-green-400 font-medium">Approved by Admin</span>
                     </div>
                     {formatDate(request.updatedAt) && (
                       <span className="text-xs text-green-500 dark:text-green-400 mt-1">
@@ -1143,43 +1313,100 @@ const CommissionRequestTableRow = ({
               <Button
                 onClick={() => {
                   setShowDetails(false)
-                  setShowApprovalDialog(true)
+                  setShowManagerApprovalDialog(true)
                 }}
                 disabled={isUpdating}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-blue-600 hover:bg-blue-700"
               >
                 <Check className="mr-2 h-4 w-4" />
-                Approve
+                Approve by Manager
               </Button>
             </div>
           )}
         </DialogFooter>
       </Dialog>
 
-      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+      {/* Manager Approval Dialog */}
+      <Dialog open={showManagerApprovalDialog} onOpenChange={setShowManagerApprovalDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve Commission Request</DialogTitle>
+            <DialogTitle>Manager Approval Required</DialogTitle>
             <DialogDescription>
-              Are you sure you want to approve this commission request? This action cannot be undone.
+              Are you sure you want to approve this commission request as a sales manager? 
+              This will move the request to the next approval stage.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <span>Total Commission Amount:</span>
-              <span className="font-bold text-green-600">{formatCurrency(totalCommissionAmount)}</span>
+          <div className="space-y-4">
+            <div className="p-4 bg-blue-50 dark:bg-blue-950/50 rounded-lg border border-blue-200 dark:border-blue-800/50">
+              <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">Commission Summary</h4>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-blue-700 dark:text-blue-300">Total Commission Amount:</span>
+                  <span className="font-bold text-blue-800 dark:text-blue-200">{formatCurrency(totalCommissionAmount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-blue-700 dark:text-blue-300">Commission Percentage:</span>
+                  <span className="font-medium text-blue-800 dark:text-blue-200">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-blue-700 dark:text-blue-300">Requested by:</span>
+                  <span className="font-medium text-blue-800 dark:text-blue-200">{creator?.name || "N/A"}</span>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span>Commission Percentage:</span>
-              <span className="font-medium">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
+            <div className="text-xs text-muted-foreground">
+              ⚠️ After manager approval, this request will require final admin approval to process payments.
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowApprovalDialog(false)}>
+            <Button variant="outline" onClick={() => setShowManagerApprovalDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={handleApprove} disabled={isUpdating} className="bg-green-600 hover:bg-green-700">
-              {isUpdating ? "Approving..." : "Approve"}
+            <Button onClick={handleApproveByManager} disabled={isUpdating} className="bg-blue-600 hover:bg-blue-700">
+              {isUpdating ? "Approving..." : "Approve as Manager"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin Approval Dialog */}
+      <Dialog open={showAdminApprovalDialog} onOpenChange={setShowAdminApprovalDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Final Admin Approval</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to give final admin approval? This will immediately process 
+              the commission payments and complete the request.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 bg-green-50 dark:bg-green-950/50 rounded-lg border border-green-200 dark:border-green-800/50">
+              <h4 className="font-semibold text-green-800 dark:text-green-200 mb-2">Final Commission Processing</h4>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-green-700 dark:text-green-300">Total Commission Amount:</span>
+                  <span className="font-bold text-green-800 dark:text-green-200">{formatCurrency(totalCommissionAmount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-green-700 dark:text-green-300">Commission Percentage:</span>
+                  <span className="font-medium text-green-800 dark:text-green-200">{formatPercentage(request.commissionTotalPercentageInRequest)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-green-700 dark:text-green-300">Status:</span>
+                  <span className="font-medium text-green-800 dark:text-green-200">Manager Approved ✓</span>
+                </div>
+              </div>
+            </div>
+            <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+              ⚠️ This action cannot be undone. Commission entries will be created and processed immediately.
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAdminApprovalDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleApproveByAdmin} disabled={isUpdating} className="bg-green-600 hover:bg-green-700">
+              {isUpdating ? "Processing..." : "Final Admin Approval"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1298,7 +1525,7 @@ const Pagination = ({
 // Main Page Component
 export default function CommissionRequestsManagementPage() {
   const router = useRouter()
-  const { toast } = useToast()
+  
   const [searchQuery, setSearchQuery] = useState("")
   const [activeTab, setActiveTab] = useState("all")
   const [statusFilter, setStatusFilter] = useState<string | null>(null)
@@ -1307,13 +1534,35 @@ export default function CommissionRequestsManagementPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(12) // Configurable items per page
 
-  const { requests, pagination, isLoading, isError, error, updateCommissionRequest } = useCommissionRequests({
+  const { requests, pagination, isLoading, isValidating, isError, error, updateCommissionRequest, mutate } = useCommissionRequests({
     limit: 50,
     sort: "-createdAt",
+    refreshInterval: 60000, // Refresh every 60 seconds (reduced frequency since we have manual refreshes)
   })
 
-  const handleApprove = async (requestId: string) => {
-    if (isUpdating) return // Prevent multiple simultaneous requests
+  const handleApproveByManager = async (requestId: string) => {
+    if (isUpdating) return
+
+    setIsUpdating(true)
+    try {
+      await updateCommissionRequest(requestId, {
+        status: "approvedManager",
+      })
+
+      // Automatically refresh data after successful action (non-blocking)
+      mutate()
+
+      toast.success("Commission request has been approved by sales manager and is now ready for admin review.")
+    } catch (error: any) {
+      console.error("Error approving commission request:", error)
+      toast.error(error.message || "Failed to approve commission request as manager")
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const handleApproveByAdmin = async (requestId: string) => {
+    if (isUpdating) return
 
     setIsUpdating(true)
     try {
@@ -1323,59 +1572,49 @@ export default function CommissionRequestsManagementPage() {
       const agreementAmount = agreement?.totalPayment || 0
 
       await updateCommissionRequest(requestId, {
-        status: "approved",
+        status: "approvedAdmin",
         agreementAmount,
       })
 
-      toast({
-        id: "success",
-        title: "Success",
-        description: "Commission request approved successfully!",
-      })
+      // Automatically refresh data after successful action (non-blocking)
+      mutate()
+
+      toast.success("✅ Commission request has been fully approved and processed.")
     } catch (error: any) {
       console.error("Error approving commission request:", error)
-      toast({
-        id: "error",
-        title: "Error",
-        description: error.message || "Failed to approve commission request",
-        variant: "destructive",
-      })
+      toast.error(error.message || "Failed to approve commission request as admin")
     } finally {
       setIsUpdating(false)
     }
   }
 
   const handleReject = async (requestId: string, rejectionMessage: string) => {
-    if (isUpdating) return // Prevent multiple simultaneous requests
+    if (isUpdating) return
 
     setIsUpdating(true)
     try {
       await updateCommissionRequest(requestId, {
         status: "rejected",
-        rejectionMessage: rejectionMessage || "No reason provided",
       })
 
-      toast({
-        id: "success",
-        title: "Success",
-        description: "Commission request rejected successfully!",
-      })
+      // Automatically refresh data after successful action (non-blocking)
+      mutate()
+
+      toast.success("Commission request has been rejected.")
     } catch (error: any) {
       console.error("Error rejecting commission request:", error)
-      toast({
-        id: "error",
-        title: "Error",
-        description: error.message || "Failed to reject commission request",
-        variant: "destructive",
-      })
+      toast.error(error.message || "Failed to reject commission request")
     } finally {
       setIsUpdating(false)
     }
   }
 
+  // Extract requests data from the API response
+  const requestsData = Array.isArray(requests) ? requests : (requests?.data ?? [])
+
   // Filter requests based on search query, active tab, and status filter
-  const filteredRequests = (requests || []).filter(
-    (request: { createdBy: any; agreementId: Agreement; _id: string; status: string; message: string }) => {
+  const filteredRequests = requestsData.filter(
+    (request: CommissionRequest) => {
       const creator = typeof request.createdBy === "string" ? null : request.createdBy
       const agreement = typeof request.agreementId === "string" ? null : (request.agreementId as Agreement)
 
@@ -1390,7 +1629,8 @@ export default function CommissionRequestsManagementPage() {
       const matchesTab =
         activeTab === "all" ||
         (activeTab === "pending" && request.status === "pending") ||
-        (activeTab === "approved" && request.status === "approved") ||
+        (activeTab === "approvedManager" && request.status === "approvedManager") ||
+        (activeTab === "approvedAdmin" && request.status === "approvedAdmin") ||
         (activeTab === "rejected" && request.status === "rejected")
 
       const matchesStatus = statusFilter === null || request.status === statusFilter
@@ -1422,7 +1662,7 @@ export default function CommissionRequestsManagementPage() {
   }
 
   // Get unique statuses for filter
-  const uniqueStatuses = Array.from(new Set((requests || []).map((request: { status: any }) => request.status)))
+  const uniqueStatuses = Array.from(new Set(requestsData.map((request: CommissionRequest) => request.status)))
 
   if (isError) {
     return (
@@ -1480,7 +1720,8 @@ export default function CommissionRequestsManagementPage() {
                 <CommissionRequestTableRow
                   key={request._id}
                   request={request}
-                  onApprove={handleApprove}
+                  onApproveByManager={handleApproveByManager}
+                  onApproveByAdmin={handleApproveByAdmin}
                   onReject={handleReject}
                   isUpdating={isUpdating}
                 />
@@ -1491,15 +1732,18 @@ export default function CommissionRequestsManagementPage() {
       )
     }
 
+    // Grid / compact card view
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-        {paginatedRequests.map((request) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {paginatedRequests.map((request: CommissionRequest) => (
           <CommissionRequestCard
             key={request._id}
             request={request}
-            onApprove={handleApprove}
+            onApproveByManager={handleApproveByManager}
+            onApproveByAdmin={handleApproveByAdmin}
             onReject={handleReject}
             isUpdating={isUpdating}
+            isValidating={isValidating}
             isCompact={true}
           />
         ))}
@@ -1507,9 +1751,10 @@ export default function CommissionRequestsManagementPage() {
     )
   }
 
-  const pendingCount = (requests || []).filter((r: { status: string }) => r.status === "pending").length
-  const approvedCount = (requests || []).filter((r: { status: string }) => r.status === "approved").length
-  const rejectedCount = (requests || []).filter((r: { status: string }) => r.status === "rejected").length
+  const pendingCount = requestsData.filter((r: CommissionRequest) => r.status === "pending").length
+  const approvedManagerCount = requestsData.filter((r: CommissionRequest) => r.status === "approvedManager").length
+  const approvedAdminCount = requestsData.filter((r: CommissionRequest) => r.status === "approvedAdmin").length
+  const rejectedCount = requestsData.filter((r: CommissionRequest) => r.status === "rejected").length
 
   return (
     <div className="flex h-screen overflow-hidden bg-muted/40">
@@ -1530,6 +1775,12 @@ export default function CommissionRequestsManagementPage() {
                   onChange={(e) => handleSearchChange(e.target.value)}
                 />
               </div>
+              {isValidating && !isLoading && (
+                <div className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400">
+                  <RefreshCw className="h-3 w-3 animate-spin" />
+                  <span>Syncing...</span>
+                </div>
+              )}
               <UserNav />
             </div>
           </div>
@@ -1539,10 +1790,32 @@ export default function CommissionRequestsManagementPage() {
           <div className="container py-6 md:py-8">
             <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Commission Requests Management</h2>
-                <p className="text-muted-foreground">Review and manage commission requests from your team.</p>
+                <div className="flex items-center gap-3">
+                  <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Commission Requests Management</h2>
+                  {isLoading && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>Loading...</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-muted-foreground">
+                  Review and manage commission requests from your team. 
+                  <span className="text-xs ml-2">Auto-refreshes every 30 seconds</span>
+                </p>
               </div>
               <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => mutate()}
+                  disabled={isLoading || isValidating}
+                  title={isValidating ? "Refreshing data..." : "Refresh data"}
+                  className="flex items-center gap-2"
+                >
+                  <RefreshCw className={`h-4 w-4 ${(isLoading || isValidating) ? 'animate-spin' : ''}`} />
+                  {isValidating ? 'Refreshing...' : 'Refresh'}
+                </Button>
                 <div className="flex items-center border rounded-lg">
                   <Button
                     variant={viewMode === "grid" ? "default" : "ghost"}
@@ -1571,7 +1844,7 @@ export default function CommissionRequestsManagementPage() {
                   <DropdownMenuContent align="end" className="w-[200px]">
                     <DropdownMenuItem onClick={() => handleStatusFilterChange(null)}>All Statuses</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    {uniqueStatuses.map((status) => (
+                    {uniqueStatuses.map((status: string) => (
                       <DropdownMenuItem key={status} onClick={() => handleStatusFilterChange(status)}>
                         {status.charAt(0).toUpperCase() + status.slice(1)}
                       </DropdownMenuItem>
@@ -1583,14 +1856,16 @@ export default function CommissionRequestsManagementPage() {
 
             <Tabs defaultValue="all" value={activeTab} onValueChange={handleTabChange} className="space-y-4">
               <TabsList>
-                <TabsTrigger value="all">All ({requests?.length || 0})</TabsTrigger>
+                <TabsTrigger value="all">All ({requestsData?.length || 0})</TabsTrigger>
                 <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-                <TabsTrigger value="approved">Approved ({approvedCount})</TabsTrigger>
+                <TabsTrigger value="approvedManager">Approved by Sales Manager ({approvedManagerCount})</TabsTrigger>
+                <TabsTrigger value="approvedAdmin">Approved by Admin ({approvedAdminCount})</TabsTrigger>
                 <TabsTrigger value="rejected">Rejected ({rejectedCount})</TabsTrigger>
               </TabsList>
               <TabsContent value="all">{renderContent()}</TabsContent>
               <TabsContent value="pending">{renderContent()}</TabsContent>
-              <TabsContent value="approved">{renderContent()}</TabsContent>
+              <TabsContent value="approvedManager">{renderContent()}</TabsContent>
+              <TabsContent value="approvedAdmin">{renderContent()}</TabsContent>
               <TabsContent value="rejected">{renderContent()}</TabsContent>
             </Tabs>
 

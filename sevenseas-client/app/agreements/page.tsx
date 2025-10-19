@@ -36,8 +36,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-// import { useToast } from "@/components/ui/use-toast"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -78,6 +77,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Switch } from "@/components/ui/switch"
+import { RoleGuard } from "@/components/role-guard"
+import { errorMonitor } from "events"
+import TablePagination from "@/components/table-pagination"
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -391,7 +393,7 @@ const EditableAgreementRow = ({
   const [isSaving, setIsSaving] = useState(false)
   const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
-  const { toast } = useToast()
+  
   const { updateAgreement } = useAgreements()
   // const { updateLot } = useSiteLots(typeof agreement.siteId === "string" ? agreement.siteId : null) // This line can be kept or removed if updateLot is not used elsewhere. For safety, let's keep it as per "do not change anything else" but it won't be used for this specific logic.
   const { batchUpdate: batchUpdateLots } = useBatchLotOperations()
@@ -537,12 +539,7 @@ const EditableAgreementRow = ({
               await batchUpdateLots(lotUpdates)
             } catch (error) {
               console.error("Failed to batch update lot statuses:", error)
-              toast({
-                // id: "batch-lot-update-error",
-                variant: "destructive",
-                title: "Error updating lot statuses",
-                description: "Could not update status for associated lots. Agreement will still be saved.",
-              })
+              toast("Could not update status for associated lots. Agreement will still be saved.")
               // Depending on desired behavior, you might re-throw the error
               // or allow onSave(editedAgreement) to proceed.
               // The original code continued on individual lot update errors.
@@ -550,23 +547,14 @@ const EditableAgreementRow = ({
           }
         } else {
           console.warn("Site ID could not be determined for batch lot update. Skipping lot status updates.")
-          toast({
-            // id: "batch-lot-siteid-warning",
-            variant: "default",
-            title: "Lot status update skipped",
-            description: "Site ID could not be determined. Lot statuses were not updated.",
-          })
+          toast( "Site ID could not be determined. Lot statuses were not updated.")
         }
       }
 
       await onSave(editedAgreement)
+      toast.success("Agreement, "+ agreement.id.slice(-6) + ", updated/created successfully.")
     } catch (error) {
-      toast({
-        // id: "save-error",
-        variant: "destructive",
-        title: "Error saving changes",
-        description: "There was a problem saving your changes. Please try again.",
-      })
+      toast.error("There was a problem saving your changes. Please try again.")
     } finally {
       setIsSaving(false)
     }
@@ -586,7 +574,13 @@ const EditableAgreementRow = ({
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Pencil className="h-5 w-5 text-primary" />
+            <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
             <h3 className="text-lg font-semibold">Edit Agreement #{agreement.id.slice(-6)}</h3>
+            </RoleGuard>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handleCancel} disabled={isSaving}>
@@ -1005,9 +999,15 @@ const AgreementCard = ({
         </div>
       </CardContent>
       <CardFooter>
+      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
         <Button variant="outline" size="sm" className="w-full bg-transparent" onClick={onView}>
           View Details
         </Button>
+      </RoleGuard>
       </CardFooter>
     </Card>
   )
@@ -1066,7 +1066,7 @@ const PieChartComponent = ({ data, title }: { data: any[]; title: string }) => {
         <CardTitle className="text-lg">{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex justify-center">
-        <div className="relative h-[200px] w-[200px]">
+        <div className="relative h-[150px] w-[150px] sm:h-[200px] sm:w-[200px]">
           <svg width="100%" height="100%" viewBox="0 0 42 42" className="transform -rotate-90">
             <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#e9e9e9" strokeWidth="3"></circle>
 
@@ -1093,7 +1093,7 @@ const PieChartComponent = ({ data, title }: { data: any[]; title: string }) => {
             })}
 
             <g className="transform rotate-90">
-              <text x="50%" y="50%" className="text-xl" dominantBaseline="middle" textAnchor="middle">
+              <text x="50%" y="50%" className="text-lg sm:text-xl" dominantBaseline="middle" textAnchor="middle">
                 {total}
               </text>
             </g>
@@ -1130,8 +1130,10 @@ export default function AgreementsPage() {
   // console.log(`agreements page normal: ${agreements}`)
 
   const prefetchAgreement = usePrefetchAgreement()
-  const { toast } = useToast()
+  
   const isMobile = useMediaQuery("(max-width: 768px)")
+  const isTablet = useMediaQuery("(max-width: 1024px)")
+  const isSmallScreen = useMediaQuery("(max-width: 640px)")
   const [filteredAgreements, setFilteredAgreements] = useState<Agreement[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<AgreementStatus | "all">("all")
@@ -1143,6 +1145,8 @@ export default function AgreementsPage() {
   const [showAnalytics, setShowAnalytics] = useState(true)
   const [editingAgreementId, setEditingAgreementId] = useState<string | null>(null)
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState("10")
 
   const analytics = useMemo(() => {
     if (!agreements || agreements.length === 0) {
@@ -1319,6 +1323,30 @@ export default function AgreementsPage() {
     setFilteredAgreements(result)
   }, [agreements, searchTerm, statusFilter, sortBy, sortOrder, timeRange, dateRange])
 
+  // Pagination logic
+  const paginatedAgreements = useMemo(() => {
+    const startIndex = (currentPage - 1) * parseInt(itemsPerPage)
+    const endIndex = startIndex + parseInt(itemsPerPage)
+    return filteredAgreements.slice(startIndex, endIndex)
+  }, [filteredAgreements, currentPage, itemsPerPage])
+
+  // Status-specific paginated agreements
+  const getPaginatedAgreementsByStatus = (status: AgreementStatus) => {
+    const statusAgreements = filteredAgreements.filter(a => a.status === status)
+    const startIndex = (currentPage - 1) * parseInt(itemsPerPage)
+    const endIndex = startIndex + parseInt(itemsPerPage)
+    return statusAgreements.slice(startIndex, endIndex)
+  }
+
+  const getTotalAgreementsByStatus = (status: AgreementStatus) => {
+    return filteredAgreements.filter(a => a.status === status).length
+  }
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, statusFilter, timeRange, dateRange])
+
   const handleAgreementHover = (agreementId: string) => {
     prefetchAgreement(agreementId)
   }
@@ -1326,11 +1354,11 @@ export default function AgreementsPage() {
 const handleDownload = async (agreementId: string) => {
   const agreement = agreements?.find(a => a.id === agreementId)
   if (!agreement) {
-    toast({ variant: "destructive", title: "Agreement not found", description: "Could not find the agreement to download." })
+    toast("Could not find the agreement to download.")
     return
   }
 
-  toast({ title: "Generating PDF", description: "Preparing agreement PDF..." })
+  toast("Preparing agreement PDF...")
 
   try {
     const resp = await fetch("/agreement-template.html")
@@ -1530,13 +1558,10 @@ const handleDownload = async (agreementId: string) => {
     // cleanup
     host.remove()
 
-    toast({
-      title: "Download completed",
-      description: `Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`,
-    })
+    toast(`Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`)
   } catch (err) {
     console.error("PDF generation failed:", err)
-    toast({ variant: "destructive", title: "Download failed", description: "Failed to generate PDF. Please try again." })
+    toast("Failed to generate PDF. Please try again.")
   }
 }
 
@@ -1548,20 +1573,11 @@ const handleDownload = async (agreementId: string) => {
 
   const handleViewFullAgreement = async () => {
     if (!selectedAgreement) {
-      toast({
-        // id: "no-agreement-selected",
-        variant: "destructive",
-        title: "No Agreement Selected",
-        description: "Please select an agreement to view.",
-      })
+      toast("Please select an agreement to view.")
       return
     }
 
-    toast({
-      // id: "view-agreement-loading",
-      title: "Opening full agreement",
-      description: "Loading agreement document...",
-    })
+    toast("Loading agreement document...")
 
     try {
       // Load the HTML template
@@ -1712,316 +1728,447 @@ const handleDownload = async (agreementId: string) => {
 
       // Create the complete HTML document with PDF functionality
       const completeHtml = `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Sevenseas Real Estate - Sales Quotation</title>
-          <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-          <style>
-            body {
-              font-family: Arial, sans-serif;
-              margin: 0;
-              padding: 20px;
-              color: #333;
-              line-height: 1.4;
-            }
-            
-            .container {
-              max-width: none;
-              width: 100%;
-              margin: 0 auto;
-              border: 1px solid #ccc;
-              padding: 20px;
-              box-sizing: border-box;
-            }
-            
-            .header {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              border-bottom: 1px solid #4a7c39;
-              padding-bottom: 10px;
-              margin-bottom: 15px;
-            }
-            
-            .logo-container {
-              display: flex;
-              align-items: center;
-            }
-            
-            .logo {
-              width: 60px;
-              height: 60px;
-              margin-right: 10px;
-            }
-            
-            .company-name {
-              color: #4a7c39;
-            }
-            
-            .company-name h1 {
-              margin: 0;
-              font-size: 24px;
-              font-weight: normal;
-            }
-            
-            .company-name p {
-              margin: 0;
-              font-size: 14px;
-            }
-            
-            .slogan {
-              background-color: #4a7c39;
-              color: white;
-              padding: 10px 15px;
-              border-radius: 5px;
-              text-align: center;
-              max-width: 250px;
-            }
-            
-            .slogan p {
-              margin: 0;
-              font-size: 14px;
-            }
-            
-            .title {
-              text-align: center;
-              border: 1px solid #333;
-              padding: 8px;
-              margin: 15px 0;
-              font-weight: bold;
-              font-size: 16px;
-            }
-            
-            .project {
-              background-color: #b8c4e5;
-              text-align: center;
-              padding: 8px;
-              margin: 15px 0;
-              font-weight: bold;
-              font-size: 14px;
-            }
-            
-            .section-title {
-              background-color: #c2e0b2;
-              text-align: center;
-              padding: 8px;
-              margin: 15px 0;
-              font-weight: bold;
-              font-size: 14px;
-            }
-            
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 15px;
-              font-size: 13px;
-            }
-            
-            table, th, td {
-              border: 1px solid #999;
-            }
-            
-            th, td {
-              padding: 10px;
-              text-align: left;
-            }
-            
-            .side-by-side {
-              display: flex;
-              gap: 15px;
-              margin-bottom: 15px;
-              width: 100%;
-            }
-            
-            .side-by-side > div {
-              width: 50%;
-            }
-
-            .side-by-side table {
-              width: 100%;
-            }
-            
-            .footer {
-              margin-top: 16px;
-              font-size: 12px;
-            }
-            
-            .contact-bar {
-              background-color: #4a7c39;
-              color: white;
-              padding: 12px;
-              text-align: center;
-              border-radius: 5px;
-              margin: 15px 0;
-              font-size: 12px;
-            }
-            
-            .disclaimer {
-              font-size: 10px;
-              margin-top: 5px;
-              border-top: 1px solid #ccc;
-              padding-top: 5px;
-              display: flex;
-              justify-content: space-between;
-            }
-            
-            .date-section {
-              text-align: right;
-              margin: 20px 0;
-              font-size: 12px;
-            }
-            
-            .important-note {
-              font-size: 12px;
-              font-style: italic;
-              margin: 10px 0;
-            }
-            
-            .lot-row {
-              background-color: #e8f4e5;
-            }
-            
-            .total-row {
-              font-weight: bold;
-            }
-
-            .date-format {
-              font-family: "Times New Roman", Times, serif;
-              letter-spacing: 0.5px;
-            }
-
-            /* PDF Controls */
-            .pdf-controls {
-              position: fixed;
-              top: 20px;
-              right: 20px;
-              z-index: 1000;
-              background: white;
-              padding: 15px;
-              border-radius: 8px;
-              box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-              border: 1px solid #ddd;
-            }
-            
-            .pdf-controls button {
-              background: #4a7c39;
-              color: white;
-              border: none;
-              padding: 10px 20px;
-              border-radius: 5px;
-              cursor: pointer;
-              font-size: 14px;
-              margin-left: 8px;
-              font-weight: 500;
-            }
-            
-            .pdf-controls button:hover {
-              background: #3a6329;
-            }
-            
-            .pdf-controls button:disabled {
-              background: #ccc;
-              cursor: not-allowed;
-            }
-
-            /* PDF-specific styles */
-            @media print {
-              .pdf-controls {
-                display: none !important;
-              }
-              body {
-                padding: 0;
-              }
-              .container {
-                border: none;
-                padding: 0;
-                max-width: none;
-              }
-            }
-
-            /* Page break controls for PDF */
-            .page-break-before {
-              page-break-before: always;
-              break-before: page;
-            }
-            
-            .avoid-break {
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="pdf-controls">
-            <button onclick="downloadPDF()" id="downloadBtn">Download PDF</button>
-            <button onclick="window.print()">Print</button>
-          </div>
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Sevenseas Real Estate - Feasibility Report</title>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+        <style>
+          @page {
+            size: A4;
+            margin: 0;
+          }
+      
+          * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+          }
+      
+          body {
+            font-family: 'Arial', sans-serif;
+            color: #333;
+            background-color: #f5f5f5;
+            line-height: 1.4;
+            padding: 20px;
+          }
+      
+          .page-container {
+            width: 210mm;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: white;
+            padding: 12mm 15mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+          }
+      
+          /* PDF Controls */
+          .pdf-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            border: 1px solid #ddd;
+          }
           
-          <div id="agreement-content">
-            ${htmlTemplate
-              .replace("<body>", "")
-              .replace("</body>", "")
-              .replace("</html>", "")
-              .replace(/<!DOCTYPE html>[\s\S]*?<body[^>]*>/, "")}
-          </div>
-
-          <script>
-            function downloadPDF() {
-              const button = document.getElementById('downloadBtn');
-              button.disabled = true;
-              button.textContent = 'Generating PDF...';
-              
-              // Add page break before payment plan section
-              const paymentSection = document.querySelector('.section-title');
-              if (paymentSection && paymentSection.textContent.includes('Land Reservation / Payment Plan Details')) {
-                paymentSection.classList.add('page-break-before');
-              }
-              
-              const element = document.getElementById('agreement-content');
-              
-              const filename = 'Agreement_${selectedAgreement.id ? selectedAgreement.id.slice(-6) : "N/A"}_${buyer.fullName?.replace(/[^a-zA-Z0-9]/g, "_") || "Unknown"}.pdf';
-              
-              const opt = {
-                margin: [15, 15, 15, 15],
-                filename: filename,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { 
-                  scale: 2,
-                  useCORS: true,
-                  allowTaint: true,
-                  letterRendering: true,
-                  backgroundColor: '#ffffff',
-                  width: element.scrollWidth,
-                  height: element.scrollHeight
-                },
-                jsPDF: { 
-                  unit: 'mm', 
-                  format: 'a4', 
-                  orientation: 'portrait'
-                },
-                pagebreak: { 
-                  mode: ['css', 'legacy'],
-                  before: '.page-break-before',
-                  avoid: ['.avoid-break', 'table', 'tr']
-                }
-              };
-              
-              html2pdf().set(opt).from(element).save().then(() => {
-                button.disabled = false;
-                button.textContent = 'Download PDF';
-              }).catch((error) => {
-                console.error('PDF generation failed:', error);
-                button.disabled = false;
-                button.textContent = 'Download PDF';
-                alert('Failed to generate PDF. Please try again.');
-              });
+          .pdf-controls button {
+            background: #4a7c39;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 8px;
+            font-weight: 500;
+          }
+          
+          .pdf-controls button:hover {
+            background: #3a6329;
+          }
+          
+          .pdf-controls button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+          }
+      
+          /* Header */
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #4a7c39;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+          }
+      
+          .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+      
+          .logo {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+          }
+      
+          .company-name {
+            color: #4a7c39;
+          }
+      
+          .company-name h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: normal;
+          }
+      
+          .company-name p {
+            margin: 0;
+            font-size: 12px;
+          }
+      
+          .slogan {
+            background-color: #4a7c39;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 5px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 50px;
+          }
+      
+          .slogan p {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.4;
+          }
+      
+          .slogan em {
+            font-style: italic;
+            font-size: 11px;
+          }
+      
+          /* Title */
+          .title {
+            text-align: center;
+            border: 2px solid #333;
+            padding: 10px;
+            margin: 12px 0;
+            font-weight: bold;
+            font-size: 16px;
+            line-height: 1.2;
+          }
+      
+          /* Section Headers */
+          .section-title {
+            background-color: #c2e0b2;
+            text-align: center;
+            padding: 8px 10px;
+            margin: 10px 0 6px 0;
+            font-weight: bold;
+            font-size: 12px;
+            line-height: 1.2;
+          }
+      
+          /* Tables */
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 11px;
+          }
+      
+          table, th, td {
+            border: 1px solid #999;
+          }
+      
+          th, td {
+            padding: 8px;
+            vertical-align: middle;
+            line-height: 1.2;
+          }
+      
+          th {
+            background-color: #f2f6f2;
+            text-align: center;
+            font-weight: bold;
+            font-size: 11px;
+          }
+      
+          td {
+            font-size: 10.5px;
+          }
+      
+          td:first-child {
+            font-weight: 500;
+          }
+      
+          td strong {
+            font-weight: bold;
+          }
+      
+          .num {
+            text-align: right;
+            font-family: 'Consolas', 'Courier New', monospace;
+          }
+      
+          .category-row {
+            background-color: #e6f2e6;
+            font-weight: bold;
+            text-align: left;
+          }
+      
+          .category-row td {
+            vertical-align: middle;
+            padding: 8px;
+            line-height: 1.2;
+          }
+      
+          .subtotal-row {
+            background-color: #f9f9f9;
+            font-weight: bold;
+          }
+      
+          .subtotal-row td {
+            vertical-align: middle;
+            padding: 8px;
+            line-height: 1.2;
+          }
+      
+          /* Footer */
+          .footer {
+            margin-top: auto;
+            padding-top: 10px;
+          }
+      
+          .date-section {
+            text-align: right;
+            margin: 10px 0;
+            font-size: 11px;
+          }
+      
+          .date-section p {
+            margin: 2px 0;
+          }
+      
+          .date-section small {
+            font-size: 9px;
+            color: #666;
+          }
+      
+          .contact-bar {
+            background-color: #4a7c39;
+            color: white;
+            padding: 8px 10px;
+            text-align: center;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 9px;
+            line-height: 1.5;
+          }
+      
+          .disclaimer {
+            font-size: 9px;
+            margin-top: 8px;
+            border-top: 1px solid #ccc;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+      
+          /* Page break controls */
+          .page-break-before {
+            page-break-before: always;
+            break-before: page;
+          }
+          
+          .avoid-break {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+      
+          /* Print Styles */
+          @media print {
+            body {
+              margin: 0;
+              padding: 0;
+              background-color: #ffffff;
             }
-          </script>
-        </body>
-        </html>
+            
+            .page-container {
+              width: 210mm;
+              min-height: 297mm;
+              margin: 0;
+              box-shadow: none;
+              page-break-after: always;
+            }
+      
+            .pdf-controls {
+              display: none !important;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="pdf-controls">
+          <button onclick="downloadPDF()" id="downloadBtn">Download PDF</button>
+          <button onclick="window.print()">Print</button>
+        </div>
+      
+        <div id="report-content">
+          <div class="page-container">
+      
+            <!-- Header -->
+            <div class="header">
+              <div class="logo-container">
+                <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Logo" />
+                <div class="company-name">
+                  <h1>sevenseas</h1>
+                  <p>Residence (Pvt) Ltd</p>
+                </div>
+              </div>
+              <div class="slogan">
+                <p>Sevenseas Real Estate</p>
+                <p><em>Feasibility Report</em></p>
+              </div>
+            </div>
+      
+            <!-- Title -->
+            <div class="title">Feasibility Report - {{ProjectName}}</div>
+      
+            <!-- Project Details -->
+            <div class="section-title">Project Details</div>
+            <table class="avoid-break">
+              <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
+              <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
+              <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
+              <tr><td><strong>Land Perch Purchasing Price</strong></td><td>{{LandPerchPurchasingPrice}}</td></tr>
+              <tr><td><strong>Total Land Purchasing Value</strong></td><td>{{TotalLandPurchasingValue}}</td></tr>
+              <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}} perch</td></tr>
+              <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}} perch</td></tr>
+              <tr><td><strong>Common Reserve Area</strong></td><td>{{CommonReserveArea}} perch</td></tr>
+              <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}} perch</td></tr>
+            </table>
+      
+            <!-- Cost Breakdown -->
+            <div class="section-title">Cost Breakdown</div>
+            <table class="avoid-break">
+              <thead>
+                <tr>
+                  <th>Category / Item</th>
+                  <th style="width: 20%;">Type</th>
+                  <th style="width: 20%;">Amount (LKR)</th>
+                  <th style="width: 12%;">% of Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{CostBreakdownRows}}
+                <tr class="subtotal-row">
+                  <td colspan="2"><strong>Total Project Cost</strong></td>
+                  <td class="num"><strong>{{TotalProjectCost}}</strong></td>
+                  <td class="num"><strong>100%</strong></td>
+                </tr>
+              </tbody>
+            </table>
+      
+            <!-- Sales & Profitability -->
+            <div class="section-title">Sales & Profitability</div>
+            <table class="avoid-break">
+              <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
+              <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">{{DiscountAmount}}</td></tr>
+              <tr><td><strong>After Discount Sale Income</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
+              <tr><td><strong>Total Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
+              <tr><td><strong>Return on Investment (ROI)</strong></td><td class="num">{{ROI}}%</td></tr>
+              <tr><td><strong>Profit Margin</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
+              <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+            </table>
+      
+            <!-- Footer -->
+            <div class="footer">
+              <div class="date-section">
+                <p><strong>{{ReportDate}}</strong></p>
+                <p><small>Date of Issue</small></p>
+              </div>
+              <div class="contact-bar">
+                <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | sevenseasresidence@outlook.com | sevenseasresidence/facebook.lk<br>
+                <strong>No 387B, Vipulasara Mawatha, Hokandara South, Hokandara.</strong><br>
+                No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+                Contact: 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+                Email: info@sevenseasislands.lk | Web: www.sevenseasislands.lk
+              </div>
+              <div class="disclaimer">
+                <div>This is a computer-generated report and does not require a signature</div>
+                <div>Report ID: {{ReportID}}</div>
+              </div>
+            </div>
+      
+          </div>
+        </div>
+      
+        <script>
+          function downloadPDF() {
+            const button = document.getElementById('downloadBtn');
+            button.disabled = true;
+            button.textContent = 'Generating PDF...';
+            
+            const element = document.getElementById('report-content');
+            
+            const projectName = '{{ProjectName}}'.replace(/[^a-zA-Z0-9]/g, '_');
+            const reportId = '{{ReportID}}'.slice(-6) || 'N/A';
+            const filename = \`Feasibility_Report_\${projectName}_\${reportId}.pdf\`;
+            
+            const opt = {
+              margin: [10, 10, 10, 10],
+              filename: filename,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { 
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                letterRendering: true,
+                backgroundColor: '#ffffff',
+                width: element.scrollWidth,
+                height: element.scrollHeight
+              },
+              jsPDF: { 
+                unit: 'mm', 
+                format: 'a4', 
+                orientation: 'portrait'
+              },
+              pagebreak: { 
+                mode: ['css', 'legacy'],
+                before: '.page-break-before',
+                avoid: ['.avoid-break', 'table', 'tr']
+              }
+            };
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+              button.disabled = false;
+              button.textContent = 'Download PDF';
+            }).catch((error) => {
+              console.error('PDF generation failed:', error);
+              button.disabled = false;
+              button.textContent = 'Download PDF';
+              alert('Failed to generate PDF. Please try again.');
+            });
+          }
+        </script>
+      </body>
+      </html>
       `
 
       // Open in new window
@@ -2030,21 +2177,11 @@ const handleDownload = async (agreementId: string) => {
         newWindow.document.write(completeHtml)
         newWindow.document.close()
       } else {
-        toast({
-          // id: "popup-blocked",
-          variant: "destructive",
-          title: "Popup blocked",
-          description: "Please allow popups for this site to view the full agreement.",
-        })
+        toast("Please allow popups for this site to view the full agreement.")
       }
     } catch (error) {
       console.error("Error loading agreement template:", error)
-      toast({
-        // id: "template-load-error",
-        variant: "destructive",
-        title: "Error loading template",
-        description: "Could not load the agreement template. Please try again.",
-      })
+      toast("Could not load the agreement template. Please try again.")
     }
   }
 
@@ -2052,25 +2189,25 @@ const handleDownload = async (agreementId: string) => {
     <div className="flex h-screen overflow-hidden">
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-          <div className="flex h-16 items-center justify-between px-4 md:px-6">
+          <div className="flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4 md:px-6">
             <div className="flex items-center gap-2 md:gap-4">
               <div className="flex items-center">
                 <MobileNav />
               </div>
             </div>
-            <div className="flex items-center gap-2 md:gap-4">
-              <div className="relative w-full max-w-[180px] md:max-w-[240px]">
+            <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-1 max-w-md">
+              <div className="relative w-full max-w-[140px] sm:max-w-[180px] md:max-w-[240px] lg:max-w-[300px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="search"
                   placeholder="Search agreements..."
-                  className="w-full pl-8"
+                  className="w-full pl-8 h-9 sm:h-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Link href="/sites">
-                <Button size="sm" className="hidden md:flex">
+              <Link href="/sites" className="hidden lg:flex">
+                <Button size="sm" className="h-9 sm:h-10">
                   <Plus className="mr-2 h-4 w-4" />
                   New Agreement
                 </Button>
@@ -2081,19 +2218,20 @@ const handleDownload = async (agreementId: string) => {
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className="container py-6 md:py-8">
-            <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="container py-4 sm:py-6 md:py-8 px-3 sm:px-4 md:px-6 lg:px-8">
+            <div className="mb-4 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
               <div>
-                <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Agreements</h2>
-                <p className="text-muted-foreground">Manage and view all customer agreements</p>
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">Agreements</h2>
+                <p className="text-sm sm:text-base text-muted-foreground">Manage and view all customer agreements</p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-1 sm:gap-2">
                   <Button
                     variant={statusFilter === "all" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("all")}
+                    className="h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     All
                   </Button>
@@ -2101,7 +2239,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Completed" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Completed")}
-                    className="text-green-600"
+                    className="text-green-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Completed
                   </Button>
@@ -2109,7 +2247,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Signed" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Signed")}
-                    className="text-blue-600"
+                    className="text-blue-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Signed
                   </Button>
@@ -2117,7 +2255,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Reserved" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Reserved")}
-                    className="text-yellow-600"
+                    className="text-yellow-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Reserved
                   </Button>
@@ -2125,7 +2263,7 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Pending" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Pending")}
-                    className="text-orange-600"
+                    className="text-orange-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Pending
                   </Button>
@@ -2133,87 +2271,104 @@ const handleDownload = async (agreementId: string) => {
                     variant={statusFilter === "Cancelled" ? "default" : "outline"}
                     size="sm"
                     onClick={() => setStatusFilter("Cancelled")}
-                    className="text-red-600"
+                    className="text-red-600 h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3"
                   >
                     Cancelled
                   </Button>
                 </div>
 
-                <Popover>
-                  <PopoverTrigger asChild>
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={cn("justify-start text-left font-normal h-8 sm:h-9 text-xs sm:text-sm", !dateRange && "text-muted-foreground")}
+                      >
+                        <CalendarIcon className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                        {dateRange?.from ? (
+                          dateRange.to ? (
+                            <>
+                              {format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}
+                            </>
+                          ) : (
+                            format(dateRange.from, "LLL dd, y")
+                          )
+                        ) : (
+                          <span>Filter by date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={(date) => {
+                          if (date instanceof Date) {
+                            setDateRange({ from: date, to: undefined })
+                          } else if (date) {
+                            setDateRange({ from: date.from, to: date.to })
+                          }
+                        }}
+                        numberOfMonths={1}
+                        className="sm:hidden"
+                      />
+                      <CalendarComponent
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={(date) => {
+                          if (date instanceof Date) {
+                            setDateRange({ from: date, to: undefined })
+                          } else if (date) {
+                            setDateRange({ from: date.from, to: date.to })
+                          }
+                        }}
+                        numberOfMonths={2}
+                        className="hidden sm:block"
+                      />
+                      {dateRange && (
+                        <div className="p-3 border-t">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full bg-transparent h-8 sm:h-9"
+                            onClick={() => setDateRange(undefined)}
+                          >
+                            Clear dates
+                          </Button>
+                        </div>
+                      )}
+                    </PopoverContent>
+                  </Popover>
+
+                  <div className="flex gap-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      className={cn("justify-start text-left font-normal", !dateRange && "text-muted-foreground")}
+                      onClick={() => setShowAnalytics(!showAnalytics)}
+                      className="hidden md:flex h-8 sm:h-9 text-xs sm:text-sm"
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateRange?.from ? (
-                        dateRange.to ? (
-                          <>
-                            {format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}
-                          </>
-                        ) : (
-                          format(dateRange.from, "LLL dd, y")
-                        )
-                      ) : (
-                        <span>Filter by date</span>
-                      )}
+                      <BarChart3 className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                      {showAnalytics ? "Hide Analytics" : "Show Analytics"}
                     </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <CalendarComponent
-                      mode="range"
-                      defaultMonth={dateRange?.from}
-                      selected={dateRange}
-                      onSelect={(date) => {
-                        if (date instanceof Date) {
-                          setDateRange({ from: date, to: undefined })
-                        } else if (date) {
-                          setDateRange({ from: date.from, to: date.to })
-                        }
-                      }}
-                      numberOfMonths={2}
-                    />
-                    {dateRange && (
-                      <div className="p-3 border-t">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="w-full bg-transparent"
-                          onClick={() => setDateRange(undefined)}
-                        >
-                          Clear dates
-                        </Button>
-                      </div>
-                    )}
-                  </PopoverContent>
-                </Popover>
-
-                <div className="flex gap-2 ml-auto">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowAnalytics(!showAnalytics)}
-                    className="hidden md:flex"
-                  >
-                    <BarChart3 className="mr-2 h-4 w-4" />
-                    {showAnalytics ? "Hide Analytics" : "Show Analytics"}
-                  </Button>
-                  <Link href="/agreements/new" className="md:hidden">
-                    <Button size="sm">
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </Link>
+                    <Link href="/agreements/new" className="lg:hidden">
+                      <Button size="sm" className="h-8 sm:h-9">
+                        <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
 
             {showAnalytics && (
-              <div className="mb-8">
+              <div className="mb-6 sm:mb-8">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-medium">Analytics Dashboard</h3>
+                  <h3 className="text-base sm:text-lg font-medium">Analytics Dashboard</h3>
                   <Select value={timeRange} onValueChange={setTimeRange}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger className="w-[140px] sm:w-[180px] h-8 sm:h-10">
                       <SelectValue placeholder="Select time range" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2225,7 +2380,7 @@ const handleDownload = async (agreementId: string) => {
                   </Select>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
                   <AnalyticsSummaryCard
                     title="Total Agreements"
                     value={analytics.totalAgreements}
@@ -2244,23 +2399,27 @@ const handleDownload = async (agreementId: string) => {
                       analytics.valueChange > 0 ? "increase" : analytics.valueChange < 0 ? "decrease" : "neutral"
                     }
                   />
-                </div>
-
-                <div className="mt-4">
-                  <PieChartComponent data={statusData} title="Agreements by Status" />
+                  <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2">
+                    <div className="mt-4">
+                      <PieChartComponent data={statusData} title="Agreements by Status" />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
 
             <Tabs defaultValue="all" className="mb-6">
-              <TabsList>
-                <TabsTrigger value="all">All Agreements</TabsTrigger>
-                <TabsTrigger value="completed">Completed</TabsTrigger>
-                <TabsTrigger value="signed">Signed</TabsTrigger>
-                <TabsTrigger value="reserved">Reserved</TabsTrigger>
-                <TabsTrigger value="pending">Pending</TabsTrigger>
-                <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
-              </TabsList>
+              <div className="overflow-x-auto">
+                <TabsList className="inline-flex h-10 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground w-max min-w-full sm:w-auto">
+                  <TabsTrigger value="all" className="whitespace-nowrap">All Agreements</TabsTrigger>
+                  <TabsTrigger value="completed" className="whitespace-nowrap">Completed</TabsTrigger>
+                  <TabsTrigger value="signed" className="whitespace-nowrap">Signed</TabsTrigger>
+                  <TabsTrigger value="reserved" className="whitespace-nowrap">Reserved</TabsTrigger>
+                  <TabsTrigger value="waiting" className="whitespace-nowrap">Waiting</TabsTrigger>
+                  <TabsTrigger value="pending" className="whitespace-nowrap">Pending</TabsTrigger>
+                  <TabsTrigger value="cancelled" className="whitespace-nowrap">Cancelled</TabsTrigger>
+                </TabsList>
+              </div>
 
               {/* All Agreements Tab */}
               <TabsContent value="all" className="mt-4">
@@ -2282,7 +2441,7 @@ const handleDownload = async (agreementId: string) => {
                         <p className="text-muted-foreground">No agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements.map((agreement) => (
+                      paginatedAgreements.map((agreement) => (
                         <React.Fragment key={agreement.id}>
                           <AgreementCard
                             agreement={agreement}
@@ -2298,20 +2457,11 @@ const handleDownload = async (agreementId: string) => {
                                   onSave={async (updatedAgreement) => {
                                     try {
                                       await updateAgreement(agreement.id, updatedAgreement)
-                                      toast({
-                                        // id: "updated",
-                                        title: "Agreement updated",
-                                        description: "The agreement has been successfully updated.",
-                                      })
+                                      toast("The agreement has been successfully updated.")
                                       setEditingAgreementId(null)
                                       refresh()
                                     } catch (error) {
-                                      toast({
-                                        // id: "error",
-                                        title: "Error updating agreement",
-                                        description: "There was an error updating the agreement. Please try again.",
-                                        variant: "destructive",
-                                      })
+                                      toast("There was an error updating the agreement. Please try again.")
                                     }
                                   }}
                                 />
@@ -2361,7 +2511,7 @@ const handleDownload = async (agreementId: string) => {
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements.map((agreement: Agreement) => (
+                          paginatedAgreements.map((agreement: Agreement) => (
                             <React.Fragment key={agreement.id}>
                               <TableRow
                                 onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2392,15 +2542,26 @@ const handleDownload = async (agreementId: string) => {
                                       </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
+                                    <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                       <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                         <FileText className="mr-2 h-4 w-4" />
                                         View Details
                                       </DropdownMenuItem>
+</RoleGuard>
                                       <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                         <Download className="mr-2 h-4 w-4" />
                                         Download
                                       </DropdownMenuItem>
                                       <DropdownMenuSeparator />
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                       <DropdownMenuItem
                                         onClick={() =>
                                           setEditingAgreementId(
@@ -2411,6 +2572,7 @@ const handleDownload = async (agreementId: string) => {
                                         <Filter className="mr-2 h-4 w-4" />
                                         {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                       </DropdownMenuItem>
+</RoleGuard>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
                                 </TableCell>
@@ -2424,20 +2586,11 @@ const handleDownload = async (agreementId: string) => {
                                       onSave={async (updatedAgreement) => {
                                         try {
                                           await updateAgreement(agreement.id, updatedAgreement)
-                                          toast({
-                                            // id: "updated",
-                                            title: "Agreement updated",
-                                            description: "The agreement has been successfully updated.",
-                                          })
+                                          toast("The agreement has been successfully updated.")
                                           setEditingAgreementId(null)
                                           refresh()
                                         } catch (error) {
-                                          toast({
-                                            // id: "error",
-                                            title: "Error updating agreement",
-                                            description: "There was an error updating the agreement. Please try again.",
-                                            variant: "destructive",
-                                          })
+                                          toast("There was an error updating the agreement. Please try again.")
                                         }
                                       }}
                                     />
@@ -2449,6 +2602,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && filteredAgreements.length > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), filteredAgreements.length)}
+                        totalItems={filteredAgreements.length}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -2468,14 +2632,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Completed").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Completed") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No completed agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Completed")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Completed").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -2491,20 +2653,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "updated",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -2547,16 +2700,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Completed").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Completed") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No completed agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Completed")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Completed").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2587,15 +2738,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -2606,6 +2768,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+</RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -2619,21 +2782,11 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
-                                              // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                            toast("The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
-                                              // id: "updated",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                            toast("There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -2645,6 +2798,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Completed") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Completed"))}
+                        totalItems={getTotalAgreementsByStatus("Completed")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -2664,14 +2828,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Signed").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Signed") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No signed agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Signed")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Signed").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -2687,20 +2849,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "updated",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -2743,16 +2896,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Signed").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Signed") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No signed agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Signed")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Signed").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2783,15 +2934,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -2802,6 +2964,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+</RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -2815,21 +2978,11 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
-                                              // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                            toast("The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
-                                              // id: "updated",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                            toast("There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -2841,6 +2994,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Signed") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Signed"))}
+                        totalItems={getTotalAgreementsByStatus("Signed")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -2860,14 +3024,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Reserved").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Reserved") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No reserved agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Reserved")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Reserved").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -2883,20 +3045,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast( "The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "error",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -2939,16 +3092,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Reserved").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Reserved") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No reserved agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Reserved")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Reserved").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -2979,15 +3130,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -2997,7 +3159,7 @@ const handleDownload = async (agreementId: string) => {
                                         >
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
-                                        </DropdownMenuItem>
+                                        </DropdownMenuItem></RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -3011,21 +3173,11 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
-                                              // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                            toast("The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
-                                              // id: "error",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                            toast("There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -3037,6 +3189,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Reserved") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Reserved"))}
+                        totalItems={getTotalAgreementsByStatus("Reserved")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
@@ -3056,14 +3219,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Cancelled").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Cancelled") === 0 ? (
                       <div className="text-center py-8">
                         <p className="text-muted-foreground">No cancelled agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Cancelled")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Cancelled").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -3079,20 +3240,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "error",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -3135,16 +3287,14 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Cancelled").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Cancelled") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No cancelled agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Cancelled")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Cancelled").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -3175,15 +3325,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+</RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -3194,6 +3355,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+                                        </RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -3207,21 +3369,18 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
+                                            toast(
                                               // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                              
+                                               "The agreement has been successfully updated.")
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
+                                            toast(
                                               // id: "error",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                              
+                                              
+                                                "There was an error updating the agreement. Please try again.")
                                           }
                                         }}
                                       />
@@ -3233,12 +3392,23 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Cancelled") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Cancelled"))}
+                        totalItems={getTotalAgreementsByStatus("Cancelled")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>
 
-              {/* Pending Agreements Tab */}
-              <TabsContent value="pending" className="mt-4">
+              {/* Waiting Agreements Tab */}
+              <TabsContent value="waiting" className="mt-4">
                 {isMobile ? (
                   <div className="space-y-4">
                     {isLoading ? (
@@ -3252,14 +3422,12 @@ const handleDownload = async (agreementId: string) => {
                           Try again
                         </Button>
                       </div>
-                    ) : filteredAgreements.filter((a) => a.status === "Pending").length === 0 ? (
+                    ) : getTotalAgreementsByStatus("Waiting") === 0 ? (
                       <div className="text-center py-8">
-                        <p className="text-muted-foreground">No pending agreements found</p>
+                        <p className="text-muted-foreground">No waiting agreements found</p>
                       </div>
                     ) : (
-                      filteredAgreements
-                        .filter((a) => a.status === "Pending")
-                        .map((agreement) => (
+                      getPaginatedAgreementsByStatus("Waiting").map((agreement) => (
                           <React.Fragment key={agreement.id}>
                             <AgreementCard
                               agreement={agreement}
@@ -3275,20 +3443,11 @@ const handleDownload = async (agreementId: string) => {
                                     onSave={async (updatedAgreement) => {
                                       try {
                                         await updateAgreement(agreement.id, updatedAgreement)
-                                        toast({
-                                          // id: "updated",
-                                          title: "Agreement updated",
-                                          description: "The agreement has been successfully updated.",
-                                        })
+                                        toast("The agreement has been successfully updated.")
                                         setEditingAgreementId(null)
                                         refresh()
                                       } catch (error) {
-                                        toast({
-                                          // id: "error",
-                                          title: "Error updating agreement",
-                                          description: "There was an error updating the agreement. Please try again.",
-                                          variant: "destructive",
-                                        })
+                                        toast("There was an error updating the agreement. Please try again.")
                                       }
                                     }}
                                   />
@@ -3331,16 +3490,217 @@ const handleDownload = async (agreementId: string) => {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ) : filteredAgreements.filter((a) => a.status === "Pending").length === 0 ? (
+                        ) : getTotalAgreementsByStatus("Waiting") === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                              No waiting agreements found
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          getPaginatedAgreementsByStatus("Waiting").map((agreement) => (
+                              <React.Fragment key={agreement.id}>
+                                <TableRow
+                                  onMouseEnter={() => handleAgreementHover(agreement.id)}
+                                  className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
+                                >
+                                  <TableCell className="font-medium">{agreement.id}</TableCell>
+                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>
+                                    {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
+                                  </TableCell>
+                                  <TableCell>
+                                    Site Name: {agreement.siteId.name}
+                                    <br />
+                                    <span className="text-xs text-muted-foreground">
+                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
+                                  <TableCell>
+                                    <StatusBadge status={agreement.status} />
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                                          <MoreHorizontal className="h-4 w-4" />
+                                          <span className="sr-only">Open menu</span>
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end">
+                                        <RoleGuard
+                                          requiredPermission={[
+                                            { module: "main_navigation", submodule: "Agreements", action: "view" }
+                                          ]}
+                                        >
+                                          <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
+                                            <FileText className="mr-2 h-4 w-4" />
+                                            View Details
+                                          </DropdownMenuItem>
+                                        </RoleGuard>
+                                        <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
+                                          <Download className="mr-2 h-4 w-4" />
+                                          Download
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <RoleGuard
+                                          requiredPermission={[
+                                            { module: "main_navigation", submodule: "Agreements", action: "update" }
+                                          ]}
+                                        >
+                                          <DropdownMenuItem
+                                            onClick={() =>
+                                              setEditingAgreementId(
+                                                editingAgreementId === agreement.id ? null : agreement.id,
+                                              )
+                                            }
+                                          >
+                                            <Filter className="mr-2 h-4 w-4" />
+                                            {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
+                                          </DropdownMenuItem>
+                                        </RoleGuard>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </TableCell>
+                                </TableRow>
+                                {editingAgreementId === agreement.id && (
+                                  <TableRow>
+                                    <TableCell colSpan={7} className="p-0 border-t-0">
+                                      <EditableAgreementRow
+                                        agreement={agreement}
+                                        onCancel={() => setEditingAgreementId(null)}
+                                        onSave={async (updatedAgreement) => {
+                                          try {
+                                            await updateAgreement(agreement.id, updatedAgreement)
+                                            toast("The agreement has been successfully updated.")
+                                            setEditingAgreementId(null)
+                                            refresh()
+                                          } catch (error) {
+                                            toast("There was an error updating the agreement. Please try again.")
+                                          }
+                                        }}
+                                      />
+                                    </TableCell>
+                                  </TableRow>
+                                )}
+                              </React.Fragment>
+                            ))
+                        )}
+                      </TableBody>
+                    </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Waiting") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Waiting"))}
+                        totalItems={getTotalAgreementsByStatus("Waiting")}
+                      />
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+
+              {/* Pending Agreements Tab */}
+              <TabsContent value="pending" className="mt-4">
+                {isMobile ? (
+                  <div className="space-y-4">
+                    {isLoading ? (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">Loading agreements...</p>
+                      </div>
+                    ) : isError ? (
+                      <div className="text-center py-8">
+                        <p className="text-destructive mb-2">Failed to load agreements</p>
+                        <Button variant="outline" size="sm" onClick={refresh}>
+                          Try again
+                        </Button>
+                      </div>
+                    ) : getTotalAgreementsByStatus("Pending") === 0 ? (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">No pending agreements found</p>
+                      </div>
+                    ) : (
+                      getPaginatedAgreementsByStatus("Pending").map((agreement) => (
+                          <React.Fragment key={agreement.id}>
+                            <AgreementCard
+                              agreement={agreement}
+                              onView={() => viewAgreementDetails(agreement)}
+                              onMouseEnter={() => handleAgreementHover(agreement.id)}
+                            />
+                            {editingAgreementId === agreement.id && (
+                              <Card className="mb-4 overflow-hidden">
+                                <CardContent className="p-0">
+                                  <EditableAgreementRow
+                                    agreement={agreement}
+                                    onCancel={() => setEditingAgreementId(null)}
+                                    onSave={async (updatedAgreement) => {
+                                      try {
+                                        await updateAgreement(agreement.id, updatedAgreement)
+                                        toast(
+                                          // id: "updated",
+                                          
+                                           "The agreement has been successfully updated."
+                                        )
+                                        setEditingAgreementId(null)
+                                        refresh()
+                                      } catch (error) {
+                                        toast(
+                                          // id: "error",
+                                          
+                                           "There was an error updating the agreement. Please try again.")
+                                      }
+                                    }}
+                                  />
+                                </CardContent>
+                              </Card>
+                            )}
+                          </React.Fragment>
+                        ))
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Agreement ID</TableHead>
+                          <TableHead>Buyer</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Project & Lots</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {isLoading ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                              Loading agreements...
+                            </TableCell>
+                          </TableRow>
+                        ) : isError ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                              <div className="flex flex-col items-center justify-center">
+                                <p className="text-destructive mb-2">Failed to load agreements</p>
+                                <Button variant="outline" size="sm" onClick={refresh}>
+                                  Try again
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ) : getTotalAgreementsByStatus("Pending") === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="h-24 text-center">
                               No pending agreements found
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredAgreements
-                            .filter((a) => a.status === "Pending")
-                            .map((agreement) => (
+                          getPaginatedAgreementsByStatus("Pending").map((agreement) => (
                               <React.Fragment key={agreement.id}>
                                 <TableRow
                                   onMouseEnter={() => handleAgreementHover(agreement.id)}
@@ -3371,15 +3731,26 @@ const handleDownload = async (agreementId: string) => {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end">
+                                      <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "view" }
+  ]}
+>
                                         <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                           <FileText className="mr-2 h-4 w-4" />
                                           View Details
                                         </DropdownMenuItem>
+                                        </RoleGuard>
                                         <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                           <Download className="mr-2 h-4 w-4" />
                                           Download
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
+                                        <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Agreements", action: "update" }
+  ]}
+>
                                         <DropdownMenuItem
                                           onClick={() =>
                                             setEditingAgreementId(
@@ -3390,6 +3761,7 @@ const handleDownload = async (agreementId: string) => {
                                           <Filter className="mr-2 h-4 w-4" />
                                           {editingAgreementId === agreement.id ? "Cancel Edit" : "Edit Agreement"}
                                         </DropdownMenuItem>
+                                        </RoleGuard>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </TableCell>
@@ -3403,21 +3775,21 @@ const handleDownload = async (agreementId: string) => {
                                         onSave={async (updatedAgreement) => {
                                           try {
                                             await updateAgreement(agreement.id, updatedAgreement)
-                                            toast({
+                                            toast(
                                               // id: "updated",
-                                              title: "Agreement updated",
-                                              description: "The agreement has been successfully updated.",
-                                            })
+                                              
+                                               "The agreement has been successfully updated."
+                                            )
                                             setEditingAgreementId(null)
                                             refresh()
                                           } catch (error) {
-                                            toast({
+                                            toast(
                                               // id: "error",
-                                              title: "Error updating agreement",
-                                              description:
-                                                "There was an error updating the agreement. Please try again.",
-                                              variant: "destructive",
-                                            })
+                                              
+                                              
+                                                "There was an error updating the agreement. Please try again."
+                                              
+                                          )
                                           }
                                         }}
                                       />
@@ -3429,6 +3801,17 @@ const handleDownload = async (agreementId: string) => {
                         )}
                       </TableBody>
                     </Table>
+                    {!isLoading && !isError && getTotalAgreementsByStatus("Pending") > 0 && (
+                      <TablePagination
+                        itemsPerPage={itemsPerPage}
+                        setItemsPerPage={setItemsPerPage}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        startingItem={(currentPage - 1) * parseInt(itemsPerPage) + 1}
+                        endingItem={Math.min(currentPage * parseInt(itemsPerPage), getTotalAgreementsByStatus("Pending"))}
+                        totalItems={getTotalAgreementsByStatus("Pending")}
+                      />
+                    )}
                   </div>
                 )}
               </TabsContent>

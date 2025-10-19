@@ -31,6 +31,7 @@ import { AuthProvider } from "@/contexts/auth-context"
 import { AlertCircle } from "lucide-react"
 import { useTeams } from "@/hooks/use-teams"
 import type { Team } from "@/types/Team"
+import {RoleGuard} from "@/components/role-guard"
 
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat("en-US", {
@@ -590,12 +591,17 @@ export default function SitesPage() {
               <Button variant="outline" onClick={() => setSiteDetailOpen(false)}>
                 Close
               </Button>
+              <RoleGuard requiredPermission={[
+                        { module: "main_navigation", submodule: "Sites (All)", action: "view" }
+                      ]}
+                    >
               <Link href={`/sites/${selectedSite.id}`}>
                 <Button className="gap-2">
                   <Eye className="h-4 w-4" />
                   View Full Details
                 </Button>
               </Link>
+              </RoleGuard>
             </div>
           </div>
         </DialogContent>

@@ -33,7 +33,17 @@ const UserSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['super_admin', 'admin', 'sales_executive', 'user', 'sales_manager', 'assistant_sales_manager'],
+    enum: ['super_admin',
+    'admin',
+    'sales_executive',
+    'sales_manager',
+    'assistant_sales_manager',
+      'recovery_officer',
+      'accountant',
+      'customer',
+      'legal_officer',
+      'assistant_accountant',
+      'development_officer'],
     default: 'user'
   },
   avatar: {
@@ -68,6 +78,35 @@ const UserSchema = new mongoose.Schema({
   birthdate: {
     type: String,
     default: null
+  },
+  permissions: {
+    type: Object,
+    default: {}
+  },
+  logged_before: {
+    type: Boolean,
+    default: false
+  },
+  mustChangePassword: {
+    type: Boolean,
+    default: true
+  },
+  settings: {
+    theme: {
+      type: String,
+      enum: ['light', 'dark', 'system'],
+      default: 'system',
+    },
+    language: {
+      type: String,
+      default: 'en',
+    },
+    notifications: {
+      email: { type: Boolean, default: true },
+      push: { type: Boolean, default: true },
+      marketing: { type: Boolean, default: false },
+      security: { type: Boolean, default: true },
+    },
   },
   resetPasswordToken: String,
   resetPasswordExpire: Date,

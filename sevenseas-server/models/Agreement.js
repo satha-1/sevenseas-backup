@@ -30,6 +30,10 @@ const AgreementSchema = new mongoose.Schema({
     type: Number,
     required: [true, 'Please add a total payment'],
   },
+  extraPayment: {
+    type: Number,
+    default: 0
+  },
   installments: {
     type: [{
       date: {

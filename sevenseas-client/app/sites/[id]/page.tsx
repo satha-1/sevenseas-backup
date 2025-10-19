@@ -9,7 +9,7 @@ import { useSite } from "@/hooks/use-sites"
 import { useSiteLots } from "@/hooks/use-lots"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -66,9 +66,13 @@ function LotStatusBadge({ status }: { status: Lot["status"] }) {
     Available: { className: "bg-green-100 text-green-800", label: "Available" },
     Sold: { className: "bg-red-100 text-red-800", label: "Sold" },
     Reserved: { className: "bg-amber-100 text-amber-800", label: "Reserved" },
+    reserved: { className: "bg-amber-100 text-amber-800", label: "Reserved" }, // lowercase variant
   }
 
-  return <Badge className={statusConfig[status].className}>{statusConfig[status].label}</Badge>
+  // Fallback for undefined or unexpected status values
+  const config = statusConfig[status] || { className: "bg-gray-100 text-gray-800", label: status || "Unknown" }
+
+  return <Badge className={config.className}>{config.label}</Badge>
 }
 
 // Amenities List Component
@@ -419,7 +423,7 @@ export default function SiteDetailsPage() {
   const [selectedLotsDetails, setSelectedLotsDetails] = useState<any[]>([])
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState<boolean>(false)
 
-  const { toast } = useToast()
+  
 
   useEffect(() => {
     if (!siteLoading && !siteError) {
@@ -456,11 +460,7 @@ export default function SiteDetailsPage() {
       // Check if site has a team assigned
       if (!site.teamId || site.teamId === 'default-team-id' || site.manager === 'N/A' || !site.manager) {
         console.log("Site team or manager not assigned:", site.teamId, site.manager)
-        toast({
-          title: "Team not assigned",
-          description: "This site hasn't been assigned to a team yet. Please assign a team before creating quotations.",
-          variant: "destructive",
-        })
+        toast.error("Cannot create a Quotation. The site does not have a team or manager assigned.")
         return
       }
 
@@ -518,7 +518,12 @@ export default function SiteDetailsPage() {
   }
 
   return (
-    <RoleGuard requiredPermission="manage_sites">
+    <RoleGuard
+  requiredPermission={[
+    { module: "main_navigation", submodule: "Sites (All)", action: "index" },
+    { module: "main_navigation", submodule: "Sites (Assigned)", action: "index" },
+  ]}
+>
       <div className="flex h-screen overflow-hidden">
         <div className="flex flex-1 flex-col overflow-hidden">
           <Header site={safeSite} />

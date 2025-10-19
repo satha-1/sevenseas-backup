@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { useAgreements } from "@/contexts/agreement-context"
 import { usePayments } from "@/hooks/use-payments"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useToast } from "@/hooks/use-toast"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { toast } from "react-hot-toast"
 import { format } from "date-fns"
 import Link from "next/link"
 import Image from "next/image"
@@ -44,9 +45,37 @@ import {
 import { cn } from "@/lib/utils"
 import type { Agreement, Installment } from "@/types/Agreement"
 import type { Payment } from "@/types/Payment"
+import{ RoleGuard} from "@/components/role-guard"
+import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
+import { downloadInstallmentReceiptCanvas,  } from "@/utils/installment-receipt-generator"
+import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
+type PaymentStatus = "pending" | "approved" | "rejected"
+
+// Helpers to safely access site and createdBy fields which may be strings or objects
+const getSiteId = (site: any) => {
+  if (!site) return "unknown"
+  if (typeof site === "string") return site
+  return site._id || site.id || site.name || "unknown"
+}
+
+const getSiteName = (site: any) => {
+  if (!site) return "Unnamed Site"
+  if (typeof site === "string") return site
+  return site.name || site.id || "Unnamed Site"
+}
+
+const getSiteField = (site: any, field: string) => {
+  if (!site || typeof site === "string") return undefined
+  return (site as any)[field]
+}
+
+const getCreatedByField = (createdBy: any, field: string) => {
+  if (!createdBy || typeof createdBy === "string") return undefined
+  return (createdBy as any)[field]
+}
 
 const PaymentMethodIcon = ({ method }: { method: PaymentMethod }) => {
   switch (method) {
@@ -66,6 +95,7 @@ const PaymentMethodIcon = ({ method }: { method: PaymentMethod }) => {
 const StatusBadge = ({ status }: { status: string }) => {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
+      case "approved":
       case "completed":
         return "bg-green-500 hover:bg-green-600"
       case "signed":
@@ -74,6 +104,7 @@ const StatusBadge = ({ status }: { status: string }) => {
         return "bg-yellow-500 hover:bg-yellow-600"
       case "pending":
         return "bg-orange-500 hover:bg-orange-600"
+      case "rejected":
       case "cancelled":
         return "bg-red-500 hover:bg-red-600"
       default:
@@ -82,6 +113,51 @@ const StatusBadge = ({ status }: { status: string }) => {
   }
 
   return <Badge className={cn("text-xs font-medium", getStatusColor(status))}>{status}</Badge>
+}
+
+const ExtraPaymentBadge = ({ extraPayment }: { extraPayment: number }) => {
+  if (!extraPayment || extraPayment === 0) return null
+
+  const isOverdue = extraPayment < 0
+  const amount = Math.abs(extraPayment)
+
+  return (
+    <div className={cn(
+      "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium",
+      isOverdue 
+        ? "bg-red-50 text-red-700 border border-red-200" 
+        : "bg-green-50 text-green-700 border border-green-200"
+    )}>
+      {isOverdue ? (
+        <>
+          <AlertCircle className="h-3 w-3" />
+          <span>Overdue: LKR {amount.toLocaleString()}</span>
+        </>
+      ) : (
+        <>
+          <CheckCircle2 className="h-3 w-3" />
+          <span>Credit: LKR {amount.toLocaleString()}</span>
+        </>
+      )}
+    </div>
+  )
+}
+
+const PaymentStatusBadge = ({ status }: { status: PaymentStatus }) => {
+  const getStatusColor = (status: PaymentStatus) => {
+    switch (status) {
+      case "approved":
+        return "bg-green-500 hover:bg-green-600"
+      case "pending":
+        return "bg-orange-500 hover:bg-orange-600"
+      case "rejected":
+        return "bg-red-500 hover:bg-red-600"
+      default:
+        return "bg-gray-500 hover:bg-gray-600"
+    }
+  }
+
+  return <Badge className={cn("text-xs font-medium capitalize", getStatusColor(status))}>{status}</Badge>
 }
 
 const AgreementCard = ({
@@ -100,12 +176,12 @@ const AgreementCard = ({
     <Card
       className={cn(
         "cursor-pointer transition-all duration-200 hover:shadow-md border overflow-hidden",
-        isSelected && "ring-2 ring-primary shadow-lg",
+        isSelected && "ring-2 ring-primary shadow-lg ",
       )}
       onClick={onSelect}
     >
       <CardContent className="p-4">
-        <div className="space-y-3">
+        <div className="space-y-3 ">
           <div className="flex justify-between items-start">
             <div className="space-y-1 flex-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -120,12 +196,15 @@ const AgreementCard = ({
                 </div>
               </div>
             </div>
-            <StatusBadge status={agreement.status} />
+            <div className="flex flex-col items-end gap-1">
+              <StatusBadge status={agreement.status} />
+              <ExtraPaymentBadge extraPayment={agreement.extraPayment || 0} />
+            </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs">
             <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-            <span className="font-medium truncate">{agreement.siteId.name}</span>
+            <span className="font-medium truncate">{getSiteName(agreement.siteId)}</span>
           </div>
 
           <div className="flex flex-wrap gap-1">
@@ -141,7 +220,7 @@ const AgreementCard = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-2">
+          <div className="grid grid-cols-3 gap-2 pt-2">
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Total Value</p>
               <p className="text-sm font-semibold">LKR {agreement.totalPayment.toLocaleString()}</p>
@@ -149,6 +228,36 @@ const AgreementCard = ({
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Pending</p>
               <p className="text-sm font-semibold">{unpaidInstallments.length}</p>
+            </div>
+            <div className={cn(
+              "p-3 rounded-lg",
+              agreement.extraPayment && agreement.extraPayment < 0
+                ? "bg-red-50 border border-red-200"
+                : agreement.extraPayment && agreement.extraPayment > 0
+                ? "bg-green-50 border border-green-200"
+                : "bg-muted/30"
+            )}>
+              <p className="text-xs text-muted-foreground">
+                {agreement.extraPayment && agreement.extraPayment < 0 
+                  ? "Overdue" 
+                  : agreement.extraPayment && agreement.extraPayment > 0 
+                  ? "Credit" 
+                  : "Balance"
+                }
+              </p>
+              <p className={cn(
+                "text-sm font-semibold",
+                agreement.extraPayment && agreement.extraPayment < 0 
+                  ? "text-red-700"
+                  : agreement.extraPayment && agreement.extraPayment > 0
+                  ? "text-green-700"
+                  : ""
+              )}>
+                {agreement.extraPayment 
+                  ? `LKR ${Math.abs(agreement.extraPayment).toLocaleString()}`
+                  : "LKR 0"
+                }
+              </p>
             </div>
           </div>
 
@@ -179,18 +288,19 @@ const InstallmentSelector = ({
   const unpaidInstallments = agreement.installments.filter((inst) => !inst.paid)
 
   return (
-    <div className="space-y-4 w-full">
+    <div className="space-y-4 w-full p-2">
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">Select Installment</Label>
         <Badge variant="outline" className="text-xs">
           {unpaidInstallments.length} pending
         </Badge>
       </div>
-      <div className="space-y-3 max-h-80 overflow-y-auto pr-2">
+      <div className="space-y-3 max-h-80 overflow-y-auto p-2">
         {unpaidInstallments.map((installment, index) => {
           const installmentNumber = agreement.installments.indexOf(installment) + 1
           const isOverdue = new Date(installment.date) < new Date()
           const isSelected = selectedInstallment === installment
+          const isOverduePayment = installment.type === 'overduepayment'
 
           return (
             <Card
@@ -199,6 +309,7 @@ const InstallmentSelector = ({
                 "cursor-pointer transition-all duration-200 hover:shadow-md border",
                 isSelected && "ring-2 ring-primary shadow-lg",
                 isOverdue && !isSelected && "border-red-200 bg-red-50/50",
+                isOverduePayment && "border-red-300 bg-red-50 shadow-sm",
               )}
               onClick={() => onSelect(installment)}
             >
@@ -209,21 +320,32 @@ const InstallmentSelector = ({
                       className={cn(
                         "h-10 w-10 rounded-full flex items-center justify-center text-sm font-medium",
                         isSelected && "bg-primary text-primary-foreground",
-                        isOverdue && !isSelected && "bg-red-100 text-red-700",
-                        !isOverdue && !isSelected && "bg-muted text-muted-foreground",
+                        isOverduePayment && !isSelected && "bg-red-200 text-red-800",
+                        isOverdue && !isSelected && !isOverduePayment && "bg-red-100 text-red-700",
+                        !isOverdue && !isSelected && !isOverduePayment && "bg-muted text-muted-foreground",
                       )}
                     >
-                      {installmentNumber}
+                      {isOverduePayment ? <AlertCircle className="h-4 w-4" /> : installmentNumber}
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium">Installment #{installmentNumber}</p>
+                        <p className="text-sm font-medium">
+                          {isOverduePayment ? "Overdue Amount" : `Installment #${installmentNumber}`}
+                        </p>
                         {installment.type && (
-                          <Badge variant="outline" className="text-xs capitalize">
-                            {installment.type}
+                          <Badge 
+                            variant="outline" 
+                            className={cn(
+                              "text-xs capitalize",
+                              isOverduePayment && "bg-red-100 text-red-800 border-red-300"
+                            )}
+                          >
+                            {installment.type === 'overduepayment' ? 'Overdue Payment' : installment.type}
                           </Badge>
                         )}
-                        {isOverdue && <Badge className="text-xs bg-red-500">Overdue</Badge>}
+                        {isOverdue && !isOverduePayment && (
+                          <Badge className="text-xs bg-red-500">Overdue</Badge>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
                         <CalendarIcon className="h-3 w-3" />
@@ -232,10 +354,24 @@ const InstallmentSelector = ({
                     </div>
                   </div>
                   <div className="text-right space-y-1">
-                    <p className="text-lg font-semibold">LKR {installment.amount.toLocaleString()}</p>
+                    <p className={cn(
+                      "text-lg font-semibold",
+                      isOverduePayment && "text-red-700"
+                    )}>
+                      LKR {installment.amount.toLocaleString()}
+                    </p>
                     <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-orange-500" />
-                      <span className="text-xs text-orange-600 font-medium">Pending</span>
+                      {isOverduePayment ? (
+                        <>
+                          <AlertCircle className="h-3 w-3 text-red-500" />
+                          <span className="text-xs text-red-600 font-medium">Overdue</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="h-3 w-3 text-orange-500" />
+                          <span className="text-xs text-orange-600 font-medium">Pending</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -257,8 +393,16 @@ const InstallmentSelector = ({
   )
 }
 
-const PaymentHistoryCard = ({ payment }: { payment: Payment }) => {
-  const [showImage, setShowImage] = useState(false)
+const PaymentHistoryCard = ({ 
+  payment, 
+  onDownloadReceipt, 
+  onUpdateStatus 
+}: { 
+  payment: Payment
+  onDownloadReceipt?: (payment: Payment) => void
+  onUpdateStatus?: (paymentId: string, status: PaymentStatus) => void
+}) => {
+  // preview removed: inline image preview and Eye view button removed per UI change
 
   return (
     <Card className="hover:shadow-md transition-all duration-200 border">
@@ -273,11 +417,12 @@ const PaymentHistoryCard = ({ payment }: { payment: Payment }) => {
               <p className="text-sm text-muted-foreground capitalize font-medium">
                 {payment.paymentMethod.replace("_", " ")} • {payment.paymentType}
               </p>
+              <p className="text-xs text-muted-foreground mt-1">Agreement: {payment.agreementId ? `#${payment.agreementId.slice(-6).toUpperCase()}` : payment.installmentId ? `#${payment.installmentId.slice(-6).toUpperCase()}` : "-"}</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-muted-foreground font-medium">{format(new Date(payment.date), "MMM d, yyyy")}</p>
-            <Badge className="text-xs bg-green-500 mt-1">Completed</Badge>
+            <p className="text-xs text-muted-foreground font-medium">{format(new Date(payment.date), "MMM d, yyyy hh:mm a")}</p>
+            <PaymentStatusBadge status={payment.status || "pending"} />
           </div>
         </div>
 
@@ -287,42 +432,139 @@ const PaymentHistoryCard = ({ payment }: { payment: Payment }) => {
           </div>
         )}
 
-        {payment.filePath && (
-          <div className="flex items-center justify-between pt-3 border-t">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Receipt className="h-4 w-4" />
-              Receipt attached
-            </div>
-            <Button variant="ghost" size="sm" className="h-8 px-3 text-sm" onClick={() => setShowImage(!showImage)}>
-              <Eye className="h-4 w-4 mr-1" />
-              {showImage ? "Hide" : "View"}
-            </Button>
+        <div className="flex  pt-3 border-t flex-col gap-y-5">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Receipt className="h-4 w-4" />
+            {payment.filePath ? "Receipt attached" : "Payment Record"}
           </div>
-        )}
+          <div className="flex items-center gap-2 justify-between ">
+            {/* Inline view removed - keep only download / actions */}
+            {payment.status === "pending" && onUpdateStatus && (
+              <RoleGuard requiredPermission={[
+                        { module: "main_navigation", submodule: "Payments", action: "update" }
+                      ]}
+                    >
+                <div className="flex gap-1">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-8 px-3 text-sm text-green-600 border-green-200 hover:bg-green-50" 
+                    onClick={() => onUpdateStatus(payment._id, "approved")}
+                  >
+                    <CheckCircle2 className="h-4 w-4 mr-1" />
+                    Approve
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-8 px-3 text-sm text-red-600 border-red-200 hover:bg-red-50" 
+                    onClick={() => onUpdateStatus(payment._id, "rejected")}
+                  >
+                    <AlertCircle className="h-4 w-4 mr-1" />
+                    Reject
+                  </Button>
+                </div>
+              </RoleGuard>
+            )}
+            {payment.status === "approved" && onDownloadReceipt && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 px-3 text-sm text-primary hover:text-primary" 
+                onClick={() => onDownloadReceipt(payment)}
+              >
+                <Receipt className="h-4 w-4 mr-1" />
+                Download
+              </Button>
+            )}
+          </div>
+        </div>
 
-        {showImage && payment.filePath && (
-          <div className="mt-4 pt-4 border-t">
-            <div className="relative w-full h-40 bg-muted/30 rounded-lg overflow-hidden border">
-              <Image
-                src={`http://localhost:5002${payment.filePath}` || "/placeholder.svg"}
-                alt="Payment receipt"
-                fill
-                className="object-contain"
-                onError={() => setShowImage(false)}
-              />
-            </div>
-          </div>
-        )}
+        {/* Inline preview removed */}
       </CardContent>
     </Card>
   )
 }
 
+const Pagination = ({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  currentPage: number
+  totalPages: number
+  onPageChange: (page: number) => void
+}) => {
+  const getVisiblePages = () => {
+    const delta = 2
+    const range = []
+    const rangeWithDots = []
+
+    for (let i = Math.max(2, currentPage - delta); i <= Math.min(totalPages - 1, currentPage + delta); i++) {
+      range.push(i)
+    }
+
+    if (currentPage - delta > 2) {
+      rangeWithDots.push(1, "...")
+    } else {
+      rangeWithDots.push(1)
+    }
+
+    rangeWithDots.push(...range)
+
+    if (currentPage + delta < totalPages - 1) {
+      rangeWithDots.push("...", totalPages)
+    } else if (totalPages > 1) {
+      rangeWithDots.push(totalPages)
+    }
+
+    return rangeWithDots
+  }
+
+  if (totalPages <= 1) return null
+
+  return (
+    <div className="flex items-center justify-center space-x-2">
+      <Button variant="outline" size="sm" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}>
+        <ChevronLeft className="h-4 w-4" />
+        Previous
+      </Button>
+
+      <div className="flex items-center space-x-1">
+        {getVisiblePages().map((page, index) => (
+          <Button
+            key={index}
+            variant={page === currentPage ? "default" : "outline"}
+            size="sm"
+            onClick={() => typeof page === "number" && onPageChange(page)}
+            disabled={page === "..."}
+            className="min-w-[40px]"
+          >
+            {page}
+          </Button>
+        ))}
+      </div>
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onPageChange(currentPage + 1)}
+        disabled={currentPage === totalPages}
+      >
+        Next
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  )
+}
+
 export default function PaymentsPage() {
   const { agreements, isLoading, isError, error, refresh, updateAgreement } = useAgreements()
-  const { createPayment, isLoading: isCreatingPayment } = usePayments()
+  const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
-  const { toast } = useToast()
+  
+console.log(payments,"all payments");
+
 
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
@@ -330,6 +572,44 @@ export default function PaymentsPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const itemsPerPage = 12
+
+  // Pagination states for each tab
+  const [pendingCurrentPage, setPendingCurrentPage] = useState(1)
+  const [approvedCurrentPage, setApprovedCurrentPage] = useState(1)
+  const [rejectedCurrentPage, setRejectedCurrentPage] = useState(1)
+  const paymentsPerPage = 8
+
+  // Selected agreement for the Payment History tab
+  const [selectedAgreementHistory, setSelectedAgreementHistory] = useState<Agreement | null>(null)
+  const [historyCurrentPage, setHistoryCurrentPage] = useState(1)
+  // Sorting for history table
+  const [historySortBy, setHistorySortBy] = useState<"date" | "installment" | "amount" | "method" | "type" | "status" | "agreement">("date")
+  const [historySortOrder, setHistorySortOrder] = useState<"asc" | "desc">("desc")
+
+  useEffect(() => {
+    // Reset history pagination when selected agreement changes
+    setHistoryCurrentPage(1)
+  }, [selectedAgreementHistory])
+
+  const SortButton = ({ field, label }: { field: string; label?: string }) => {
+    const active = historySortBy === (field as any)
+    return (
+      <button
+        onClick={() => {
+          if (historySortBy === (field as any)) {
+            setHistorySortOrder(historySortOrder === "asc" ? "desc" : "asc")
+          } else {
+            setHistorySortBy(field as any)
+            setHistorySortOrder("desc")
+          }
+        }}
+        className={cn("inline-flex items-center gap-1", active ? "text-primary" : "text-muted-foreground")}
+      >
+        {label}
+        <ArrowUpDown className="h-4 w-4" />
+      </button>
+    )
+  }
 
   const [selectedAgreement, setSelectedAgreement] = useState<Agreement | null>(null)
   const [selectedInstallment, setSelectedInstallment] = useState<Installment | null>(null)
@@ -340,14 +620,21 @@ export default function PaymentsPage() {
   const [specialNotes, setSpecialNotes] = useState("")
   const [uploadedImage, setUploadedImage] = useState<File | null>(null)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
+  const [confirmationPayment, setConfirmationPayment] = useState<Payment | null>(null)
+  const [confirmationAction, setConfirmationAction] = useState<PaymentStatus | null>(null)
 
   const filteredAndSortedAgreements = useMemo(() => {
     if (!agreements) return []
 
     const filtered = agreements.filter((agreement) => {
+      // Exclude agreements with "Waiting" status
+      if (agreement.status?.toLowerCase() === "waiting") {
+        return false
+      }
+
       const matchesSearch =
         agreement.buyerId.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        agreement.siteId.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        getSiteName(agreement.siteId).toLowerCase().includes(searchTerm.toLowerCase()) ||
         agreement.id.toLowerCase().includes(searchTerm.toLowerCase())
 
       const matchesStatus = statusFilter === "all" || agreement.status === statusFilter
@@ -364,8 +651,9 @@ export default function PaymentsPage() {
           bValue = b.buyerId.fullName.toLowerCase()
           break
         case "site":
-          aValue = a.siteId.name.toLowerCase()
-          bValue = b.siteId.name.toLowerCase()
+          aValue = getSiteName(a.siteId).toLowerCase()
+          bValue = getSiteName(b.siteId).toLowerCase()
+          break
           break
         case "status":
           aValue = a.status.toLowerCase()
@@ -415,6 +703,10 @@ export default function PaymentsPage() {
     setShowPaymentForm(true)
   }
 
+  const handleAgreementSelectForHistory = (agreement: Agreement) => {
+    setSelectedAgreementHistory(agreement)
+  }
+
   const handleInstallmentSelect = (installment: Installment) => {
     setSelectedInstallment(installment)
     setPaymentAmount(installment.amount.toString())
@@ -433,46 +725,252 @@ export default function PaymentsPage() {
     }
   }
 
+  const handlePaymentAction = (paymentId: string, status: PaymentStatus) => {
+    const payment = payments.find(p => p._id === paymentId)
+    if (payment) {
+      setConfirmationPayment(payment)
+      setConfirmationAction(status)
+    }
+  }
+
+  const handleConfirmPaymentAction = async () => {
+    if (!confirmationPayment || !confirmationAction) return
+
+    try {
+      await updatePayment(confirmationPayment._id, { status: confirmationAction}  )
+      
+      // If payment is approved, update installment status
+      if (confirmationAction === "approved") {
+        if (confirmationPayment.paymentType === "installment") {
+          const agreement = agreements?.find(a => a.id === (confirmationPayment.agreementId || confirmationPayment.installmentId))
+          if (agreement) {
+            try {
+              // Mark installments as paid based on payment amount
+              const unpaidInstallments = agreement.installments.filter(inst => !inst.paid)
+              let remainingAmount = confirmationPayment.paymentAmount
+              const updatedInstallments = [...agreement.installments]
+              
+              for (let i = 0; i < unpaidInstallments.length && remainingAmount > 0; i++) {
+                const installment = unpaidInstallments[i]
+                const installmentIndex = agreement.installments.indexOf(installment)
+                
+                if (remainingAmount >= installment.amount) {
+                  updatedInstallments[installmentIndex] = { ...installment, paid: true }
+                  remainingAmount -= installment.amount
+                }
+              }
+              
+              // Check if all installments are now paid
+              const allPaid = updatedInstallments.every(inst => inst.paid)
+              const updates: Partial<Agreement> = {
+                installments: updatedInstallments,
+              }
+              
+              if (allPaid) {
+                updates.status = "Completed"
+              }
+              
+              await updateAgreement(agreement.id, updates)
+            } catch (agreementError) {
+              console.error("Failed to update agreement:", agreementError)
+            }
+          }
+        }
+      }
+      
+      toast.success(`Payment has been ${confirmationAction}`)
+      refreshPayments()
+      refresh() // Refresh agreements as well
+      
+      // Close confirmation dialog
+      setConfirmationPayment(null)
+      setConfirmationAction(null)
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to update payment")
+    }
+  }
+
+  const handleCancelConfirmation = () => {
+    setConfirmationPayment(null)
+    setConfirmationAction(null)
+  }
+
+
+
+  const generateReceiptFromPayment = async (payment: Payment) => {
+    // Find the agreement for this payment by agreementId matching agreement ID
+    const agreement = agreements?.find(a => a.id === (payment.agreementId || payment.installmentId))
+
+    if (!agreement) {
+      toast.error("Could not find agreement for this payment.")
+      return
+    }
+    console.log("=== Starting receipt generation ===", payment);
+
+
+    const receiptData = {
+      receiptNumber: payment._id.slice(-8).toUpperCase(),
+      paymentAmount: payment.paymentAmount,
+      paymentMethod: payment.paymentMethod,
+      paymentType: payment.paymentType,
+      paymentDate: new Date(payment.date),
+      buyerName: agreement.buyerId.fullName,
+      buyerMobile: agreement.buyerId.mobile,
+      buyerNIC: agreement.buyerId.nic,
+  siteName: getSiteName(agreement.siteId),
+      lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
+      installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
+      notes: payment.notes,
+      buyerEmail: agreement.buyerId.email,
+      buyerAddress: agreement.buyerId.address,
+      landExtent: agreement.lotIds.reduce((total, lot) => total + (lot.size || 0), 0),
+      planNo: agreement.lotIds.map(lot => lot.id).join(", "),
+      propertyValue: agreement.totalPayment,
+      reservationFee: agreement.advancedPayment,
+      nonRefundableFee: agreement.discountAmount,
+  deedNo: getSiteField(agreement.siteId, "deedNumber"),
+      balancePayable: agreement.totalPayment - (agreement.advancedPayment + agreement.discountAmount),
+      nextDueDate: agreement.nextPaymentDate ? new Date(agreement.nextPaymentDate) : undefined,
+  issuedBy: getCreatedByField(agreement.createdBy, "id"), // Replace with actual user name if available
+  salesPerson: getCreatedByField(agreement.createdBy, "name"),
+  location: getSiteField(agreement.siteId, "address"),
+      agreementType: selectedInstallment ? selectedInstallment.type : "Payment",
+      agreementStatus: agreement.status,
+      status: payment.status || "pending",
+    }
+    console.log("Payment:", payment);
+    console.log("Agreements:", agreements);
+    console.log("Selected Installment:", selectedInstallment);
+
+    console.log("Generated receipt data:", receiptData)
+
+    try {
+      switch (payment.paymentType) {
+        case "installment":
+          await downloadInstallmentReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+          break
+        case "downpayment":
+          await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+          break
+        case "advance":
+          await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+          break
+        default:
+          await downloadRegularReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+      }
+    } catch (error) {
+      toast.error("Failed to download receipt. Please try again.")
+    }
+  }
+
   const handleSubmitPayment = async () => {
     if (!selectedAgreement) return
 
     if (paymentType === "installment" && !selectedInstallment) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please select an installment to pay.",
-      })
+      toast.error
       return
     }
 
     if (!paymentAmount || Number.parseFloat(paymentAmount) <= 0) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please enter a valid payment amount.",
-      })
+      toast.error("Please enter a valid payment amount")
       return
     }
 
     try {
+      
       const formData = new FormData()
       formData.append("paymentType", paymentType)
-      formData.append("installmentId", selectedInstallment?.id || selectedAgreement.id)
+      formData.append("installmentId", selectedInstallment?.id || "")
+      formData.append("agreementId", selectedAgreement.id)
       formData.append("paymentMethod", paymentMethod)
       formData.append("paymentAmount", paymentAmount)
       formData.append("date", paymentDate.toISOString())
       formData.append("notes", specialNotes)
+      formData.append("type", selectedInstallment?.type || "")
+      formData.append("lots", selectedAgreement.lotIds.map(lot => lot._id).join(", "))
+      formData.append("installmentValue", selectedInstallment ? selectedInstallment.amount.toString() : "")
+
+
+
 
       if (uploadedImage) {
         formData.append("file", uploadedImage)
       }
 
+      console.log("=== PAYMENT FORM SUBMISSION ===")
+      console.log("Payment Type:", paymentType)
+      console.log("Selected Agreement:", selectedAgreement)
+      console.log("Payment Method:", paymentMethod)
+      console.log("Payment Amount:", paymentAmount)
+      console.log("Payment Date:", paymentDate)
+      console.log("Special Notes:", specialNotes)
+      console.log("Uploaded Image:", uploadedImage)
+      console.log("Selected Installment:", selectedInstallment)
+
+      // Log FormData contents (FormData doesn't show contents in console.log directly)
+      console.log("=== FORM DATA CONTENTS ===")
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value)
+      }
+
       await createPayment(formData)
 
-      toast({
-        title: "Payment Recorded",
-        description: `Payment of LKR${Number.parseFloat(paymentAmount).toLocaleString()} has been recorded successfully.`,
-      })
+      // Generate receipt data for download
+      const receiptData = {
+        receiptNumber: generateReceiptNumber(),
+        paymentAmount: Number.parseFloat(paymentAmount),
+        paymentMethod: paymentMethod,
+        paymentType: paymentType,
+        paymentDate: paymentDate,
+        buyerName: selectedAgreement.buyerId.fullName,
+        buyerMobile: selectedAgreement.buyerId.mobile,
+        buyerNIC: selectedAgreement.buyerId.nic,
+    siteName: getSiteName(selectedAgreement.siteId),
+        lotNumbers: selectedAgreement.lotIds.map(lot => lot.lotNumber),
+        installmentNumber: selectedInstallment ? selectedAgreement.installments.indexOf(selectedInstallment) + 1 : undefined,
+        notes: specialNotes,
+      }
+
+      // Automatically download receipt
+      try {
+        await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+      } catch (error) {
+        console.error("Canvas receipt failed, trying HTML method:", error)
+        try {
+          await downloadReceiptAsImage(receiptData, `receipt-${receiptData.receiptNumber}`)
+        } catch (fallbackError) {
+          console.error("Both receipt methods failed:", fallbackError)
+          toast.error("Payment recorded but failed to generate receipt. Please try downloading it from the payment history.")
+        }
+      }
+
+      // Mark installment as paid if it's an installment payment
+      if (selectedInstallment) {
+        try {
+          const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment)
+          if (installmentIndex >= 0) {
+            const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
+              idx === installmentIndex ? { ...inst, paid: true } : inst
+            )
+            
+    
+            const updates: Partial<Agreement> = {
+              installments: updatedInstallments,
+            }
+            
+           
+            
+            await updateAgreement(selectedAgreement.id, updates)
+            
+            toast.success("Installment marked as paid")
+          }
+        } catch (error) {
+          console.error("Failed to mark installment as paid:", error)
+          toast.error("Payment recorded but failed to update installment status. Please check the agreement details.")
+        }
+      }
+
+      toast.success("Payment recorded successfully")
 
       setSelectedAgreement(null)
       setSelectedInstallment(null)
@@ -481,13 +979,11 @@ export default function PaymentsPage() {
       setUploadedImage(null)
       setShowPaymentForm(false)
 
+      // Refresh both payments and agreements
       refreshPayments()
+      refresh()
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error?.message || "Failed to record payment. Please try again.",
-      })
+      toast.error(error?.message || "Failed to record payment")
     }
   }
 
@@ -558,14 +1054,49 @@ export default function PaymentsPage() {
             </div>
 
             <Tabs defaultValue="make-payment" className="space-y-8">
-              <TabsList className="grid w-full max-w-md grid-cols-2">
-                <TabsTrigger value="make-payment" className="flex items-center gap-2">
+              <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5 gap-2 p-2 h-auto">
+                <TabsTrigger value="make-payment" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <CreditCard className="h-4 w-4" />
-                  Make Payment
+                  <span className="font-medium text-center sm:text-left">Make Payment</span>
                 </TabsTrigger>
-                <TabsTrigger value="payment-history" className="flex items-center gap-2">
+                <TabsTrigger value="payment-history" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
                   <History className="h-4 w-4" />
-                  Payment History
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Payment History</span>
+                  </div>
+                </TabsTrigger>
+                <TabsTrigger value="pending-requests" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
+                  <Clock className="h-4 w-4" />
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Pending Requests</span>
+                    {!isLoadingPayments && (
+                      <Badge variant="secondary" className="text-xs">
+                        {payments.filter(p => (p.status || "pending") === "pending").length}
+                      </Badge>
+                    )}
+                  </div>
+                </TabsTrigger>
+                <TabsTrigger value="approved-payments" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Approved Payments</span>
+                    {!isLoadingPayments && (
+                      <Badge variant="secondary" className="text-xs">
+                        {payments.filter(p => p.status === "approved").length}
+                      </Badge>
+                    )}
+                  </div>
+                </TabsTrigger>
+                <TabsTrigger value="rejected-payments" className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 min-h-[60px] sm:min-h-[48px]">
+                  <AlertCircle className="h-4 w-4" />
+                  <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+                    <span className="font-medium text-center sm:text-left">Rejected Payments</span>
+                    {!isLoadingPayments && (
+                      <Badge variant="secondary" className="text-xs">
+                        {payments.filter(p => p.status === "rejected").length}
+                      </Badge>
+                    )}
+                  </div>
                 </TabsTrigger>
               </TabsList>
 
@@ -613,7 +1144,7 @@ export default function PaymentsPage() {
                         </div>
                       </CardHeader>
                       <CardContent className="pt-4">
-                        <div className="space-y-3 max-h-[calc(100vh-400px)] overflow-y-auto">
+                        <div className="space-y-3 max-h-[calc(100vh-400px)] overflow-y-auto p-2">
                           {paginatedAgreements.map((agreement) => (
                             <AgreementCard
                               key={agreement.id}
@@ -664,7 +1195,10 @@ export default function PaymentsPage() {
                       </CardContent>
                     </Card>
                   </div>
-
+                  <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Payments", action: "view" }
+                  ]}
+                >
                   <div className="lg:col-span-3 space-y-6">
                     {selectedAgreement && (
                       <Card>
@@ -771,8 +1305,11 @@ export default function PaymentsPage() {
                                   <Calendar
                                     mode="single"
                                     selected={paymentDate}
-                                    onSelect={(date) => date && setPaymentDate(date)}
-                                    initialFocus
+                                    onSelect={(date) => {
+                                      if (date && date instanceof Date) {
+                                        setPaymentDate(date)
+                                      }
+                                    }}
                                   />
                                 </PopoverContent>
                               </Popover>
@@ -813,7 +1350,10 @@ export default function PaymentsPage() {
                               rows={3}
                             />
                           </div>
-
+                          <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Payments", action: "update" }
+                  ]}
+                >
                           <Button
                             onClick={handleSubmitPayment}
                             className="w-full font-semibold py-3"
@@ -835,6 +1375,7 @@ export default function PaymentsPage() {
                               </>
                             )}
                           </Button>
+                          </RoleGuard>
                         </CardContent>
                       </Card>
                     )}
@@ -853,19 +1394,20 @@ export default function PaymentsPage() {
                       </Card>
                     )}
                   </div>
+                  </RoleGuard>
                 </div>
               </TabsContent>
 
-              <TabsContent value="payment-history" className="space-y-6">
+              <TabsContent value="pending-requests" className="space-y-6">
                 <Card>
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle className="text-xl font-semibold">Payment History</CardTitle>
-                        <p className="text-sm text-muted-foreground mt-1">View all recorded payments and receipts</p>
+                        <CardTitle className="text-xl font-semibold">Pending Payment Requests</CardTitle>
+                        <p className="text-sm text-muted-foreground mt-1">Review and approve pending payment requests</p>
                       </div>
                       <Button variant="outline" onClick={refreshPayments}>
-                        <History className="h-4 w-4 mr-2" />
+                        <Clock className="h-4 w-4 mr-2" />
                         Refresh
                       </Button>
                     </div>
@@ -875,31 +1417,590 @@ export default function PaymentsPage() {
                       <div className="flex items-center justify-center py-16">
                         <div className="text-center">
                           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto mb-4"></div>
-                          <p className="text-muted-foreground font-medium">Loading payment history...</p>
+                          <p className="text-muted-foreground font-medium">Loading pending requests...</p>
                         </div>
                       </div>
-                    ) : payments.length > 0 ? (
-                      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {payments.map((payment) => (
-                          <PaymentHistoryCard key={payment._id} payment={payment} />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-16 text-muted-foreground">
-                        <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-                          <Receipt className="h-10 w-10" />
+                    ) : (() => {
+                      const pendingPayments = payments.filter(p => (p.status || "pending") === "pending")
+                      const totalPages = Math.ceil(pendingPayments.length / paymentsPerPage)
+                      const startIndex = (pendingCurrentPage - 1) * paymentsPerPage
+                      const endIndex = startIndex + paymentsPerPage
+                      const paginatedPayments = pendingPayments.slice(startIndex, endIndex)
+
+                      return paginatedPayments.length > 0 ? (
+                        <>
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+                            {paginatedPayments.map((payment) => (
+                              <PaymentHistoryCard 
+                                key={payment._id} 
+                                payment={payment} 
+                                onUpdateStatus={handlePaymentAction}
+                              />
+                            ))}
+                          </div>
+                          
+                          {/* Pagination */}
+                          {totalPages > 1 && (
+                            <div className="mt-6 space-y-4">
+                              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Showing {startIndex + 1} to {Math.min(endIndex, pendingPayments.length)} of{" "}
+                                  {pendingPayments.length} pending requests
+                                </p>
+                                <Pagination 
+                                  currentPage={pendingCurrentPage} 
+                                  totalPages={totalPages} 
+                                  onPageChange={setPendingCurrentPage} 
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                          <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                            <Clock className="h-10 w-10" />
+                          </div>
+                          <h3 className="text-lg font-semibold mb-2">No Pending Requests</h3>
+                          <p>All payment requests have been processed</p>
                         </div>
-                        <h3 className="text-lg font-semibold mb-2">No Payment History</h3>
-                        <p>Payments will appear here once recorded</p>
-                      </div>
-                    )}
+                      )
+                    })()}
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="approved-payments" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="text-xl font-semibold">Approved Payments</CardTitle>
+                        <p className="text-sm text-muted-foreground mt-1">View all approved and processed payments</p>
+                      </div>
+                      <Button variant="outline" onClick={refreshPayments}>
+                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    {isLoadingPayments ? (
+                      <div className="flex items-center justify-center py-16">
+                        <div className="text-center">
+                          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto mb-4"></div>
+                          <p className="text-muted-foreground font-medium">Loading approved payments...</p>
+                        </div>
+                      </div>
+                    ) : (() => {
+                      const approvedPayments = payments.filter(p => p.status === "approved")
+                      const totalPages = Math.ceil(approvedPayments.length / paymentsPerPage)
+                      const startIndex = (approvedCurrentPage - 1) * paymentsPerPage
+                      const endIndex = startIndex + paymentsPerPage
+                      const paginatedPayments = approvedPayments.slice(startIndex, endIndex)
+
+                      return paginatedPayments.length > 0 ? (
+                        <>
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+                            {paginatedPayments.map((payment) => (
+                              <PaymentHistoryCard 
+                                key={payment._id} 
+                                payment={payment} 
+                                onDownloadReceipt={generateReceiptFromPayment}
+                              />
+                            ))}
+                          </div>
+                          
+                          {/* Pagination */}
+                          {totalPages > 1 && (
+                            <div className="mt-6 space-y-4">
+                              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Showing {startIndex + 1} to {Math.min(endIndex, approvedPayments.length)} of{" "}
+                                  {approvedPayments.length} approved payments
+                                </p>
+                                <Pagination 
+                                  currentPage={approvedCurrentPage} 
+                                  totalPages={totalPages} 
+                                  onPageChange={setApprovedCurrentPage} 
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                          <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                            <CheckCircle2 className="h-10 w-10" />
+                          </div>
+                          <h3 className="text-lg font-semibold mb-2">No Approved Payments</h3>
+                          <p>Approved payments will appear here</p>
+                        </div>
+                      )
+                    })()}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="rejected-payments" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="text-xl font-semibold">Rejected Payments</CardTitle>
+                        <p className="text-sm text-muted-foreground mt-1">View all rejected payment requests</p>
+                      </div>
+                      <Button variant="outline" onClick={refreshPayments}>
+                        <AlertCircle className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    {isLoadingPayments ? (
+                      <div className="flex items-center justify-center py-16">
+                        <div className="text-center">
+                          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto mb-4"></div>
+                          <p className="text-muted-foreground font-medium">Loading rejected payments...</p>
+                        </div>
+                      </div>
+                    ) : (() => {
+                      const rejectedPayments = payments.filter(p => p.status === "rejected")
+                      const totalPages = Math.ceil(rejectedPayments.length / paymentsPerPage)
+                      const startIndex = (rejectedCurrentPage - 1) * paymentsPerPage
+                      const endIndex = startIndex + paymentsPerPage
+                      const paginatedPayments = rejectedPayments.slice(startIndex, endIndex)
+
+                      return paginatedPayments.length > 0 ? (
+                        <>
+                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+                            {paginatedPayments.map((payment) => (
+                              <PaymentHistoryCard 
+                                key={payment._id} 
+                                payment={payment}
+                              />
+                            ))}
+                          </div>
+                          
+                          {/* Pagination */}
+                          {totalPages > 1 && (
+                            <div className="mt-6 space-y-4">
+                              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Showing {startIndex + 1} to {Math.min(endIndex, rejectedPayments.length)} of{" "}
+                                  {rejectedPayments.length} rejected payments
+                                </p>
+                                <Pagination 
+                                  currentPage={rejectedCurrentPage} 
+                                  totalPages={totalPages} 
+                                  onPageChange={setRejectedCurrentPage} 
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                          <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                            <AlertCircle className="h-10 w-10" />
+                          </div>
+                          <h3 className="text-lg font-semibold mb-2">No Rejected Payments</h3>
+                          <p>Rejected payments will appear here</p>
+                        </div>
+                      )
+                    })()}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="payment-history" className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                  <div className="lg:col-span-2 space-y-6">
+                    <Card>
+                      <CardHeader className="pb-4">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg font-semibold">Select Agreement</CardTitle>
+                          <Badge variant="outline" className="text-xs">
+                            {filteredAndSortedAgreements.length} found
+                          </Badge>
+                        </div>
+
+                        <div className="space-y-3 pt-2">
+                          <div className="flex gap-2">
+                            <Select value={statusFilter} onValueChange={setStatusFilter}>
+                              <SelectTrigger className="h-9 text-xs">
+                                <Filter className="h-3 w-3 mr-1" />
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                <SelectItem value="signed">Signed</SelectItem>
+                                <SelectItem value="completed">Completed</SelectItem>
+                                <SelectItem value="reserved">Reserved</SelectItem>
+                                <SelectItem value="pending">Pending</SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            <Select value={sortBy} onValueChange={handleSortChange}>
+                              <SelectTrigger className="h-9 text-xs">
+                                <ArrowUpDown className="h-3 w-3 mr-1" />
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pending">Pending Payments</SelectItem>
+                                <SelectItem value="name">Customer Name</SelectItem>
+                                <SelectItem value="site">Site Name</SelectItem>
+                                <SelectItem value="status">Status</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        <div className="space-y-3 max-h-[calc(100vh-400px)] overflow-y-auto p-2">
+                          {paginatedAgreements.map((agreement) => (
+                            <AgreementCard
+                              key={agreement.id}
+                              agreement={agreement}
+                              onSelect={() => handleAgreementSelectForHistory(agreement)}
+                              isSelected={selectedAgreementHistory?.id === agreement.id}
+                            />
+                          ))}
+
+                          {paginatedAgreements.length === 0 && !isLoading && (
+                            <div className="text-center py-12 text-muted-foreground">
+                              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                                <User className="h-8 w-8" />
+                              </div>
+                              <p className="text-sm font-medium">No agreements found</p>
+                              <p className="text-xs">Try adjusting your search or filters</p>
+                            </div>
+                          )}
+                        </div>
+
+                        {totalPages > 1 && (
+                          <div className="flex items-center justify-between pt-4 border-t">
+                            <p className="text-xs text-muted-foreground font-medium">
+                              Page {currentPage} of {totalPages}
+                            </p>
+                            <div className="flex gap-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0 bg-transparent"
+                                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                                disabled={currentPage === 1}
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0 bg-transparent"
+                                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                                disabled={currentPage === totalPages}
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="lg:col-span-3 space-y-6">
+                    {selectedAgreementHistory ? (
+                      <Card>
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <CardTitle className="text-xl font-semibold">Payment History</CardTitle>
+                              <p className="text-sm text-muted-foreground mt-1">History for {selectedAgreementHistory.buyerId.fullName} — {getSiteName(selectedAgreementHistory.siteId)}</p>
+                            </div>
+                            <Button variant="outline" onClick={refreshPayments}>
+                              <History className="h-4 w-4 mr-2" />
+                              Refresh
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="p-6">
+                          {isLoadingPayments ? (
+                            <div className="flex items-center justify-center py-16">
+                              <div className="text-center">
+                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto mb-4"></div>
+                                <p className="text-muted-foreground font-medium">Loading payments...</p>
+                              </div>
+                            </div>
+                          ) : (() => {
+                            const paymentsForAgreement = payments.filter(p => (p.agreementId === selectedAgreementHistory.id || p.installmentId === selectedAgreementHistory.id))
+                            if (paymentsForAgreement.length === 0) {
+                              return (
+                                <div className="text-center py-16 text-muted-foreground">
+                                  <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                                    <History className="h-10 w-10" />
+                                  </div>
+                                  <h3 className="text-lg font-semibold mb-2">No Payments Found</h3>
+                                  <p>There are no payments for the selected agreement.</p>
+                                </div>
+                              )
+                            }
+
+                            const sorted = [...paymentsForAgreement].sort((a, b) => {
+                              const dir = historySortOrder === "asc" ? 1 : -1
+                              switch (historySortBy) {
+                                case "date":
+                                  return dir * (new Date(a.date).getTime() - new Date(b.date).getTime())
+                                case "installment": {
+                                  const ai = selectedAgreementHistory.installments.find(inst => inst.id === a.installmentId || inst.id === a.installmentId)
+                                  const bi = selectedAgreementHistory.installments.find(inst => inst.id === b.installmentId || inst.id === b.installmentId)
+                                  const av = ai ? ai.amount : 0
+                                  const bv = bi ? bi.amount : 0
+                                  return dir * (av - bv)
+                                }
+                                case "amount":
+                                  return dir * (a.paymentAmount - b.paymentAmount)
+                                case "method":
+                                  return dir * a.paymentMethod.localeCompare(b.paymentMethod)
+                                case "type":
+                                  return dir * (a.paymentType || "").localeCompare(b.paymentType || "")
+                                case "status":
+                                  return dir * (a.status || "").localeCompare(b.status || "")
+                                case "agreement":
+                                  return dir * (String(a.agreementId || selectedAgreementHistory.id).localeCompare(String(b.agreementId || selectedAgreementHistory.id)))
+                                default:
+                                  return dir * (new Date(a.date).getTime() - new Date(b.date).getTime())
+                              }
+                            })
+
+                            const totalHistoryPages = Math.max(1, Math.ceil(sorted.length / paymentsPerPage))
+                            const historyStart = (historyCurrentPage - 1) * paymentsPerPage
+                            const historyEnd = historyStart + paymentsPerPage
+                            const paginatedHistory = sorted.slice(historyStart, historyEnd)
+
+                            return (
+                              <>
+                                <div className="overflow-x-auto">
+                                  <div className="min-w-max border rounded">
+                                    {/* Header */}
+                                    <div className="grid grid-cols-12 gap-2 p-3 bg-muted/20 text-sm font-medium">
+                                      <div className="col-span-2 min-w-[160px]"><SortButton field="date" label="Date" /></div>
+                                      <div className="col-span-2 min-w-[140px]"><SortButton field="installment" label="Installment Value" /></div>
+                                      <div className="col-span-2 min-w-[140px]"><SortButton field="amount" label="Payment Amount" /></div>
+                                      <div className="col-span-2 min-w-[140px]"><SortButton field="method" label="Method" /></div>
+                                      <div className="col-span-1 min-w-[120px]"><SortButton field="type" label="Type" /></div>
+                                      <div className="col-span-1 min-w-[120px]"><SortButton field="status" label="Status" /></div>
+                                      <div className="col-span-1 min-w-[120px]"><SortButton field="agreement" label="Agreement ID" /></div>
+                                      <div className="col-span-1 min-w-[120px] text-right">Actions</div>
+                                    </div>
+
+                                    {paginatedHistory.map((payment) => {
+                                      const installment = selectedAgreementHistory.installments.find(inst => inst.id === payment.installmentId || inst.id === payment.installmentId)
+                                      const installmentValue = installment ? installment.amount : null
+
+                                      return (
+                                        <div key={payment._id} className="grid grid-cols-12 gap-2 items-center p-3 border-t text-sm">
+                                          <div className="col-span-2 min-w-[160px]">{format(new Date(payment.date), "MMM d, yyyy hh:mm a")}</div>
+                                          <div className="col-span-2 min-w-[140px]">{installmentValue ? `LKR ${installmentValue.toLocaleString()}` : "-"}</div>
+                                          <div className="col-span-2 min-w-[140px]">LKR {payment.paymentAmount.toLocaleString()}</div>
+                                          <div className="col-span-2 min-w-[140px] capitalize">{payment.paymentMethod.replace("_", " ")}</div>
+                                          <div className="col-span-1 min-w-[120px] capitalize">{payment.paymentType}</div>
+                                          <div className="col-span-1 min-w-[120px]"><PaymentStatusBadge status={payment.status || "pending"} /></div>
+                                          <div className="col-span-1 min-w-[120px]">#{(payment.agreementId || selectedAgreementHistory.id).toString().slice(-6)}</div>
+                                          <div className="col-span-1 min-w-[120px] flex items-center justify-end gap-2">
+                                            {/* Inline view button removed; keep download action for approved payments */}
+
+                                            {payment.status === "pending" ? (
+                                              <RoleGuard requiredPermission={[{ module: "main_navigation", submodule: "Payments", action: "update" }]}>
+                                                <div className="flex gap-1">
+                                                  <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 px-2 text-sm text-green-600 border-green-200 hover:bg-green-50"
+                                                    onClick={() => handlePaymentAction(payment._id, "approved")}
+                                                  >
+                                                    <CheckCircle2 className="h-4 w-4" />
+                                                  </Button>
+                                                  <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 px-2 text-sm text-red-600 border-red-200 hover:bg-red-50"
+                                                    onClick={() => handlePaymentAction(payment._id, "rejected")}
+                                                  >
+                                                    <AlertCircle className="h-4 w-4" />
+                                                  </Button>
+                                                </div>
+                                              </RoleGuard>
+                                            ) : payment.status === "approved" ? (
+                                              <Button variant="ghost" size="sm" className="h-8 px-2 text-sm text-primary hover:text-primary" onClick={() => generateReceiptFromPayment(payment)}>
+                                                <Receipt className="h-4 w-4" />
+                                              </Button>
+                                            ) : null}
+                                          </div>
+                                        </div>
+                                      )
+                                    })}
+                                  </div>
+
+                                  {totalHistoryPages > 1 && (
+                                    <div className="mt-6">
+                                      <Pagination currentPage={historyCurrentPage} totalPages={totalHistoryPages} onPageChange={setHistoryCurrentPage} />
+                                    </div>
+                                  )}
+                                </div>
+                              </>
+                            )
+                          })()}
+                        </CardContent>
+                      </Card>
+                    ) : (
+                      <Card>
+                        <CardContent className="flex items-center justify-center py-16">
+                          <div className="text-center text-muted-foreground">
+                            <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                              <History className="h-10 w-10" />
+                            </div>
+                            <h3 className="text-lg font-semibold mb-2">Select an Agreement</h3>
+                            <p>Choose an agreement from the left panel to view its payment history</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
         </main>
       </div>
+
+      {/* Payment Action Confirmation Dialog */}
+      <Dialog open={!!confirmationPayment} onOpenChange={handleCancelConfirmation}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {confirmationAction === "approved" ? (
+                <>
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                  Approve Payment
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="h-5 w-5 text-red-600" />
+                  Reject Payment
+                </>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmationAction === "approved" 
+                ? "Confirm payment approval to update installment status."
+                : "Confirm payment rejection. This action will mark the payment as rejected."
+              }
+            </DialogDescription>
+          </DialogHeader>
+
+          {confirmationPayment && (
+            <div className="space-y-4">
+              {/* Payment Details */}
+              <div className="bg-muted/30 rounded-lg p-3 space-y-3">
+                <h4 className="font-semibold mb-2">Payment Details</h4>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Payment ID</Label>
+                    <p className="font-medium">{confirmationPayment._id.slice(-8).toUpperCase()}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Amount</Label>
+                    <p className="font-semibold">LKR {confirmationPayment.paymentAmount.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Method</Label>
+                    <div className="flex items-center gap-2">
+                      <PaymentMethodIcon method={confirmationPayment.paymentMethod} />
+                      <p className="font-medium capitalize">{confirmationPayment.paymentMethod.replace("_", " ")}</p>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Type</Label>
+                    <p className="font-medium capitalize">{confirmationPayment.paymentType}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Date</Label>
+                    <p className="font-medium">{format(new Date(confirmationPayment.date), "MMM d, yyyy hh:mm a")}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Status</Label>
+                    <PaymentStatusBadge status={confirmationPayment.status || "pending"} />
+                  </div>
+                </div>
+
+                {confirmationPayment.notes && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Notes</Label>
+                    <p className="text-sm bg-muted/50 p-2 rounded border mt-1">{confirmationPayment.notes}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Customer Details */}
+              {(() => {
+                const agreement = agreements?.find(a => a.id === (confirmationPayment.agreementId || confirmationPayment.installmentId))
+                return agreement ? (
+                  <div className="bg-blue-50/50 rounded-lg p-3 space-y-2">
+                    <h4 className="font-semibold mb-2">Customer Details</h4>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Customer</Label>
+                        <p className="font-medium">{agreement.buyerId.fullName}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Mobile</Label>
+                        <p className="font-medium">{agreement.buyerId.mobile}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Site</Label>
+                        <p className="font-medium">{getSiteName(agreement.siteId)}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Lots</Label>
+                        <p className="font-medium">{agreement.lotIds.map(lot => lot.lotNumber).join(", ")}</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : null
+              })()}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCancelConfirmation}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleConfirmPaymentAction}
+              className={cn(
+                confirmationAction === "approved" 
+                  ? "bg-green-600 hover:bg-green-700" 
+                  : "bg-red-600 hover:bg-red-700"
+              )}
+            >
+              {confirmationAction === "approved" ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  Approve Payment
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  Reject Payment
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

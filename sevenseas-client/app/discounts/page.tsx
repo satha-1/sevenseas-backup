@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +28,7 @@ import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
 import { useDiscounts } from "@/hooks/use-discounts"
 import type { Discount, CreateDiscountPayload } from "@/types/Discount"
+import { RoleGuard } from "@/components/role-guard"
 
 const formatPercentage = (amount: number) => {
   return `${amount}%`
@@ -73,6 +74,12 @@ const DiscountRangeCard = ({
       </CardHeader>
       <CardContent className="pt-0">
         <div className="flex items-center justify-between">
+          
+<RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Discount Management", action: "update" }
+                  ]}
+                >
           <div className="flex items-center gap-2">
             <Switch
               checked={isActive}
@@ -81,10 +88,24 @@ const DiscountRangeCard = ({
             />
             <Label className="text-sm text-muted-foreground">{isActive ? "Active" : "Inactive"}</Label>
           </div>
+          </RoleGuard>
           <div className="flex gap-1">
+            
+<RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Discount Management", action: "update" }
+                  ]}
+                >
             <Button variant="ghost" size="sm" onClick={() => onEdit(discount)} className="h-8 w-8 p-0">
               <Edit3 className="h-3 w-3" />
             </Button>
+            </RoleGuard>
+            
+<RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Discount Management", action: "delete" }
+                  ]}
+                >
             <Button
               variant="ghost"
               size="sm"
@@ -93,6 +114,7 @@ const DiscountRangeCard = ({
             >
               <Trash2 className="h-3 w-3" />
             </Button>
+            </RoleGuard>
           </div>
         </div>
       </CardContent>
@@ -123,7 +145,7 @@ const DiscountRangeForm = ({
     siteId: (discount as any)?.siteId || "",
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const { toast } = useToast()
+  
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
@@ -175,15 +197,7 @@ const DiscountRangeForm = ({
       }
 
       onSave(discountData)
-      toast({
-        id: "updated",
-        title: discount ? "Range updated" : "Range created",
-        description: `Discount ${
-          formData.type === "range"
-            ? `range ${formatPercentage(formData.minValue)} - ${formatPercentage(formData.maxValue)}`
-            : "setting"
-        } (${formData.percentage}%) has been ${discount ? "updated" : "created"}${discountMode === "site-specific" ? " for selected site" : " globally"}.`,
-      })
+      toast.success(discount ? "Discount updated successfully" : "Discount created successfully")
     }
   }
 
@@ -248,7 +262,6 @@ const DiscountRangeForm = ({
           </div>
         </div>
       )}
-
       <div className="space-y-2">
         <Label htmlFor="percentage">Discount Percentage (%)</Label>
         <div className="relative">
@@ -285,7 +298,7 @@ export default function DiscountManagement() {
   const [showRangeForm, setShowRangeForm] = useState(false)
   const [editingDiscount, setEditingDiscount] = useState<Discount | undefined>()
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
-  const { toast } = useToast()
+  
 
   const [discountMode, setDiscountMode] = useState<"global" | "site-specific">("global")
   const [selectedSiteId, setSelectedSiteId] = useState<string>("")
@@ -375,12 +388,7 @@ export default function DiscountManagement() {
       setShowRangeForm(false)
       setEditingDiscount(undefined)
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to save discount. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to save discount. Please try again.")
     }
   }
 
@@ -395,18 +403,9 @@ export default function DiscountManagement() {
       // Optimistically remove from local state
       setLocalDiscounts((prev) => prev.filter((d) => d._id !== id))
       setDeleteConfirm(null)
-      toast({
-        id: "deleted",
-        title: "Discount deleted",
-        description: "The discount has been removed.",
-      })
+      toast.success("Discount deleted successfully")
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to delete discount. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to delete discount. Please try again.")
     }
   }
 
@@ -417,18 +416,9 @@ export default function DiscountManagement() {
       setLocalDiscounts((prev) =>
         prev.map((d) => (d._id === id ? { ...d, type: isActive ? "range" : "inactive", updatedAt: new Date() } : d)),
       )
-      toast({
-        id: "activated/deactivated",
-        title: isActive ? "Discount activated" : "Discount deactivated",
-        description: `The discount has been ${isActive ? "activated" : "deactivated"}.`,
-      })
+      toast.success(`Discount ${isActive ? "activated" : "deactivated"} successfully`)
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to update discount status. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to update discount status. Please try again.")
     }
   }
 
@@ -474,18 +464,9 @@ export default function DiscountManagement() {
         setLocalDiscounts((prev) => [...prev, newDiscount])
       }
 
-      toast({
-        id: "full-payment-toggled",
-        title: isActive ? "Full payment discount enabled" : "Full payment discount disabled",
-        description: `Full payment discount has been ${isActive ? "enabled" : "disabled"}${discountMode === "site-specific" ? " for selected site" : " globally"}.`,
-      })
+      toast.success(`Full payment discount ${isActive ? "enabled" : "disabled"} successfully`)
     } catch (error) {
-      toast({
-        id: "error",
-        title: "Error",
-        description: "Failed to toggle full payment discount. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to update full payment discount. Please try again.")
     }
   }
 
@@ -668,6 +649,12 @@ export default function DiscountManagement() {
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                      
+<RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Discount Management", action: "update" }
+                  ]}
+                >
                       <div className="space-y-2">
                         <Label htmlFor="fullPaymentDiscount">Discount Percentage (%)</Label>
                         <div className="relative">
@@ -683,7 +670,13 @@ export default function DiscountManagement() {
                           <span className="absolute right-3 top-3 text-xs font-medium text-muted-foreground">%</span>
                         </div>
                       </div>
+                    </RoleGuard>
 
+                    <RoleGuard
+                  requiredPermission={[
+                    { module: "sales_management", submodule: "Discount Management", action: "approve" }
+                  ]}
+                >
                       <div className="flex items-center justify-between p-3 border border-dashed rounded-md bg-muted/20">
                         <div>
                           <Label htmlFor="fullPaymentActive" className="text-sm font-medium">
@@ -699,6 +692,7 @@ export default function DiscountManagement() {
                           onCheckedChange={handleFullPaymentToggle}
                         />
                       </div>
+                    </RoleGuard>
 
                       {isFullPaymentActive && (
                         <div className="bg-green-50 border border-green-200 rounded-lg p-3">

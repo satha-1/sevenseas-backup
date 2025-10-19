@@ -1,3 +1,4 @@
+// routes/siteRoutes.js
 const express = require('express');
 const router = express.Router();
 const advancedResults = require('../middleware/advancedResults');
@@ -9,7 +10,9 @@ const {
   updateSite,
   deleteSite,
   getSiteStatistics,
-  getSiteAvailability
+  getSiteAvailability,
+  getSitecosts,
+  getExecutiveDashboard
 } = require('../controllers/siteController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -22,6 +25,18 @@ router.route('/')
     protect, 
     authorize('admin', 'super_admin'),  
     createSite
+  );
+
+router.route('/costs/:id')
+  .get(
+    protect,
+    authorize('admin', 'super_admin'),
+    getSitecosts
+  );
+
+router.route('/reports/executive-dashboard') 
+  .get(
+    getExecutiveDashboard
   );
 
 router.route('/:id')

@@ -73,17 +73,46 @@ export function usePayments(options?: { paymentType?: string; prefetch?: boolean
   // Create payment (formData because of optional file)
   const createPayment = useCallback(
     async (formData: FormData) => {
+      console.log("=== CREATE PAYMENT HOOK ===")
+      console.log("FormData entries:")
+      for (const [key, value] of formData.entries()) {
+        console.log(`  ${key}:`, value)
+      }
+      
       return optimisticUpdate(
         [CACHE_KEYS.payments, ...(paymentType ? [CACHE_KEYS.paymentsByType(paymentType)] : [])],
         async () => {
+          console.log("Making API request to POST /payments")
+          console.log("Request headers: multipart/form-data")
           const response = await api.post("/payments", formData, {
             headers: { "Content-Type": "multipart/form-data" },
           })
+          console.log("API Response:", response.data)
           return response.data
         },
       )
     },
     [paymentType],
+  )
+
+  // Update payment status
+  const updatePayment = useCallback(
+    async (paymentId: string, updates: Partial<Payment>) => {
+      return optimisticUpdate(
+        [CACHE_KEYS.payments, CACHE_KEYS.payment(paymentId), ...(paymentType ? [CACHE_KEYS.paymentsByType(paymentType)] : [])],
+        async () => {
+          const response = await api.put(`/payments/${paymentId}`, updates )
+          return response.data
+        },
+        // Optimistic update
+        {
+          payments: (data?.payments || []).map((payment) => 
+            payment._id === paymentId ? { ...payment, ...updates } : payment
+          ),
+        }
+      )
+    },
+    [paymentType, data?.payments],
   )
 
   return {
@@ -94,6 +123,7 @@ export function usePayments(options?: { paymentType?: string; prefetch?: boolean
     error,
     mutate,
     createPayment,
+    updatePayment,
     refresh: () => mutate(),
     clear: () => mutate({ payments: [] }, false), // Updated clear function
   }

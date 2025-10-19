@@ -18,10 +18,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
-import { useToast } from "@/components/ui/use-toast"
+import { toast } from "react-hot-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { UserRole } from "@/types/User"
 import { safeLocalStorage } from "@/lib/safeLocalStorage";
+import * as Dialog from "@radix-ui/react-dialog"
+import { Lock, Eye, EyeOff } from "lucide-react"
 
 // Extended user type with additional profile fields
 type ExtendedUser = {
@@ -38,15 +40,19 @@ type ExtendedUser = {
 }
 
 export default function ProfilePage() {
-  const { user, isLoading, updateUser } = useAuth()
+  const { user, isLoading, updateUser,changePassword } = useAuth()
   const router = useRouter()
-  const { toast } = useToast()
+  
   const [isSaving, setIsSaving] = useState(false)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [profileData, setProfileData] = useState<ExtendedUser | null>(null)
   const [date, setDate] = useState<Date | undefined>(undefined)
-
+  const [showPasswordModal, setShowPasswordModal] = useState(false)
+  const [newPassword, setNewPassword] = useState("")
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const [resetToken, setResetToken] = useState<string | null>(null)
+  const [showNewPassword, setShowNewPassword] = useState(false);
   // Initialize profile data from user context
   useEffect(() => {
     if (user) {
@@ -71,9 +77,11 @@ export default function ProfilePage() {
         }
 
         setProfileData(extendedUser)
+        setResetToken(safeLocalStorage.getItem('sevenseas_token'));
       } else {
         console.log("No extended user data found in localStorage")
         setProfileData(user)
+        setResetToken(safeLocalStorage.getItem('sevenseas_token'));
       }
     }
   }, [user])
@@ -166,26 +174,41 @@ export default function ProfilePage() {
       }
 
       // Show success message
-      toast({
-        id: "profile-update",
-        title: "Profile updated",
-        description: "Your profile has been updated successfully.",
-      })
+      toast.success("Profile updated successfully")
 
       // Force a reload to update the UI with new user data
       window.location.reload()
     } catch (error) {
       console.error("Error saving profile:", error)
-      toast({
-        id: "profile-update-error",
-        title: "Error",
-        description: "Failed to update profile. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to save profile. Please try again.")
     } finally {
       setIsSaving(false)
     }
   }
+
+  const handleChangePassword = async () => {
+    if (!user || !newPassword) return;
+    setIsChangingPassword(true);
+  
+    try {
+      const success = await changePassword(user.email, newPassword);
+      if (success) {
+        toast.success("Password changed successfully. Please log in again.");
+        setShowPasswordModal(false);
+        setNewPassword("");
+    
+        // Redirect to login page and reload
+        window.location.href = "/login";
+      } else {
+        toast.error("Failed to change password. Please try again.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("An error occurred while changing the password.");
+    } finally {
+      setIsChangingPassword(false);
+    }
+    };    
 
   if (isLoading) {
     return (
@@ -385,8 +408,52 @@ export default function ProfilePage() {
                       Your password was last changed on {format(new Date(), "MMMM d, yyyy")}
                     </p>
                   </div>
-                  <Button variant="outline">Change password</Button>
+                  <Button variant="outline" onClick={() => setShowPasswordModal(true)}>
+  Change password
+</Button>
+<Dialog.Root open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+  <Dialog.Portal>
+    <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm" />
+    <Dialog.Content className="fixed left-1/2 top-1/2 z-[9999] w-[90%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-lg">
+    <Dialog.Title className="text-lg font-bold">Change Password</Dialog.Title>
+    <Dialog.Description className="text-sm text-muted-foreground mb-4">
+      Enter a new password for your account.
+    </Dialog.Description>
 
+    <div className="relative mb-4">
+      <Lock className="absolute left-3 top-[0.865rem] h-4 w-4 text-muted-foreground" />
+      <Input
+        type={showNewPassword ? "text" : "password"}
+        placeholder="New password"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        className="pl-9 pr-10"
+        required
+      />
+      <button
+        type="button"
+        onClick={() => setShowNewPassword(!showNewPassword)}
+        className="absolute right-3 top-[0.865rem] text-muted-foreground hover:text-foreground transition-colors"
+      >
+        {showNewPassword ? (
+          <EyeOff className="h-4 w-4" />
+        ) : (
+          <Eye className="h-4 w-4" />
+        )}
+      </button>
+    </div>
+
+    <div className="flex justify-end gap-2">
+      <Button variant="outline" onClick={() => setShowPasswordModal(false)}>
+        Cancel
+      </Button>
+      <Button onClick={handleChangePassword} disabled={isChangingPassword}>
+        {isChangingPassword ? "Saving..." : "Save"}
+      </Button>
+    </div>
+  </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
                   <Separator className="my-4" />
 
                   <div className="space-y-2">

@@ -16,6 +16,7 @@ import type { Agreement } from "@/types/Agreement"
 import type { ClientTitle } from "@/types/Client"
 import type { Lot } from "@/types/Lot"
 import type { Discount } from "@/types/Discount"
+
 import {
   CalendarIcon,
   DollarSignIcon,
@@ -41,6 +42,20 @@ interface AgreementFormProps {
   teamId: string
   onClose: () => void
   onSubmit: (agreementData: any) => void
+  installments?: Installment[]
+  userData?: {
+    selectedUser?: any
+    saveUserDetails?: boolean
+    userFormData?: {
+      title: ClientTitle
+      firstName: string
+      lastName: string
+      initials: string
+      email: string
+      mobile: string
+      birthdate: string
+    }
+  }
 }
 
 export function AgreementForm(props: AgreementFormProps) {
@@ -68,7 +83,24 @@ function safeParseDate(date: string | Date | undefined, fallback: Date): Date {
   }
 }
 
-function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSubmit, onClose }: AgreementFormProps) {
+// Helper function to convert date to ISO string while preserving local date (no timezone shift)
+function dateToLocalISOString(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  
+  // Set time to start of day in local timezone
+  return `${year}-${month}-${day}T00:00:00.000Z`
+}
+
+// Helper function to parse date input value and create a proper Date object
+function parseDateInput(dateString: string): Date {
+  // Create date at start of day in local timezone
+  const [year, month, day] = dateString.split('-').map(Number)
+  return new Date(year, month - 1, day, 0, 0, 0, 0)
+}
+
+function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSubmit, onClose, installments: propInstallments, userData }: AgreementFormProps) {
   // Quotation context integration
   const { quotationData, hasQuotation, saveData, clearData } = useQuotationForLots(selectedLots, siteId)
   
@@ -92,15 +124,27 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     prefetch: true,
   })
 
-  const canCreateUser = hasPermission("create_user")
-  const canViewUsers = hasPermission("view_users")
+  const canCreateUser = true
+  const canViewUsers = true
 
-  const [customerName, setCustomerName] = useState(quotationData?.customerName || "")
+  const [customerName, setCustomerName] = useState(userData?.selectedUser?.fullName || quotationData?.customerName || "")
   const [advancePayment, setAdvancePayment] = useState<number>(quotationData?.advancePayment || 0)
+  const [advancePaymentDate, setAdvancePaymentDate] = useState<Date>(() => {
+    const today = new Date()
+    return new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  })
   const [downPayment, setDownPayment] = useState<number>(quotationData?.downPayment || 0)
+  const [extraDiscount, setExtraDiscount] = useState<number>(quotationData?.extraDiscount || 0)
+  const [downPaymentDate, setDownPaymentDate] = useState<Date>(() => {
+    const future = addDays(new Date(), 7)
+    return new Date(future.getFullYear(), future.getMonth(), future.getDate())
+  })
   const [paymentType, setPaymentType] = useState<"full" | "plan" | "custom">(quotationData?.paymentType || "plan")
   const [installments, setInstallments] = useState<Installment[]>(
-    quotationData?.installments?.map(installment => ({
+    propInstallments?.map(installment => ({
+      ...installment,
+      date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
+    })) || quotationData?.installments?.map(installment => ({
       ...installment,
       date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
     })) || []
@@ -110,9 +154,12 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     customerName?: string
     advancePayment?: string
     downPayment?: string
+    extraDiscount?: string
     installments?: string
     planStartDate?: string
     planMonths?: string
+    advancePaymentDate?: string
+    downPaymentDate?: string
   }>({})
 
   const [planStartDate, setPlanStartDate] = useState<Date>(
@@ -122,17 +169,17 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
 
   const [userSuggestions, setUserSuggestions] = useState<any[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
-  const [selectedUser, setSelectedUser] = useState<any | null>(quotationData?.selectedUser || null)
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(quotationData?.selectedUser?._id || null)
-  const [saveUserDetails, setSaveUserDetails] = useState(quotationData?.saveUserDetails || false)
+  const [selectedUser, setSelectedUser] = useState<any | null>(userData?.selectedUser || quotationData?.selectedUser || null)
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(userData?.selectedUser?._id || quotationData?.selectedUser?._id || null)
+  const [saveUserDetails, setSaveUserDetails] = useState(userData?.saveUserDetails || quotationData?.saveUserDetails || false)
   const [userFormData, setUserFormData] = useState({
-    title: (quotationData?.userFormData?.title || quotationData?.selectedUser?.title || "Mr") as ClientTitle,
-    firstName: quotationData?.userFormData?.firstName || quotationData?.selectedUser?.firstName || "",
-    lastName: quotationData?.userFormData?.lastName || quotationData?.selectedUser?.lastName || "",
-    initials: quotationData?.userFormData?.initials || quotationData?.selectedUser?.initials || "",
-    email: quotationData?.userFormData?.email || quotationData?.selectedUser?.email || "",
-    mobile: quotationData?.userFormData?.mobile || quotationData?.selectedUser?.mobile || "",
-    birthdate: quotationData?.userFormData?.birthdate || quotationData?.selectedUser?.birthdate || "",
+    title: (userData?.userFormData?.title || quotationData?.userFormData?.title || quotationData?.selectedUser?.title || userData?.selectedUser?.title || "Mr") as ClientTitle,
+    firstName: userData?.userFormData?.firstName || quotationData?.userFormData?.firstName || quotationData?.selectedUser?.firstName || userData?.selectedUser?.firstName || "",
+    lastName: userData?.userFormData?.lastName || quotationData?.userFormData?.lastName || quotationData?.selectedUser?.lastName || userData?.selectedUser?.lastName || "",
+    initials: userData?.userFormData?.initials || quotationData?.userFormData?.initials || quotationData?.selectedUser?.initials || userData?.selectedUser?.initials || "",
+    email: userData?.userFormData?.email || quotationData?.userFormData?.email || quotationData?.selectedUser?.email || userData?.selectedUser?.email || "",
+    mobile: userData?.userFormData?.mobile || quotationData?.userFormData?.mobile || quotationData?.selectedUser?.mobile || userData?.selectedUser?.mobile || "",
+    birthdate: userData?.userFormData?.birthdate || quotationData?.userFormData?.birthdate || quotationData?.selectedUser?.birthdate || userData?.selectedUser?.birthdate || "",
   })
 
   const [downPaymentInstallments, setDownPaymentInstallments] = useState<Installment[]>(
@@ -172,6 +219,20 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
   // Track if form has been initialized with initial data
   const [hasInitialized, setHasInitialized] = useState(false)
 
+  // Handle clicking outside suggestions dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (suggestionRef.current && !suggestionRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false)
+      }
+    }
+
+    if (showSuggestions) {
+      document.addEventListener("mousedown", handleClickOutside)
+      return () => document.removeEventListener("mousedown", handleClickOutside)
+    }
+  }, [showSuggestions])
+
   const totalLandValue = useMemo(() => selectedLots.reduce((sum, lot) => sum + lot.listingPrice, 0), [selectedLots])
 
   const combinedPaymentPercentage = useMemo(
@@ -180,8 +241,8 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
   )
 
   const remainingAmount = useMemo(
-    () => Math.max(0, totalLandValue - advancePayment - downPayment),
-    [totalLandValue, advancePayment, downPayment],
+    () => Math.max(0, totalLandValue - downPayment),
+    [totalLandValue, downPayment],
   )
 
   const { discount, discountAmount, discountsUsed } = useMemo(() => {
@@ -222,7 +283,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       }
     }
 
-    const totalPaidAmount = advancePayment + downPayment
+    const totalPaidAmount = downPayment // Only consider downpayment for discount calculation
     const totalPaidPercentage = totalLandValue > 0 ? (totalPaidAmount / totalLandValue) * 100 : 0
 
     // console.log("Total paid percentage (advance + down):", totalPaidPercentage)
@@ -250,7 +311,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     return { discount: 0, discountAmount: 0, discountsUsed: discountSource }
   }, [siteDiscounts, globalDiscounts, paymentType, remainingAmount, advancePayment, downPayment, totalLandValue])
 
-  const finalAmount = useMemo(() => remainingAmount - discountAmount, [remainingAmount, discountAmount])
+  const finalAmount = useMemo(() => remainingAmount - discountAmount - extraDiscount, [remainingAmount, discountAmount, extraDiscount])
 
   const formatCurrency = useCallback(
     (amount: number) =>
@@ -330,7 +391,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       paid: false,
       type: "regular" as const,
     }))
-  }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths, advancePayment, downPayment, totalLandValue, remainingAmount, discountAmount])
+  }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths, downPayment, totalLandValue, remainingAmount, discountAmount])
 
   const handleAddCustomPeriod = () => {
     if (newCustomPeriod.amount <= 0 || newCustomPeriod.months <= 0) return
@@ -356,21 +417,24 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     const totalRegularInstallments = regularInstallments.reduce((sum, i) => sum + i.amount, 0)
     const expectedTotal = finalAmount
 
-    if (!customerName.trim() && !saveUserDetails) errors.customerName = "Required"
+    if (!customerName?.trim() && !saveUserDetails) errors.customerName = "Required"
     if (
       saveUserDetails &&
-      (!userFormData.firstName.trim() ||
-        !userFormData.lastName.trim() ||
-        !userFormData.email.trim() ||
-        !userFormData.mobile.trim() ||
-        !userFormData.initials.trim())
+      (!userFormData.firstName?.trim() ||
+        !userFormData.lastName?.trim() ||
+        !userFormData.email?.trim() ||
+        !userFormData.mobile?.trim() ||
+        !userFormData.initials?.trim())
     ) {
       errors.customerName = "Complete all required fields for new customer"
     }
     if (advancePayment < 0) errors.advancePayment = "Cannot be negative"
     if (advancePayment > totalLandValue) errors.advancePayment = "Exceeds total value"
+    if (advancePayment > downPayment && downPayment > 0) errors.advancePayment = "Must be less than down payment"
     if (downPayment < 0) errors.downPayment = "Cannot be negative"
-    if (advancePayment + downPayment > totalLandValue) errors.downPayment = "Exceeds remaining value"
+    if (downPayment > totalLandValue) errors.downPayment = "Exceeds total property value"
+    if (extraDiscount < 0) errors.extraDiscount = "Cannot be negative"
+    if (extraDiscount > remainingAmount - discountAmount) errors.extraDiscount = "Exceeds remaining amount"
     if (paymentType !== "full" && Math.abs(totalRegularInstallments - expectedTotal) > 1) {
       errors.installments = "Installments don't match final amount"
     }
@@ -392,6 +456,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     customerName,
     advancePayment,
     downPayment,
+    extraDiscount,
     installments,
     totalLandValue,
     paymentType,
@@ -412,6 +477,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     const hasData = customerName || 
                    advancePayment > 0 || 
                    downPayment > 0 || 
+                   extraDiscount > 0 ||
                    selectedUser || 
                    saveUserDetails ||
                    customPaymentPeriods.length > 0 ||
@@ -425,6 +491,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         userFormData,
         advancePayment,
         downPayment,
+        extraDiscount,
         paymentType,
         showDownPaymentInstallments,
         downPaymentInstallments,
@@ -449,6 +516,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     userFormData,
     advancePayment,
     downPayment,
+    extraDiscount,
     paymentType,
     showDownPaymentInstallments,
     downPaymentInstallments,
@@ -467,7 +535,8 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     setSelectedUser(null)
 
     if (value.length >= 2 && canViewUsers) {
-      setUserSuggestions(getUsersByName(value))
+      const suggestions = getUsersByName(value)
+      setUserSuggestions(suggestions)
       setShowSuggestions(true)
     } else {
       setUserSuggestions([])
@@ -477,14 +546,14 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
 
   const handleSelectUser = (user: any) => {
     setSelectedUser(user)
-    setCustomerName(`${user.fullName}`)
+    setCustomerName(`${user.fullName || ""}`)
     setUserFormData({
-      title: user.title,
-      firstName: user.firstName,
-      lastName: user.lastName,
+      title: user.title || "Mr",
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
       initials: user.initials || "",
-      email: user.email,
-      mobile: user.mobile,
+      email: user.email || "",
+      mobile: user.mobile || "",
       birthdate: user.birthdate || "",
     })
     setShowSuggestions(false)
@@ -494,7 +563,8 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     if (newDownPaymentInstallment.amount <= 0) return
 
     const totalDownPaymentInstallments = downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0)
-    const remainingDownPayment = downPayment - totalDownPaymentInstallments
+    const effectiveDownPayment = downPayment - advancePayment
+    const remainingDownPayment = effectiveDownPayment - totalDownPaymentInstallments
 
     if (newDownPaymentInstallment.amount > remainingDownPayment) {
       return
@@ -522,7 +592,16 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
   // Form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isFormValid || (!selectedUser && !saveUserDetails)) return
+
+    if (!isFormValid) {
+      alert("Please fix all form errors before submitting.")
+      return
+    }
+
+    if (!selectedUser && !saveUserDetails) {
+      alert("Please select a customer or enable 'Save as new customer' option.")
+      return
+    }
 
     try {
       let buyerId = selectedUser?._id
@@ -537,7 +616,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         ...(advancePayment > 0
           ? [
               {
-                date: new Date(),
+                date: advancePaymentDate,
                 amount: advancePayment,
                 paid: false,
                 type: "advancedpayment" as const,
@@ -549,8 +628,8 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
             ? downPaymentInstallments
             : [
                 {
-                  date: addDays(new Date(), 7),
-                  amount: downPayment,
+                  date: downPaymentDate,
+                  amount: downPayment - advancePayment, // Subtract advance payment from down payment
                   paid: false,
                   type: "downpayment" as const,
                 },
@@ -564,25 +643,27 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         siteId,
         teamId,
         advancedPayment: advancePayment,
-        downPayment: advancePayment + downPayment,
+        downPayment: downPayment,
         totalBeforeDiscount: totalLandValue,
-        totalPayment: totalLandValue - discountAmount,
+        totalPayment: totalLandValue - discountAmount - extraDiscount,
         discountPercentage: discount,
         discountAmount: discountAmount,
+        extraDiscount: extraDiscount,
+        paymentType: paymentType === "full" ? "fullPayment" : paymentType === "plan" ? "paymentPlan" : "customPlan",
         lotIds: selectedLots.map((lot) => lot.id),
         buyerId: buyerId ?? "",
         installments: allPayments.map((i) => ({
-          date: i.date instanceof Date ? i.date.toISOString() : i.date,
+          date: i.date instanceof Date ? dateToLocalISOString(i.date) : i.date,
           amount: i.amount,
           paid: i.paid,
           type: i.type || "regular",
         })),
         status: "Pending",
         nextPaymentDate:
-          allPayments[0]?.date instanceof Date ? allPayments[0].date.toISOString() : allPayments[0]?.date,
+          allPayments[0]?.date instanceof Date ? dateToLocalISOString(allPayments[0].date) : allPayments[0]?.date,
       }
 
-      // console.log("Creating agreement with data:", agreementData)
+      console.log("Creating agreement with data:", agreementData)
       await createAgreement(agreementData)
       
       // Clear quotation data after successful agreement creation
@@ -603,18 +684,31 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     }
   }, [finalAmount, paymentType, planStartDate, planMonths, customPaymentPeriods, remainderMonths, generateInstallments])
 
-  // Initialize form when quotationData changes or on mount
+  // Initialize form when quotationData or props change
   useEffect(() => {
-    if (quotationData && !hasInitialized) {
-      // Set customer name display based on quotation data
-      if (quotationData.selectedUser) {
+    if ((quotationData || propInstallments || userData) && !hasInitialized) {
+      // Set customer name display based on props or quotation data
+      if (userData?.selectedUser) {
+        setCustomerName(userData.selectedUser.fullName)
+      } else if (quotationData?.selectedUser) {
         setCustomerName(quotationData.selectedUser.fullName)
-      } else if (quotationData.customerName) {
+      } else if (quotationData?.customerName) {
         setCustomerName(quotationData.customerName)
       }
-      
-      // If we have pre-calculated installments, use them with proper date conversion
-      if (quotationData.installments && quotationData.installments.length > 0) {
+
+      // If we have installments from props, use them
+      if (propInstallments && propInstallments.length > 0) {
+        const convertedInstallments = propInstallments.map(installment => ({
+          ...installment,
+          date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
+        }))
+        setInstallments(convertedInstallments)
+        setHasInitialized(true)
+        return
+      }
+
+      // If we have pre-calculated installments from quotation, use them
+      if (quotationData?.installments && quotationData.installments.length > 0) {
         const convertedInstallments = quotationData.installments.map(installment => ({
           ...installment,
           date: typeof installment.date === 'string' ? safeParseDate(installment.date, new Date()) : installment.date
@@ -623,10 +717,10 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         setHasInitialized(true)
         return
       }
-      
+
       setHasInitialized(true)
     }
-  }, [quotationData, hasInitialized])
+  }, [quotationData, propInstallments, userData, hasInitialized])
 
   const discountsLoading = siteDiscountsLoading || globalDiscountsLoading
 
@@ -644,6 +738,39 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
           </p>
         </div>
       )}
+      
+      {/* Property Details */}
+      <Card className="shadow-sm">
+        <CardContent className="p-4">
+          <h3 className="font-medium mb-4 flex items-center gap-2">
+            <HomeIcon className="h-4 w-4 text-primary" />
+            Property Details
+          </h3>
+
+          <div className="rounded-md bg-muted/50 p-4">
+            <div className="flex justify-between items-center mb-4">
+              <span className="text-sm text-muted-foreground">Total Property Value</span>
+              <span className="text-xl font-bold text-primary">{formatCurrency(totalLandValue)}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {selectedLots.map((lot) => (
+                <div
+                  key={lot.id}
+                  className="flex items-center p-3 rounded-md bg-background border hover:border-primary transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center mr-2 text-white">
+                    {lot.lotNumber}
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium">{lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</div>
+                    <div className="text-xs text-muted-foreground">{formatCurrency(lot.listingPrice)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
       
       {/* Customer Information */}
       <Card className="shadow-sm">
@@ -668,12 +795,12 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
               onChange={handleCustomerNameChange}
             />
 
-            {showSuggestions && (
-              <div ref={suggestionRef} className="absolute z-10 mt-1 w-full rounded-md border bg-background shadow-lg">
+            {showSuggestions && userSuggestions.length > 0 && (
+              <div ref={suggestionRef} className="absolute z-50 mt-1 w-full rounded-md border border-border bg-popover shadow-lg max-h-60 overflow-y-auto">
                 {userSuggestions.map((user) => (
                   <div
                     key={user._id}
-                    className="px-3 py-2 text-sm cursor-pointer hover:bg-muted"
+                    className="px-3 py-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground border-b border-border last:border-b-0"
                     onClick={() => handleSelectUser(user)}
                   >
                     {user.fullName}
@@ -806,40 +933,6 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
         </CardContent>
       </Card>
 
-      {/* Advance Payment */}
-      <Card className="shadow-sm">
-        <CardContent className="p-4">
-          <h3 className="font-medium mb-4 flex items-center gap-2">
-            <DollarSignIcon className="h-4 w-4 text-primary" />
-            Advance Payment (Reservation)
-          </h3>
-
-          <div className="space-y-2">
-            <label htmlFor="advancePayment" className="text-sm text-muted-foreground">
-              Amount{" "}
-              {formErrors.advancePayment && <span className="text-red-500 text-xs">({formErrors.advancePayment})</span>}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="advancePayment"
-                type="text"
-                className={`w-full rounded-md border ${
-                  formErrors.advancePayment ? "border-red-500" : "border-input"
-                } px-3 py-2 text-sm`}
-                value={formatNumber(String(advancePayment))}
-                onChange={(e) => {
-                  const rawValue = e.target.value.replace(/,/g, "")
-                  setAdvancePayment(Number(rawValue))
-                }}
-                min="0"
-                max={totalLandValue}
-              />
-              <div className="text-sm text-muted-foreground whitespace-nowrap">{formatCurrency(advancePayment)}</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Down Payment */}
       <Card className="shadow-sm">
         <CardContent className="p-4">
@@ -848,30 +941,51 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
             Down Payment
           </h3>
 
-          <div className="space-y-2">
-            <label htmlFor="downPayment" className="text-sm text-muted-foreground">
-              Amount{" "}
-              {formErrors.downPayment && <span className="text-red-500 text-xs">({formErrors.downPayment})</span>}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="downPayment"
-                type="text"
-                className={`w-full rounded-md border ${
-                  formErrors.downPayment ? "border-red-500" : "border-input"
-                } px-3 py-2 text-sm`}
-                value={formatNumber(String(downPayment))}
-                onChange={(e) => {
-                  const rawValue = e.target.value.replace(/,/g, "")
-                  setDownPayment(Number(rawValue))
-                }}
-                min="0"
-                max={totalLandValue - advancePayment}
-              />
-              <div className="text-sm text-muted-foreground whitespace-nowrap">
-                {formatCurrency(downPayment)} (Combined: {combinedPaymentPercentage.toFixed(1)}%)
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="downPayment" className="text-sm text-muted-foreground">
+                Amount{" "}
+                {formErrors.downPayment && <span className="text-red-500 text-xs">({formErrors.downPayment})</span>}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="downPayment"
+                  type="text"
+                  className={`w-full rounded-md border ${
+                    formErrors.downPayment ? "border-red-500" : "border-input"
+                  } px-3 py-2 text-sm`}
+                  value={formatNumber(String(downPayment))}
+                  onChange={(e) => {
+                    const rawValue = e.target.value.replace(/,/g, "")
+                    setDownPayment(Number(rawValue))
+                  }}
+                  min="0"
+                  max={totalLandValue - advancePayment}
+                />
+                <div className="text-sm text-muted-foreground whitespace-nowrap">
+                  {formatCurrency(downPayment)} (Combined: {combinedPaymentPercentage.toFixed(1)}%)
+                </div>
               </div>
             </div>
+
+            {!showDownPaymentInstallments && downPayment > 0 && (
+              <div>
+                <label htmlFor="downPaymentDate" className="text-sm text-muted-foreground">
+                  Payment Date{" "}
+                  {formErrors.downPaymentDate && <span className="text-red-500 text-xs">({formErrors.downPaymentDate})</span>}
+                </label>
+                <input
+                  id="downPaymentDate"
+                  type="date"
+                  className={`w-full rounded-md border ${
+                    formErrors.downPaymentDate ? "border-red-500" : "border-input"
+                  } px-3 py-2 text-sm mt-1`}
+                  value={format(downPaymentDate, "yyyy-MM-dd")}
+                  onChange={(e) => setDownPaymentDate(parseDateInput(e.target.value))}
+                  min={today}
+                />
+              </div>
+            )}
           </div>
 
           {/* Down Payment Installments */}
@@ -953,7 +1067,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                           setNewDownPaymentInstallment((prev) => ({ ...prev, amount: Number(rawValue) }))
                         }}
                         min="0"
-                        max={downPayment - downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0)}
+                        max={downPayment - advancePayment - downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0)}
                       />
                     </div>
                   </div>
@@ -972,7 +1086,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                     </Button>
                     <div className="text-sm text-muted-foreground">
                       Remaining:{" "}
-                      {formatCurrency(downPayment - downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0))}
+                      {formatCurrency(downPayment - advancePayment - downPaymentInstallments.reduce((sum, i) => sum + i.amount, 0))}
                     </div>
                   </div>
                 </div>
@@ -996,12 +1110,85 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                   <span className="text-xs text-muted-foreground capitalize">{discountsUsed}</span>
                 </div>
               )}
+              <div>
+                <label htmlFor="extraDiscount" className="text-sm text-muted-foreground">
+                  Extra Discount{" "}
+                  {formErrors.extraDiscount && <span className="text-red-500 text-xs">({formErrors.extraDiscount})</span>}
+                </label>
+                <input
+                  id="extraDiscount"
+                  type="text"
+                  className={`w-full rounded-md border ${formErrors.extraDiscount ? "border-red-500" : "border-input"} px-3 py-2 text-sm mt-1`}
+                  value={formatNumber(String(extraDiscount))}
+                  onChange={(e) => {
+                    const rawValue = e.target.value.replace(/,/g, "")
+                    setExtraDiscount(Number(rawValue))
+                  }}
+                  min="0"
+                  max={remainingAmount - discountAmount}
+                />
+              </div>
               <Separator className="my-2" />
               <div className="flex justify-between">
                 <span className="text-sm font-medium">Remaining Amount:</span>
                 <span className="font-semibold text-primary">{formatCurrency(finalAmount)}</span>
               </div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Advance Payment */}
+      <Card className="shadow-sm">
+        <CardContent className="p-4">
+          <h3 className="font-medium mb-4 flex items-center gap-2">
+            <DollarSignIcon className="h-4 w-4 text-primary" />
+            Advance Payment (Reservation)
+          </h3>
+
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="advancePayment" className="text-sm text-muted-foreground">
+                Amount{" "}
+                {formErrors.advancePayment && <span className="text-red-500 text-xs">({formErrors.advancePayment})</span>}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="advancePayment"
+                  type="text"
+                  className={`w-full rounded-md border ${
+                    formErrors.advancePayment ? "border-red-500" : "border-input"
+                  } px-3 py-2 text-sm`}
+                  value={formatNumber(String(advancePayment))}
+                  onChange={(e) => {
+                    const rawValue = e.target.value.replace(/,/g, "")
+                    setAdvancePayment(Number(rawValue))
+                  }}
+                  min="0"
+                  max={downPayment}
+                />
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{formatCurrency(advancePayment)}</div>
+              </div>
+            </div>
+
+            {advancePayment > 0 && (
+              <div>
+                <label htmlFor="advancePaymentDate" className="text-sm text-muted-foreground">
+                  Payment Date{" "}
+                  {formErrors.advancePaymentDate && <span className="text-red-500 text-xs">({formErrors.advancePaymentDate})</span>}
+                </label>
+                <input
+                  id="advancePaymentDate"
+                  type="date"
+                  className={`w-full rounded-md border ${
+                    formErrors.advancePaymentDate ? "border-red-500" : "border-input"
+                  } px-3 py-2 text-sm mt-1`}
+                  value={format(advancePaymentDate, "yyyy-MM-dd")}
+                  onChange={(e) => setAdvancePaymentDate(parseDateInput(e.target.value))}
+                  min={today}
+                />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -1315,39 +1502,6 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Property Details */}
-      <Card className="shadow-sm">
-        <CardContent className="p-4">
-          <h3 className="font-medium mb-4 flex items-center gap-2">
-            <HomeIcon className="h-4 w-4 text-primary" />
-            Property Details
-          </h3>
-
-          <div className="rounded-md bg-muted/50 p-4">
-            <div className="flex justify-between items-center mb-4">
-              <span className="text-sm text-muted-foreground">Total Property Value</span>
-              <span className="text-xl font-bold text-primary">{formatCurrency(totalLandValue)}</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {selectedLots.map((lot) => (
-                <div
-                  key={lot.id}
-                  className="flex items-center p-3 rounded-md bg-background border hover:border-primary transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center mr-2 text-white">
-                    {lot.lotNumber}
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium">{lot.lotNumber.startsWith("Lot") ? lot.lotNumber : `Lot ${lot.lotNumber}`}</div>
-                    <div className="text-xs text-muted-foreground">{formatCurrency(lot.listingPrice)}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </CardContent>
       </Card>
 
