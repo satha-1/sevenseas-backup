@@ -13,6 +13,7 @@ import ResultsDisplaySpecific from "./results-display-specific";
 import ProjectInformationDisplay from "./project-infomation-display";
 import CalculationComparison from "./calculation-comparison";
 import html2pdf from 'html2pdf.js';
+import { useRef } from "react";
 
 interface SiteAnalysisProps {
     site: Site;
@@ -775,6 +776,15 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
     const html = generateReportHTML(getReportTemplate(mode), reportData);
     downloadPDFReport(html, `Site-${mode.charAt(0).toUpperCase() + mode.slice(1)}-Report-${site.name}-${Date.now()}.pdf`);
 };
+
+const resultsRef = useRef<HTMLDivElement | null>(null);
+
+useEffect(() => {
+  if (showResults && resultsRef.current) {
+    resultsRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+}, [showResults]);
+
     return (
         <div className="h-full w-full p-6">
             <ScrollArea className="h-full">
@@ -797,28 +807,28 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
 
                     {/* Results */}
                     {showResults && (
-                        <div className="space-y-6">
-                            {/* Project Information Results */}
-                            <CommonResultsDisplay inputs={inputs} results={feasibilityResults} />
+  <div ref={resultsRef} className="space-y-6">
+    {/* Project Information Results */}
+    <CommonResultsDisplay inputs={inputs} results={feasibilityResults} />
 
-                            {/* Cost Breakdown Results */}
-                            {mode === "estimation" && <ResultsDisplaySpecific results={estimationResults} type="Estimation" />}
+    {/* Cost Breakdown Results */}
+    {mode === "estimation" && <ResultsDisplaySpecific results={estimationResults} type="Estimation" />}
 
-                            {/* Financial Results */}
-                            {mode === "feasibility" && <ResultsDisplaySpecific results={feasibilityResults} type="Feasibility" />}
+    {/* Financial Results */}
+    {mode === "feasibility" && <ResultsDisplaySpecific results={feasibilityResults} type="Feasibility" />}
 
-                            {/* Comparison Results */}
-                            {mode === "comparison" && <CalculationComparison feasibilityResults={feasibilityResults} estimationResults={estimationResults} />}
+    {/* Comparison Results */}
+    {mode === "comparison" && <CalculationComparison feasibilityResults={feasibilityResults} estimationResults={estimationResults} />}
 
-                            {/* Download Button */}
-                            <div className="flex justify-center">
-                                <Button onClick={handleDownloadFeasibilityReport} variant="outline" size="lg">
-                                    <Download className="w-full h-4 mr-2" />
-                                    Download PDF Report
-                                </Button>
-                            </div>
-                        </div>
-                    )}
+    {/* Download Button */}
+    <div className="flex justify-center">
+        <Button onClick={handleDownloadFeasibilityReport} variant="outline" size="lg">
+            <Download className="w-full h-4 mr-2" />
+            Download PDF Report
+        </Button>
+    </div>
+  </div>
+)}
                 </div>
             </ScrollArea>
         </div>
