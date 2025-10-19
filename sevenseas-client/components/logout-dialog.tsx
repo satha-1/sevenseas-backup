@@ -75,13 +75,11 @@ export function LogoutDialog({
           <div className="text-center text-muted-foreground">
             <p>You are currently logged in as:</p>
             <div className="flex items-center justify-center mt-2 space-x-2">
-  <span className="font-medium text-foreground">{user.name ?? "Unknown User"}</span>
-  {user.role && (
-    <span className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
-      {user.role} {/* Display as-is, no replace or uppercase */}
-    </span>
-  )}
-</div>
+              <span className="font-medium text-foreground">{user.name}</span>
+              <span className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
+                {user.role.replace("_", " ").toUpperCase()}
+              </span>
+            </div>
           </div>
         </div>
         <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">

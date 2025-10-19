@@ -16,9 +16,8 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { toast } from "react-hot-toast"
-import { useAuth } from "@/contexts/auth-context"
-import type { User } from "@/types/User"
+import { useToast } from "@/components/ui/use-toast"
+import { useAuth, type User } from "@/contexts/auth-context"
 
 interface EditUserDialogProps {
   open: boolean
@@ -28,32 +27,24 @@ interface EditUserDialogProps {
 
 export function EditUserDialog({ open, onOpenChange, userId }: EditUserDialogProps) {
   const { getUserById, updateUser } = useAuth()
+  const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [userData, setUserData] = useState<Partial<User>>({
-    name: "",
-    email: "",
-    role: "customer",
-    contactNumber: "",
-  });
-  
+  const [userData, setUserData] = useState<Partial<User>>({})
 
   useEffect(() => {
-    if (!open || !userId) return;
-  
-    const fetchUser = async () => {
-      const user = await getUserById(userId);
+    if (open && userId) {
+      const user = getUserById(userId)
       if (user) {
         setUserData({
           name: user.name,
           email: user.email,
-          role: user.role,
+          department: user.department || "",
+          position: user.position || "",
           contactNumber: user.contactNumber || "",
-        });
+        })
       }
-    };
-  
-    fetchUser();
-  }, [open, userId, getUserById]);  
+    }
+  }, [open, userId, getUserById])
 
   const handleChange = (field: string, value: string) => {
     setUserData((prev) => ({
@@ -62,44 +53,59 @@ export function EditUserDialog({ open, onOpenChange, userId }: EditUserDialogPro
     }))
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-  
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+
     try {
       // Validate form
       if (!userData.name || !userData.email) {
-        toast.error("Name and Email are required.");
-        setIsSubmitting(false);
-        return;
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please fill in all required fields.",
+        })
+        setIsSubmitting(false)
+        return
       }
-  
+
       // Get current user data
-      const currentUser = await getUserById(userId);
+      const currentUser = getUserById(userId)
       if (!currentUser) {
-        toast
-        setIsSubmitting(false);
-        return;
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "User not found.",
+        })
+        setIsSubmitting(false)
+        return
       }
-  
+
       // Update user
-      await updateUser({
+      updateUser({
         ...currentUser,
         name: userData.name || currentUser.name,
         email: userData.email || currentUser.email,
-        role: userData.role, // <-- use `role` here
+        department: userData.department,
+        position: userData.position,
         contactNumber: userData.contactNumber,
-      });
-  
-      toast.success("User updated successfully.");
-      onOpenChange(false);
+      })
+
+      toast({
+        title: "User Updated",
+        description: `${userData.name} has been updated successfully.`,
+      })
+      onOpenChange(false)
     } catch (error) {
-      toast.error("An unexpected error occurred.");
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "An unexpected error occurred.",
+      })
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
-  
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -130,10 +136,18 @@ export function EditUserDialog({ open, onOpenChange, userId }: EditUserDialogPro
               />
             </div>
             <div className="grid gap-2">
+              <Label htmlFor="department">Department</Label>
+              <Input
+                id="department"
+                value={userData.department || ""}
+                onChange={(e) => handleChange("department", e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
               <Label htmlFor="position">Position</Label>
               <Input
                 id="position"
-                value={userData.role || ""}
+                value={userData.position || ""}
                 onChange={(e) => handleChange("position", e.target.value)}
               />
             </div>

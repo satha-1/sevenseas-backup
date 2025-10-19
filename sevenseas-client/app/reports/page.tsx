@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -23,7 +23,6 @@ import type { AdvancedSite, Cost } from "@/types/Site"
 import type { SiteCost } from "@/types/Cost"
 import html2pdf from "html2pdf.js"
 import { Area } from "recharts"
-import { RoleGuard } from "@/components/role-guard"
 
 interface EditableSiteData {
   landExtent: number
@@ -192,7 +191,6 @@ const MetricCard = ({
   }
 
   return (
-    
     <Card className="overflow-hidden border-l-4" style={{ borderLeftColor: "var(--primary)" }}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
@@ -697,7 +695,7 @@ const ProjectFeasibilityReport = ({
   isLoadingCosts: boolean
 }) => {
   const { updateSite } = useSites()
-  
+  const { toast } = useToast()
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [editableData, setEditableData] = useState<EditableSiteData>({
@@ -727,9 +725,18 @@ const ProjectFeasibilityReport = ({
       })
       
       setIsEditing(false)
-      toast.success("Site data updated successfully.")
+      toast({
+        id: "updated",
+        title: "Site Updated",
+        description: "Site data has been successfully updated.",
+      })
     } catch (error) {
-      toast.error("Failed to update site data. Please try again.")
+      toast({
+        id: "failed",
+        variant: "destructive",
+        title: "Update Failed",
+        description: "Failed to update site data. Please try again.",
+      })
     } finally {
       setIsSaving(false)
     }
@@ -868,6 +875,7 @@ const ProjectFeasibilityReport = ({
           />
         </div>
       </div>
+
       {/* Performance Metrics Section */}
       <div>
         <h3 className="text-lg font-semibold mb-4 flex items-center">
@@ -955,7 +963,7 @@ const ProjectFeasibilityReport = ({
 
 export default function ReportsPage() {
   const { sites, isLoading, isError, error, refresh } = useSites()
-  
+  const { toast } = useToast()
   const isMobile = useMediaQuery("(max-width: 768px)")
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedSite, setSelectedSite] = useState<AdvancedSite | null>(null)
@@ -1162,7 +1170,12 @@ export default function ReportsPage() {
   const siteToExport = activeTab === "initialization" ? selectedSite : selectedFeasibilitySite;
   
   if (!siteToExport) {
-    toast.success("Please select a site to export the report.");
+    toast({
+      id: "no-site-selected",
+      variant: "destructive",
+      title: "No Site Selected",
+      description: "Please select a site from the left panel to export the report.",
+    });
     return;
   }
 
@@ -1170,7 +1183,11 @@ export default function ReportsPage() {
   //const costData = buildCostData(fullSiteData);
 
   if (!fullSiteData) {
-    toast.error("Failed to retrieve full site data.");
+    toast({
+      id: "site-not-found",
+      variant: "destructive",
+      title: "Site Data Not Found",
+    });
     return;
   }
   
@@ -1370,12 +1387,7 @@ export default function ReportsPage() {
                   {/* Report Content */}
                   <div className="lg:col-span-3">
                     {selectedSite ? (
-                      <RoleGuard requiredPermission={[
-                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
-                      ]}
-                    >
                       <ProjectInitializationReport site={selectedSite} />
-                      </RoleGuard>
                     ) : (
                       <Card className="h-[400px] flex items-center justify-center">
                         <CardContent className="text-center">
@@ -1385,8 +1397,8 @@ export default function ReportsPage() {
                             Choose a site from the list to view its project initialization report
                           </p>
                         </CardContent>
-                      </Card>)
-                    }
+                      </Card>
+                    )}
                   </div>
                 </div>
               </TabsContent>
@@ -1440,16 +1452,11 @@ export default function ReportsPage() {
                   {/* Report Content */}
                   <div className="lg:col-span-3">
                     {selectedFeasibilitySite ? (
-                      <RoleGuard requiredPermission={[
-                        { module: "analytics_reporting", submodule: "Reports", action: "view" }
-                      ]}
-                      >
                       <ProjectFeasibilityReport 
                         site={selectedFeasibilitySite} 
                         costs={costs}
                         isLoadingCosts={isLoadingCosts}
                       />
-                      </RoleGuard>
                     ) : (
                       <Card className="h-[400px] flex items-center justify-center">
                         <CardContent className="text-center">
@@ -1483,184 +1490,209 @@ const reportTemplate = `
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Report - Sevenseas Real Estate</title>
+  <title>Sevenseas Real Estate - Feasibility Report</title>
   <style>
     body {
       font-family: Arial, sans-serif;
-      color: #000;
       margin: 0;
-      padding: 0;
-      background-color: #fff;
+      padding: 20px;
+      color: #333;
+      line-height: 1.4;
     }
-
-    .quotation-container {
-      width: 800px;
-      margin: 20px auto;
-      border: 1px solid #999;
-      box-shadow: 0 0 6px rgba(0,0,0,0.1);
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      border: 1px solid #ccc;
+      padding: 15px;
     }
-
-    /* Header */
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background-color: #c7e3c5;
-      border-bottom: 2px solid #007a3d;
-      padding: 10px;
+      border-bottom: 2px solid #4a7c39;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
     }
-    .header img {
-      height: 60px;
+    .logo-container { display: flex; align-items: center; }
+    .logo { width: 60px; height: 60px; margin-right: 10px; }
+    .company-name { color: #4a7c39; }
+    .company-name h1 { margin: 0; font-size: 22px; font-weight: normal; }
+    .company-name p { margin: 0; font-size: 13px; }
+    .slogan {
+      background-color: #4a7c39; color: white;
+      padding: 8px 14px; border-radius: 5px; text-align: center;
     }
-
-    /* Title Bar */
-    .title-bar {
-      text-align: center;
-      background-color: #007a3d;
-      color: #fff;
-      font-weight: bold;
-      font-size: 18px;
-      padding: 8px;
+    .slogan p { margin: 0; font-size: 13px; }
+    .title {
+      text-align: center; border: 1px solid #333;
+      padding: 6px; margin: 20px 0; font-weight: bold; font-size: 18px;
     }
-
-    /* Section Headers */
-    .section-header {
-      background-color: #bde3ba;
-      color: #000;
-      font-weight: bold;
-      padding: 6px 10px;
-      border: 1px solid #007a3d;
-      margin-top: 10px;
+    .section-title {
+      background-color: #c2e0b2; text-align: center;
+      padding: 6px; margin: 15px 0; font-weight: bold;
     }
-
     table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      margin-bottom: 10px;
+      width: 100%; border-collapse: collapse; margin-bottom: 15px;
     }
-
-    table, th, td {
-      border: 1px solid #666;
+    table, th, td { border: 1px solid #999; }
+    th, td {
+      padding: 6px; font-size: 13px;
     }
-
-    th {
-      background-color: #eaf5ea;
-      text-align: center;
+    th { background: #f2f6f2; text-align: center; }
+    td.num { text-align: right; font-family: "Consolas", monospace; }
+    .category-row {
+      background-color: #e6f2e6;
+      font-weight: bold;
+      text-align: left;
+    }
+    .subtotal-row {
+      background-color: #f9f9f9;
       font-weight: bold;
     }
-
-    td {
-      padding: 6px;
-    }
-
-    .num {
-      text-align: right;
-      font-family: "Consolas", monospace;
-    }
-
     .footer {
-      background-color: #007a3d;
-      color: #fff;
-      padding: 10px;
-      text-align: center;
-      font-size: 12px;
+      margin-top: 25px; font-size: 12px;
     }
-
-    .footer a {
-      color: #fff;
-      text-decoration: none;
+    .contact-bar {
+      background-color: #4a7c39; color: white;
+      padding: 10px; text-align: center;
+      border-radius: 5px; margin: 15px 0; font-size: 12px;
     }
-
     .disclaimer {
-      text-align: center;
-      font-size: 11px;
-      margin: 5px 0;
+      font-size: 10px; margin-top: 5px;
+      border-top: 1px solid #ccc; padding-top: 5px;
+      display: flex; justify-content: space-between;
     }
-
-    .date-line {
-      text-align: right;
-      font-size: 12px;
-      margin: 10px;
+    .date-section {
+      text-align: right; margin: 20px 0; font-size: 12px;
+    }
+    .important-note {
+      font-size: 12px; font-style: italic; margin: 10px 0;
     }
   </style>
 </head>
 <body>
+  <div class="container">
 
-  <div class="quotation-container">
     <!-- Header -->
     <div class="header">
-      <img src="sevenses_residence_logo.png" alt="Sevenseas Residence Logo">
-      <img src="sevenses_real_estate_logo.png" alt="Sevenseas Real Estate Logo">
+      <div class="logo-container">
+        <img src="logo.png" alt="Logo" class="logo">
+        <div class="company-name">
+          <h1>sevenseas</h1>
+          <p>Residence (Pvt) Ltd</p>
+        </div>
+      </div>
+      <div class="slogan">
+        <p>Sevenseas Real Estate</p>
+        <p><em>Feasibility Report</em></p>
+      </div>
     </div>
 
     <!-- Title -->
-    <div class="title-bar">
-      Project: {{ProjectName}} – Feasibility Report
-    </div>
+    <div class="title">Feasibility Report - {{ProjectName}}</div>
 
     <!-- Project Details -->
-    <div class="section-header">Project Details</div>
+    <div class="section-title">Project Details</div>
     <table>
       <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
       <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
       <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
       <tr><td><strong>Total Land Extent</strong></td><td>{{TotalLandExtent}}</td></tr>
-      <tr><td><strong>Non-Salable Area</strong></td><td>{{NonSalableArea}}</td></tr>
+      <tr><td><strong>Non Salable Area</strong></td><td>{{NonSalableArea}}</td></tr>
+      <tr><td><strong>Reservations</strong></td><td>{{Reservations}}</td></tr>
       <tr><td><strong>Salable Area</strong></td><td>{{SalableArea}}</td></tr>
-      <tr><td><strong>Project Duration</strong></td><td>{{ProjectPeriod}}</td></tr>
+      <tr><td><strong>Period</strong></td><td>{{ProjectPeriod}}</td></tr>
     </table>
 
     <!-- Cost Breakdown -->
-    <div class="section-header">Feasibility Cost Breakdown</div>
+    <div class="section-title">Cost Breakdown</div>
     <table>
       <thead>
         <tr>
           <th>Category / Item</th>
           <th>Amount (LKR)</th>
           <th>% of Total</th>
+          <th>Cumulative</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td>Land Purchase & Legal</td><td class="num">{{LandCostTotal}}</td><td class="num">65%</td></tr>
-        <tr><td>Development Cost</td><td class="num">{{DevTotal}}</td><td class="num">17%</td></tr>
-        <tr><td>Utilities</td><td class="num">{{UtilTotal}}</td><td class="num">9%</td></tr>
-        <tr><td>Travelling</td><td class="num">{{Travelling}}</td><td class="num">2.7%</td></tr>
-        <tr><td>Advertising</td><td class="num">{{AdsTotal}}</td><td class="num">3.5%</td></tr>
-        <tr><td>Administration</td><td class="num">{{AdminTotal}}</td><td class="num">2.8%</td></tr>
-        <tr><td><strong>Total Project Cost</strong></td><td class="num"><strong>{{GrandTotal}}</strong></td><td class="num">100%</td></tr>
+        <!-- Purchase -->
+        <tr class="category-row"><td colspan="4">COST OF PURCHASE & LEGAL</td></tr>
+        <tr><td>Purchase Price</td><td class="num">{{PurchasePrice}}</td><td class="num">65%</td><td></td></tr>
+        <tr><td>Deed Fee</td><td class="num">{{DeedFee}}</td><td></td><td></td></tr>
+        <tr><td>Stamps</td><td class="num">{{Stamps}}</td><td></td><td></td></tr>
+        <tr><td>Introducer Commission</td><td class="num">{{IntroducerCommission}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Land Cost</td><td class="num">{{LandCostTotal}}</td><td class="num">65%</td><td class="num">{{LandCostTotal}}</td></tr>
+
+        <!-- Development -->
+        <tr class="category-row"><td colspan="4">DEVELOPMENT COST</td></tr>
+        <tr><td>Construction of Drains/Walls</td><td class="num">{{DevCulvert}}</td><td></td><td></td></tr>
+        <tr><td>Grass Planting</td><td class="num">{{DevGrass}}</td><td></td><td></td></tr>
+        <tr><td>Survey Charges</td><td class="num">{{DevSurvey}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Development</td><td class="num">{{DevTotal}}</td><td class="num">17%</td><td class="num">{{DevCumulative}}</td></tr>
+
+        <!-- Utilities -->
+        <tr class="category-row"><td colspan="4">UTILITIES</td></tr>
+        <tr><td>Providing Water</td><td class="num">{{UtilWater}}</td><td></td><td></td></tr>
+        <tr><td>Providing Electricity</td><td class="num">{{UtilElectricity}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Utilities</td><td class="num">{{UtilTotal}}</td><td class="num">19%</td><td class="num">{{UtilCumulative}}</td></tr>
+
+        <!-- Travelling -->
+        <tr class="category-row"><td colspan="4">TRAVELLING</td></tr>
+        <tr><td>Travelling Expenses</td><td class="num">{{Travelling}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Travelling</td><td class="num">{{Travelling}}</td><td class="num">2.7%</td><td class="num">{{TravelCumulative}}</td></tr>
+
+        <!-- Advertising -->
+        <tr class="category-row"><td colspan="4">COST OF SALES / ADVERTISING</td></tr>
+        <tr><td>Banners</td><td class="num">{{AdsBanners}}</td><td></td><td></td></tr>
+        <tr><td>Hoardings</td><td class="num">{{AdsHoardings}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Advertising</td><td class="num">{{AdsTotal}}</td><td class="num">9%</td><td class="num">{{AdsCumulative}}</td></tr>
+
+        <!-- Admin -->
+        <tr class="category-row"><td colspan="4">COST OF ADMIN</td></tr>
+        <tr><td>Sales Commissions</td><td class="num">{{AdminSales}}</td><td></td><td></td></tr>
+        <tr><td>Project Officer Salary</td><td class="num">{{AdminSalary}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td>Total Admin</td><td class="num">{{AdminTotal}}</td><td class="num">19%</td><td class="num">{{AdminCumulative}}</td></tr>
+
+        <!-- Taxes -->
+        <tr class="category-row"><td colspan="4">TAXES</td></tr>
+        <tr><td>L/A Tax (1%)</td><td class="num">{{TaxLA}}</td><td class="num">1%</td><td></td></tr>
+        <tr><td>VAT (18%)</td><td class="num">{{VAT}}</td><td></td><td></td></tr>
+        <tr><td>SSCL (2.5%)</td><td class="num">{{SSCL}}</td><td></td><td></td></tr>
+        <tr class="subtotal-row"><td><strong>Grand Total</strong></td><td class="num">{{GrandTotal}}</td><td class="num">80%</td><td></td></tr>
       </tbody>
     </table>
 
     <!-- Sales & Profitability -->
-    <div class="section-header">Sales & Profitability</div>
+    <div class="section-title">Sales & Profitability</div>
     <table>
-      <tr><td>Total Sale Value</td><td class="num">{{TotalSaleValue}}</td></tr>
-      <tr><td>Discount</td><td class="num">{{Discount}}</td></tr>
-      <tr><td>Total Sales Proceeds</td><td class="num">{{TotalSales}}</td></tr>
-      <tr><td>Net Profit</td><td class="num">{{NetProfit}}</td></tr>
-      <tr><td>Gross Profit Ratio</td><td class="num">{{GPRatio}}</td></tr>
-      <tr><td>Net Profit Ratio</td><td class="num">{{NPRatio}}</td></tr>
+      <tr><td>Total Sale Value</td><td>{{TotalSaleValue}}</td></tr>
+      <tr><td>Discount (15%)</td><td>{{Discount}}</td></tr>
+      <tr><td>Total Sales Proceeds</td><td>{{TotalSales}}</td></tr>
+      <tr><td>Net Profit</td><td>{{NetProfit}}</td></tr>
+      <tr><td>GP Ratio</td><td>{{GPRatio}}</td></tr>
+      <tr><td>NP Ratio</td><td>{{NPRatio}}</td></tr>
     </table>
-
-    <!-- Date -->
-    <div class="date-line">
-      <strong>Date:</strong> {{ReportDate}}
-    </div>
 
     <!-- Footer -->
     <div class="footer">
-      No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
-      Contact: 070 3777 000 | 070 3777 666 | 0117 655 566<br>
-      Email: info@sevenseasislands.lk | Web: sevenseasislands.lk<br>
-      <a href="https://sevenseasresidence/facebook.lk">facebook.lk/sevenseasresidence</a>
-    </div>
-
-    <div class="disclaimer">
-      This is a computer-generated feasibility report and does not require a signature.
+      <div class="date-section">
+        <p>{{ReportDate}}</p>
+        <p><small>Date of Issue</small></p>
+      </div>
+      <div class="important-note">
+        <p>{{ImportantNote}}</p>
+      </div>
+      <div class="contact-bar">
+        No 374/B, Vidyaloka Mawatha, Hokandara South, Hokandara.<br>
+        Contact : 0777 577 299 | 0117 134 455 | sevenseas7777@icloud.com
+      </div>
+      <div class="disclaimer">
+        <div>This is a computer-generated report and does not require a signature</div>
+        <div>Report ID: {{ReportID}}</div>
+      </div>
     </div>
   </div>
-
 </body>
 </html>
 `;

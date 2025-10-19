@@ -1,15 +1,17 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import type React from "react"
+
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Building2, Lock, Mail, ShieldAlert, ShieldCheck, Eye, EyeOff } from "lucide-react"
+import { Building2, Lock, Mail, ShieldAlert, ShieldCheck } from "lucide-react"
 import Image from "next/image"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
@@ -18,41 +20,39 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const { login, user } = useAuth()
+  const { login } = useAuth()
   const router = useRouter()
-  const [showPassword, setShowPassword] = useState(false)
-
-  // Set white background for the page only
-  useEffect(() => {
-    const originalBg = document.body.style.backgroundColor
-    document.body.style.backgroundColor = "white"
-
-    return () => {
-      // Reset background when leaving the page
-      document.body.style.backgroundColor = originalBg
-    }
-  }, [])
+  const { toast } = useToast()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
     try {
-      const { success, user } = await login(email, password)
+      const success = await login(email, password)
 
-      if (success && user) {
-        if (user.mustChangePassword === true) {
-          toast("Welcome! Please update your profile.")
-          router.push("/profile")
-        } else {
-          toast.success("Login successful!")
-          router.push("/")
-        }
+      if (success) {
+        toast({
+          id: "success",
+          title: "Login successful",
+          description: "Welcome to SevenSeas Lands Admin Dashboard",
+        })
+        router.push("/")
       } else {
-        toast.error("Invalid email or password. Please try again.")
+        toast({
+          id: "failed",
+          variant: "destructive",
+          title: "Login failed",
+          description: "Invalid email or password. Try one of the demo accounts.",
+        })
       }
     } catch (error) {
-      toast.error("An error occurred during login. Please try again.")
+      toast({
+        id: "error",
+        variant: "destructive",
+        title: "Login error",
+        description: "An unexpected error occurred. Please try again.",
+      })
     } finally {
       setIsLoading(false)
     }
@@ -111,28 +111,17 @@ export default function LoginPage() {
                   </Button>
                 </div>
                 <div className="relative">
-      <Lock className="absolute left-3 top-[0.865rem] h-4 w-4 text-muted-foreground" />
-      <Input
-        id="password"
-        type={showPassword ? "text" : "password"}
-        placeholder="••••••••"
-        className="pl-9 pr-10"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
-      <button
-        type="button"
-        onClick={() => setShowPassword(!showPassword)}
-        className="absolute right-3 top-[0.865rem] text-muted-foreground hover:text-foreground transition-colors"
-      >
-        {showPassword ? (
-          <EyeOff className="h-4 w-4" />
-        ) : (
-          <Eye className="h-4 w-4" />
-        )}
-      </button>
-    </div>
+                  <Lock className="absolute left-3 top-[0.865rem] h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••"
+                    className="pl-9"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
             </CardContent>
             <CardFooter>

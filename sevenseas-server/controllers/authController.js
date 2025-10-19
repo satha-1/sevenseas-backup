@@ -73,17 +73,7 @@ exports.register = asyncHandler(async (req, res, next) => {
   }
 
   // Validate role if provided
-  if (role && !['super_admin',
-  'admin',
-  'sales_executive',
-  'sales_manager',
-  'assistant_sales_manager',
-    'recovery_officer',
-    'accountant',
-    'customer',
-    'legal_officer',
-    'assistant_accountant',
-    'development_officer',].includes(role)) {
+  if (role && !['super_admin', 'admin', 'sales_executive', 'sales_manager', 'assistant_sales_manager'].includes(role)) {
     return next(new ErrorResponse('Invalid role specified', 400));
   }
 
@@ -96,9 +86,7 @@ exports.register = asyncHandler(async (req, res, next) => {
     avatar: avatar || '',
     department: department,
     assignedSites: assignedSites || 'N/A',
-    contactNumber: contactNumber,
-    logged_before: false,
-    mustChangePassword: true // Force password change on first login
+    contactNumber: contactNumber
   });
 
   // Generate JWT token
@@ -118,10 +106,7 @@ exports.register = asyncHandler(async (req, res, next) => {
       joinDate: user.joinDate,
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
-      contactNumber: user.contactNumber,
-      permissions: user.permissions,
-      logged_before: user.logged_before,
-      mustChangePassword: user.mustChangePassword
+      contactNumber: user.contactNumber
     }
   });
 });
@@ -151,13 +136,7 @@ exports.login = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse('Invalid credentials', 401));
   }
 
-  const isFirstLogin = user.logged_before===false;
-
-  if (isFirstLogin) {
-    user.logged_before = true;
-    await user.save();
-  }
-  
+  // Create token
   const token = user.getSignedJwtToken();
 
   res.status(200).json({
@@ -174,10 +153,7 @@ exports.login = asyncHandler(async (req, res, next) => {
       joinDate: user.joinDate,
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
-      contactNumber: user.contactNumber,
-      permissions: user.permissions,
-      logged_before: isFirstLogin ? false : true,
-      mustChangePassword: user.mustChangePassword
+      contactNumber: user.contactNumber
     }
   });
 });
@@ -206,10 +182,7 @@ exports.verifyToken = asyncHandler(async (req, res, next) => {
       name: user.name,
       email: user.email,
       role: user.role,
-      avatar: user.avatar,
-      permissions: user.permissions,
-      logged_before: user.logged_before,
-      mustChangePassword: user.mustChangePassword
+      avatar: user.avatar
     }
   });
 });
@@ -256,22 +229,28 @@ exports.forgotPassword = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Reset password
-// Reset password (via email + new password)
-// @route   PUT /api/auth/reset-password
-// @access  Public (or protected if you want only logged-in users)
+// @route   PUT /api/auth/reset-password/:token
+// @access  Public
 exports.resetPassword = asyncHandler(async (req, res, next) => {
-  const { email, password } = req.body;
+  // Get hashed token
+  const resetPasswordToken = crypto
+    .createHash('sha256')
+    .update(req.params.token)
+    .digest('hex');
 
-  if (!email || !password) {
-    return next(new ErrorResponse("Please provide email and new password", 400));
+  const user = await User.findOne({
+    resetPasswordToken,
+    resetPasswordExpire: { $gt: Date.now() }
+  });
+
+  if (!user) {
+    return next(new ErrorResponse('Invalid token', 400));
   }
 
-  const user = await User.findOne({ email });
-  if (!user) return next(new ErrorResponse("User not found with this email", 404));
-
   // Set new password
-  user.password = password;
-  user.mustChangePassword = false;   // clear force-change flag
+  user.password = req.body.password;
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpire = undefined;
   await user.save();
 
   // Create token
@@ -285,9 +264,7 @@ exports.resetPassword = asyncHandler(async (req, res, next) => {
       name: user.name,
       email: user.email,
       role: user.role,
-      avatar: user.avatar,
-      permissions: user.permissions,
-      logged_before: user.logged_before
+      avatar: user.avatar
     }
   });
 });
@@ -323,22 +300,6 @@ exports.updateUser = asyncHandler(async(req, res, next) => {
   if (req.body.address) user.address = req.body.address
   if (req.body.bio) user.bio = req.body.bio
 
-   // User settings ---
-   if (req.body.settings && typeof req.body.settings === 'object') {
-    const { theme, language, notifications } = req.body.settings;
-
-    if (theme && ['light', 'dark', 'system'].includes(theme))
-      user.settings.theme = theme;
-
-    if (language) user.settings.language = language;
-
-    if (notifications && typeof notifications === 'object') {
-      user.settings.notifications = {
-        ...user.settings.notifications,
-        ...notifications,
-      };
-    }
-  }
   try {
     const updatedUser = await user.save();
     res.status(200).json({
@@ -352,95 +313,4 @@ exports.updateUser = asyncHandler(async(req, res, next) => {
     }
     next(error);
   }
-}
-);
-exports.saveUserPermissions = asyncHandler(async (req, res, next) => {
-  const { userId, permissions, role } = req.body;
-
-  if (!userId) {
-    return next(new ErrorResponse('Please provide userId', 400));
-  }
-
-  const user = await User.findById(userId);
-
-  if (!user) {
-    return next(new ErrorResponse(`User not found with id of ${userId}`, 404));
-  }
-
-  // Update permissions if provided
-  if (permissions && typeof permissions === "object") {
-    user.permissions = permissions;
-  }
-
-  // Update role if provided
-  if (role) {
-    user.role = role;
-  }
-
-  await user.save();
-
-  res.status(200).json({
-    success: true,
-    data: user,
-  });
-});
-
-exports.createUser = asyncHandler(async (req, res, next) => {
-  const { name, email, password, role, avatar, department, position, contactNumber } = req.body;
-
-  // Validate input
-  if (!name || !email || !password) {
-    return next(new ErrorResponse('Please provide name, email and password', 400));
-  }
-
-  // Check if user already exists
-  const existingUser = await User.findOne({ email });
-  if (existingUser) {
-    return next(new ErrorResponse('User already exists with this email', 400));
-  }
-
-  // Validate role
-  const allowedRoles = [
-    'super_admin',
-    'admin',
-    'sales_executive',
-    'sales_manager',
-    'assistant_sales_manager',
-      'recovery_officer',
-      'accountant',
-      'customer',
-      'legal_officer',
-      'assistant_accountant',
-      'development_officer',
-  ];
-  if (role && !allowedRoles.includes(role)) {
-    return next(new ErrorResponse('Invalid role specified', 400));
-  }
-
-  // Create user
-  const user = await User.create({
-    name,
-    email,
-    password, // hashed in User schema pre-save hook
-    role: role || 'sales_executive',
-    avatar: avatar || '/avatars/default.png',
-    department: department || '',
-    position: position || '',
-    contactNumber: contactNumber || '',
-  });
-
-  res.status(201).json({
-    success: true,
-    data: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      avatar: user.avatar,
-      department: user.department,
-      position: user.position,
-      contactNumber: user.contactNumber,
-      joinDate: user.joinDate,
-    },
-  });
-});
+})

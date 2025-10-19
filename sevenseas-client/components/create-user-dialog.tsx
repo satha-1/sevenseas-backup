@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+
 import { useState } from "react"
 import { UserPlus } from "lucide-react"
 
@@ -15,11 +16,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {toast} from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useAuth} from "@/contexts/auth-context"
-import { UserRole } from "@/types/User"
-import { useRouter } from "next/navigation"
+import { useAuth, type UserRole } from "@/contexts/auth-context"
 
 interface CreateUserDialogProps {
   open: boolean
@@ -28,8 +27,8 @@ interface CreateUserDialogProps {
 
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
   const { createUser } = useAuth()
+  const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const router = useRouter()
 
   const [formData, setFormData] = useState({
     name: "",
@@ -47,32 +46,48 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
     }))
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
 
     try {
+      // Validate form
       if (!formData.name || !formData.email || !formData.role) {
-        toast("Please fill in all required fields.")
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please fill in all required fields.",
+        })
         setIsSubmitting(false)
         return
       }
 
-      const newUser = await createUser({
+      // Create user
+      const userId = createUser({
         ...formData,
-        password: "defaultPassword123", 
+        // In a real app, we'd handle password securely
+        // For demo, we're using a default password
       })
 
-      if (newUser) {
-        toast.success(`${formData.name} has been added successfully.`)
+      if (userId) {
+        toast({
+          title: "User Created",
+          description: `${formData.name} has been added successfully.`,
+        })
         onOpenChange(false)
-        router.push("/users")
-        window.location.reload()
       } else {
-        toast.error("Failed to create user. Please try again.")
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to create user. Please try again.",
+        })
       }
     } catch (error) {
-      toast("An unexpected error occurred.")
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "An unexpected error occurred.",
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -122,12 +137,6 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                   <SelectItem value="sales_manager">Sales Manager</SelectItem>
                   <SelectItem value="assistant_sales_manager">Assistant Sales Manager</SelectItem>
                   <SelectItem value="sales_executive">Sales Executive</SelectItem>
-                  <SelectItem value="recovery_officer">Recovery Officer</SelectItem>
-                  <SelectItem value="accountant">Accountant</SelectItem>
-                  <SelectItem value="assistant_accountant">Assistant Accountant</SelectItem>
-                  <SelectItem value="legal_officer">Legal Officer</SelectItem>
-                  <SelectItem value="development_officer">Development Officer</SelectItem>
-                  <SelectItem value="customer">Customer</SelectItem>
                 </SelectContent>
               </Select>
             </div>

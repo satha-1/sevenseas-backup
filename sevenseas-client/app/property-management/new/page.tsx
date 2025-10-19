@@ -22,7 +22,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import type { Lot } from "@/types/Lot"
@@ -236,7 +236,7 @@ const FORM_STEPS = [
 
 export default function NewPropertyPage() {
   const router = useRouter()
-  
+  const { toast } = useToast()
   const [siteId] = useState("new")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLotDialogOpen, setIsLotDialogOpen] = useState(false)
@@ -425,7 +425,12 @@ export default function NewPropertyPage() {
   // Save lot (only to local state, not to backend)
   const saveLot = () => {
     if (!lotFormData.lotNumber || !lotFormData.size || !lotFormData.listingPrice) {
-      toast.error("Please fill in all required lot fields.")
+      toast({
+        id: "lot-validation-error",
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please fill in all required fields for the lot.",
+      })
       return
     }
 
@@ -455,9 +460,18 @@ export default function NewPropertyPage() {
       // Close dialog
       setIsLotDialogOpen(false)
 
-      toast.success(`Lot ${editingLot ? "updated" : "added"} successfully.`)
+      toast({
+        id: "lot-saved",
+        title: editingLot ? "Lot Updated" : "Lot Added",
+        description: `Lot ${lotFormData.lotNumber} has been ${editingLot ? "updated" : "added"} to the form.`,
+      })
     } catch (error) {
-      toast.error("An error occurred while saving the lot.")
+      toast({
+        id: "lot-save-error",
+        variant: "destructive",
+        title: "Error",
+        description: `An error occurred while ${editingLot ? "updating" : "adding"} the lot.`,
+      })
     }
   }
 
@@ -468,9 +482,18 @@ export default function NewPropertyPage() {
       setLocalLots(filteredLots)
       updateFormData({ lots: filteredLots, totalLots: filteredLots.length })
 
-      toast.success("Lot removed successfully.")
+      toast({
+        id: "lot-deleted",
+        title: "Lot Deleted",
+        description: "The lot has been removed from the form.",
+      })
     } catch (error) {
-      toast.error("An error occurred while removing the lot.")
+      toast({
+        id: "lot-delete-error",
+        variant: "destructive",
+        title: "Error",
+        description: "An error occurred while removing the lot.",
+      })
     }
   }
 
@@ -493,14 +516,24 @@ export default function NewPropertyPage() {
         !formData.surveyorName ||
         !formData.planDate
       ) {
-        toast.error("Please fill in all required fields.")
+        toast({
+          id: "form-validation-error",
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please fill in all required fields.",
+        })
         setIsSubmitting(false)
         return
       }
 
       // Check if lots are defined
       if (localLots.length === 0) {
-        toast.error("Please define at least one lot for the site.")
+        toast({
+          id: "no-lots-error",
+          variant: "destructive",
+          title: "No Lots Defined",
+          description: "Please define at least one lot for the site.",
+        })
         setIsSubmitting(false)
         return
       }
@@ -549,12 +582,21 @@ export default function NewPropertyPage() {
       // Create the site with lots - this is the only API call we make
       const newSite = await createSite(siteData)
 
-      toast.success("Site created successfully.")
+      toast({
+        id: "property-created",
+        title: "Site Created Successfully",
+        description: "The new land site and all lots have been created.",
+      })
 
       // Redirect to property management page
       router.push("/property-management")
     } catch (error) {
-      toast.error("An error occurred while creating the site.")
+      toast({
+        id: "property-creation-error",
+        variant: "destructive",
+        title: "Error",
+        description: "An error occurred while creating the site.",
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -1209,7 +1251,7 @@ export default function NewPropertyPage() {
                       </CardContent>
                     </Card>
 
-                    {/* <Card>
+                    <Card>
                       <CardHeader className="flex flex-row items-center justify-between">
                         <div>
                           <CardTitle>Development Costs</CardTitle>
@@ -1322,7 +1364,7 @@ export default function NewPropertyPage() {
                           )}
                         </div>
                       </CardContent>
-                    </Card> */}
+                    </Card>
 
                     <Card>
                       <CardHeader>

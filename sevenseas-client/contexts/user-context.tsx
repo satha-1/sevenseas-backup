@@ -67,13 +67,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         if (!id) {
           throw new Error("User ID is required to update user")
         }
-  
+
         // If we're updating name-related fields, recalculate fullName
-        const updates: Partial<Client> = { ...user }
-  
+        const updates = { ...user }
         if (user.title || user.initials || user.lastName) {
           // Find the current user to get existing values
-          const currentUser = users.find((u: Client) => u._id === id)
+          const currentUser = users.find((u) => u._id === id)
           if (currentUser) {
             const title = user.title || currentUser.title
             const initials = user.initials || currentUser.initials
@@ -81,19 +80,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             updates.fullName = `${title} ${initials} ${lastName}`
           }
         }
-  
+
         await updateClient(id, updates)
-      } catch (err: unknown) {
-        if (err instanceof Error) {
-          console.error("Failed to update user:", err.message)
-        } else {
-          console.error("Failed to update user:", err)
-        }
+      } catch (err) {
+        console.error("Failed to update user:", err)
         throw err
       }
     },
     [updateClient, users],
-  )  
+  )
 
   // Delete a user with optimistic updates
   const deleteUser = useCallback(
@@ -112,37 +107,36 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   )
 
   // Search users - memoized for performance
- // Search users - memoized for performance
-const searchUsers = useCallback(
-  (query: string) => {
-    if (!query.trim()) return users
+  const searchUsers = useCallback(
+    (query: string) => {
+      if (!query.trim()) return users
 
-    const lowercaseQuery = query.toLowerCase()
-    return users.filter(
-      (u: Client) =>
-        u.fullName?.toLowerCase().includes(lowercaseQuery) ||
-        false ||
-        u.email?.toLowerCase().includes(lowercaseQuery) ||
-        false ||
-        u.mobile?.includes(query) ||
-        false ||
-        u.address?.toLowerCase().includes(lowercaseQuery) ||
-        false,
-    )
-  },
-  [users],
-)
+      const lowercaseQuery = query.toLowerCase()
+      return users.filter(
+        (user) =>
+          user.fullName?.toLowerCase().includes(lowercaseQuery) ||
+          false ||
+          user.email?.toLowerCase().includes(lowercaseQuery) ||
+          false ||
+          user.mobile?.includes(query) ||
+          false ||
+          user.address?.toLowerCase().includes(lowercaseQuery) ||
+          false,
+      )
+    },
+    [users],
+  )
 
-// Get users by name - memoized for performance
-const getUsersByName = useCallback(
-  (name: string): Client[] => {
-    if (!name.trim()) return users
+  // Get users by name - memoized for performance
+  const getUsersByName = useCallback(
+    (name: string): Client[] => {
+      if (!name.trim()) return users
 
-    const lowercaseName = name.toLowerCase()
-    return users.filter((u: Client) => u.fullName?.toLowerCase().includes(lowercaseName) || false)
-  },
-  [users],
-)
+      const lowercaseName = name.toLowerCase()
+      return users.filter((user) => user.fullName?.toLowerCase().includes(lowercaseName) || false)
+    },
+    [users],
+  )
 
   // const getUsersByName = useCallback(
   //   (name: string): { id: string; fullName: string }[] => {

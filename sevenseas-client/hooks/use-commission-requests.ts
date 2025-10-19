@@ -175,7 +175,7 @@ export function useCommissionRequests(options?: {
     async (
       id: string,
       updateData: {
-        status: 'approved' | 'rejected' | 'approvedManager' | 'approvedAdmin'
+        status: 'approved' | 'rejected'
         agreementAmount?: number
       }
     ) => {
@@ -183,12 +183,12 @@ export function useCommissionRequests(options?: {
         throw new Error("Commission request ID is required")
       }
 
-      if (!updateData.status || !['approved', 'rejected', 'approvedManager', 'approvedAdmin'].includes(updateData.status)) {
-        throw new Error('Status must be "approved", "rejected", "approvedManager", or "approvedAdmin"')
+      if (!updateData.status || !['approved', 'rejected'].includes(updateData.status)) {
+        throw new Error('Status must be either "approved" or "rejected"')
       }
 
-      if (updateData.status === 'approvedAdmin' && !updateData.agreementAmount) {
-        throw new Error('Agreement amount is required when admin approves a commission request')
+      if (updateData.status === 'approved' && !updateData.agreementAmount) {
+        throw new Error('Agreement amount is required when approving a commission request')
       }
 
       const affectedCacheKeys = [

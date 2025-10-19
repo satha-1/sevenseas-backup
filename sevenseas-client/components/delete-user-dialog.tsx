@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { Badge } from "@/components/ui/badge"
 
@@ -24,7 +24,7 @@ interface DeleteUserDialogProps {
 
 export function DeleteUserDialog({ open, onOpenChange, userId }: DeleteUserDialogProps) {
   const { getUserById, deleteUser } = useAuth()
-  
+  const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [currentUser, setCurrentUser] = useState<ReturnType<typeof getUserById>>(undefined)
 
@@ -42,7 +42,11 @@ export function DeleteUserDialog({ open, onOpenChange, userId }: DeleteUserDialo
 
     try {
       if (!currentUser) {
-        toast.error("User not found.")
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "User not found.",
+        })
         setIsSubmitting(false)
         return
       }
@@ -51,13 +55,24 @@ export function DeleteUserDialog({ open, onOpenChange, userId }: DeleteUserDialo
       const success = deleteUser(userId)
 
       if (success) {
-        toast.success("User deleted successfully.")
+        toast({
+          title: "User Deleted",
+          description: `${currentUser.name} has been deleted successfully.`,
+        })
         onOpenChange(false)
       } else {
-        toast.error("Failed to delete user.")
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to delete user. You cannot delete your own account.",
+        })
       }
     } catch (error) {
-      toast.error("An unexpected error occurred.")
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "An unexpected error occurred.",
+      })
     } finally {
       setIsSubmitting(false)
     }

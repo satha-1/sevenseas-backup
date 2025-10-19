@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserProvider, useUsers } from "@/contexts/user-context"
@@ -21,7 +21,6 @@ import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
-import type { PermissionAction } from "@/types/User"
 
 // Form field type for better type safety
 type FormField = keyof typeof initialFormState
@@ -41,16 +40,12 @@ const initialFormState = {
 
 function NewClientForm() {
   const { addUser } = useUsers()
-  const { user } = useAuth()
-  const hasActivePermission = (module: string, submodule: string, action: PermissionAction) => {
-    if (!user || !user.permissions) return false
-    return !!user.permissions[module]?.[submodule]?.[action]
-  }
-  
+  const { hasPermission } = useAuth()
+  const { toast } = useToast()
   const router = useRouter()
 
   // Memoize permission check to prevent unnecessary recalculations
-  const canCreateClient = hasActivePermission("main_navigation", "Clients", "create")
+  const canCreateClient = useMemo(() => hasPermission("create_client"), [hasPermission])
 
   // Form state
   const [formData, setFormData] = useState(initialFormState)
@@ -60,7 +55,12 @@ function NewClientForm() {
   // Redirect if no permission - memoized effect dependencies
   useEffect(() => {
     if (!canCreateClient) {
-      toast("You don't have permission to create new clients.")
+      toast({
+        id: "denied-access",
+        title: "Permission denied",
+        description: "You don't have permission to create new clients.",
+        variant: "destructive",
+      })
       router.push("/clients")
     }
   }, [canCreateClient, router, toast])
@@ -154,12 +154,21 @@ function NewClientForm() {
           birthdate: formData.birthdate,
         })
 
-        toast("The new client has been added to your database.")
+        toast({
+          id: "success",
+          title: "Client added successfully",
+          description: "The new client has been added to your database.",
+        })
 
         // Reset form or redirect
         router.push("/clients")
       } catch (error) {
-        toast("There was a problem adding the client. Please try again.")
+        toast({
+          id: "error",
+          title: "Error adding client",
+          description: "There was a problem adding the client. Please try again.",
+          variant: "destructive",
+        })
         setIsSubmitting(false)
       }
     },

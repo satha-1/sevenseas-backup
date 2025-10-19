@@ -183,9 +183,6 @@ async function updateSiteAfterLotChange(siteId, session = null) {
 // @route   PUT /api/sites/:id
 // @access  Private
 exports.updateSite = asyncHandler(async (req, res, next) => {
-
-  console.log("updating site");
-  
   let site = await Site.findById(req.params.id);
   if (!site) {
     return next(new ErrorResponse(`Site not found with id of ${req.params.id}`, 404));
@@ -252,7 +249,6 @@ exports.updateSite = asyncHandler(async (req, res, next) => {
   if (req.body.ownership) site.ownership = req.body.ownership;
   if (req.body.avgSalePricePerPerch) site.avgSalePricePerPerch = req.body.avgSalePricePerPerch;
   if (req.body.discountPercentage) site.discountPercentage = req.body.discountPercentage;
-  if (req.body.developmentCost) site.developmentCost = (req.body.developmentCost);
 
   // Validate and save the complete document
   try {

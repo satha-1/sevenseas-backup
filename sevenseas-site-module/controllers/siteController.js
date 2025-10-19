@@ -3,7 +3,6 @@ const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/asyncHandler');
 const mongoose = require('mongoose');
 const Lot = require('../models/Lot');
-const SiteCost = require('../models/SiteCost');
 const path = require('path');
 const fs = require('fs');
 
@@ -289,83 +288,6 @@ exports.getSiteAvailability = asyncHandler(async (req, res, next) => {
     data: {
       available: site.availableLots,
       total: site.totalLots
-    }
-  });
-});
-
-exports.getSitecosts = asyncHandler(async (req, res, next) => {
-  const SiteCosts = await SiteCost.find({ siteId: req.params.id });
-  res.status(200).json({
-    success: true,
-    data: SiteCosts
-  });
-});
-
-// @desc    Get executive dashboard data (site + lot metrics only)
-// @route   GET /api/sites/reports/executive-dashboard
-// @access  Private
-exports.getExecutiveDashboard = asyncHandler(async (req, res, next) => {
-  // 1. Aggregate lots per site
-  const lotAggregation = await Lot.aggregate([
-    {
-      $group: {
-        _id: '$siteId',
-        available: { $sum: { $cond: [{ $eq: ['$status', 'Available'] }, 1, 0] } },
-        reserved: { $sum: { $cond: [{ $eq: ['$status', 'Reserved'] }, 1, 0] } },
-        sold: { $sum: { $cond: [{ $eq: ['$status', 'Sold'] }, 1, 0] } },
-        total: { $sum: 1 }
-      }
-    }
-  ]);
-
-  // 2. Prepare project status summary
-  const projectStatus = {
-    active: lotAggregation.reduce((sum, l) => sum + l.available, 0),
-    reserved: lotAggregation.reduce((sum, l) => sum + l.reserved, 0),
-    sold: lotAggregation.reduce((sum, l) => sum + l.sold, 0),
-    totalProgress: lotAggregation.length
-      ? (lotAggregation.reduce((sum, l) => sum + l.sold, 0) /
-         lotAggregation.reduce((sum, l) => sum + l.total, 0)) * 100
-      : 0
-  };
-
-  // 3. Build project array for frontend
-  const sites = await Site.find().lean();
-  const projects = sites.map(site => {
-    const lotStats = lotAggregation.find(l => l._id.toString() === site._id.toString());
-    return {
-      name: site.name,
-      completion: lotStats ? ((lotStats.sold / lotStats.total) * 100).toFixed(0) : 0,
-      revenue: 0,   // leave for finance API
-      status: site.status || "Active",
-    };
-  });
-
-  // 4. Return only site/lot metrics
-  res.status(200).json({
-    success: true,
-    data: {
-      executive: {
-        projectStatus,
-        cashFlowStatus: {
-          current: 0,
-          trend: "up",
-          percentage: 0
-        }
-      },
-      projects,
-      profitMargin: 0,   // leave for finance API
-      sales: {
-        leads: 0,
-        customerVisits: 0,
-        totalSales: 0,
-        conversionRate: 0,
-        reservations: { active: 0, expired: 0 },
-        paymentMethods: {
-          fullPayment: { amount: 0, percentage: 0 },
-          paymentPlan: { amount: 0, percentage: 0 }
-        }
-      }
     }
   });
 });

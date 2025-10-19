@@ -30,19 +30,6 @@ const AgreementSchema = new mongoose.Schema({
     type: Number,
     required: [true, 'Please add a total payment'],
   },
-  extraPayment: {
-    type: Number,
-    default: 0
-  },
-  extraDiscount: {
-    type: Number,
-    default: 0
-  },
-  paymentType :{
-    type: String,
-    enum: ['fullPayment', 'paymentPlan', 'customPlan'],
-    default: 'paymentPlan'
-  },
   installments: {
     type: [{
       date: {
@@ -56,20 +43,17 @@ const AgreementSchema = new mongoose.Schema({
       type: {
         type: String,
         required: [true, 'Please add the installment type'],
-        enum: ['downpayment', 'regular', 'advancedpayment', 'overduepayment']
+        enum: ['downpayment', 'regular', 'advancedpayment']
+      },
+      status: {
+        type: String,
+        enum: ['pending', 'processing', 'approved', 'rejected'],
+        default: 'pending'
       },
       paid: {
         type: Boolean,
         default: false
-      },
-      extraDiscount:{
-        type: Number,
-        default: 0
-        
       }
-      // status: {
-      // waiting for approve, approved
-      // }
     }],
     required: [true, 'Please add installments'],
     validate: {
@@ -104,7 +88,7 @@ const AgreementSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Pending', 'Reserved', 'Signed', 'Completed', 'Cancelled','Waiting'],
+    enum: ['Pending', 'Reserved', 'Signed', 'Completed', 'Cancelled'],
     default: 'Pending'
   },
   createdAt: {

@@ -1,57 +1,7 @@
-// -----------------------------
-//  User Roles and Titles
-// -----------------------------
-export type UserRole =
-  | "super_admin"
-  | "admin"
-  | "sales_manager"
-  | "assistant_sales_manager"
-  | "sales_executive"
-  | "recovery_officer"
-  | "accountant"
-  | "customer"
-  | "legal_officer"
-  | "assistant_accountant"
-  | "development_officer"
+export type UserRole = "super_admin" | "admin" | "sales_manager" | "assistant_sales_manager" | "sales_executive"
 
+export type UserTitle = "Mr." | "Ms." | "Mrs." | "Dr." | "Prof." | "Eng." | "Ir." | "Other";
 
-export type UserTitle =
-  | "Mr."
-  | "Ms."
-  | "Mrs."
-  | "Dr."
-  | "Prof."
-  | "Eng."
-  | "Ir."
-  | "Other";
-
-// -----------------------------
-//  Permission Actions
-// -----------------------------
-export type PermissionAction =
-  | "index"
-  | "view"
-  | "create"
-  | "update"
-  | "delete"
-  | "approve"
-  | "manage"
-  | "assign";
-
-// -----------------------------
-//  Module & Submodule Permission Structure
-// -----------------------------
-export type ModulePermissions = {
-  [action in PermissionAction]?: boolean;
-};
-
-export type SubModulePermissions = {
-  [submodule: string]: ModulePermissions;
-};
-
-// -----------------------------
-//  User Interface
-// -----------------------------
 export interface User {
   id: string;
   name: string;
@@ -61,122 +11,64 @@ export interface User {
   address?: string;
   bio?: string;
   birthdate?: string | Date;
-  joinDate?: string;
-  lastActive: string;
-  assignedSites?: string[];
+  joinDate?: string; 
+  lastActive: string; 
+  assignedSites?: string[]; 
   assignedTeams?: string[];
   contactNumber?: string;
-  password?: string;
-
-  /**
-   * Hierarchical permissions
-   * Example:
-   * permissions = {
-   *   "Main Navigation": {
-   *     Dashboard: { view: true },
-   *     Sites: { view: true },
-   *   },
-   *   "Sales Management": {
-   *     "Team Assignment": { assign: true },
-   *   },
-   * }
-   */
-  permissions: Record<string, SubModulePermissions>;
-  logged_before?: boolean;
-  mustChangePassword?: boolean;
-  settings?: {
-    theme?: "light" | "dark" | "system";
-    language?: string;
-    notifications?: {
-      email: boolean;
-      push: boolean;
-      marketing: boolean;
-      security: boolean;
-    };
-  };
 }
 
-// -----------------------------
-//  UI-Friendly Structure for Permission Modals
-// -----------------------------
-export interface UserPermission {
-  label: string; // Module label (e.g. 'Main Navigation')
-  module: string; // Key for the module (e.g. 'main_navigation')
-  submodules: {
-    name: string; // e.g. 'Dashboard'
-    actions: Record<PermissionAction, boolean>;
-  }[];
-}
+export type Permission =
+  // Dashboard permissions
+  | "view_dashboard"
+  | "view_analytics"
 
-// -----------------------------
-//  Standard Actions
-// -----------------------------
-export const STANDARD_ACTIONS: PermissionAction[] = [
-  "index",
-  "view",
-  "create",
-  "update",
-  "delete",
-  "approve",
-  "manage",
-  "assign",
-];
+  // Site permissions
+  | "view_all_sites"
+  | "view_assigned_sites"
+  | "manage_sites"
+  | "create_site"
+  | "edit_site"
+  | "delete_site"
 
-// -----------------------------
-//  Modules & Submodules Definition
-// -----------------------------
-//
-//  Main modules = Sidebar groups
-//  Submodules = Individual pages/features
-//
-export const MODULES: Record<string, { label: string; submodules: string[] }> = {
-  // --- Main Navigation ---
-  main_navigation: {
-    label: "Main Navigation",
-    submodules: [
-      "Dashboard",
-      "Sites (All)",
-      "Sites (Assigned)",
-      "Property Management",
-      "Agreements",
-      "Deed Process",
-      "Payments",
-      "Cost Management",
-      "Account Management",
-      "Clients",
-      "Discount Requests"
-    ],
-  },
+  // Agreement permissions
+  | "view_all_agreements"
+  | "view_assigned_agreements"
+  | "manage_agreements"
+  | "create_agreement"
+  | "edit_agreement"
+  | "delete_agreement"
+  | "approve_agreement"
 
-    // --- Sales Management ---
-    sales_management: {
-      label: "Sales Management",
-      submodules: [
-        "Team Assignment",
-        "Team Management",
-        "Discount Management",
-        "Request Commission",
-        "Commission Requests",
-        "My Commissions",         
-        "Withdrawal Requests",    
-      ],
-    },
-  
-  // --- Analytics & Reporting ---
-  analytics_reporting: {
-    label: "Analytics & Reporting",
-    submodules: ["Sales Performance", "Reports", "Realtime Analysis"],
-  },
+  // User management permissions
+  | "view_users"
+  | "manage_users"
+  | "create_user"
+  | "edit_user"
+  | "delete_user"
+  | "assign_roles"
 
-  // --- Administration ---
-  administration: {
-    label: "Administration",
-    submodules: ["User Management", "Settings"],
-  },
+  // Client management permissions
+  | "view_clients"
+  | "create_client"
+  | "edit_client"
+  | "delete_client"
 
-  // --- Support ---
-  support: {
-    label: "Support",
-    submodules: ["Help & Support"],
-  },
-};
+  // Team management permissions
+  | "view_teams"
+  | "manage_teams"
+  | "create_team"
+  | "edit_team"
+  | "delete_team"
+  | "assign_teams"
+
+  // Report permissions
+  | "view_reports"
+  | "view_team_reports"
+  | "view_personal_reports"
+  | "export_reports"
+
+  // Settings permissions
+  | "view_settings"
+  | "manage_settings"
+  | "system_configuration"

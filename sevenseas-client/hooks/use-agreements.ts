@@ -122,23 +122,8 @@ export function useAgreements(options?: {
           const response = await api.put(`/agreements/${id}`, updates)
           return response.data
         },
-        (currentData: any) => {
-          // Handle different data structures that might be in the cache
-          if (Array.isArray(currentData)) {
-            return currentData.map((agreement) => (agreement.id === id ? { ...agreement, ...updates } : agreement))
-          } else if (currentData && currentData.data && Array.isArray(currentData.data)) {
-            return {
-              ...currentData,
-              data: currentData.data.map((agreement: Agreement) => (agreement.id === id ? { ...agreement, ...updates } : agreement))
-            }
-          } else if (currentData && currentData.id === id) {
-            // Single agreement object
-            return { ...currentData, ...updates }
-          } else {
-            // Fallback: return currentData as is or empty array
-            return currentData || []
-          }
-        },
+        (currentData: Agreement[] = []) =>
+          currentData.map((agreement) => (agreement.id === id ? { ...agreement, ...updates } : agreement)),
       )
     },
     [status, buyerId],

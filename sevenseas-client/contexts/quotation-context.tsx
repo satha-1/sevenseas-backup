@@ -35,7 +35,6 @@ export interface QuotationData {
   // Payment Information
   advancePayment?: number
   downPayment?: number
-  extraDiscount?: number
   paymentType?: "full" | "plan" | "custom"
   
   // Down Payment Installments
