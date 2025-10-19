@@ -82,7 +82,7 @@ export function MobileNav() {
     // Analytics & Reporting
     { title: "Sales Performance", href: "/sales-performance", icon: <BarChart3 className="h-5 w-5" />, visible: hasActivePermission("analytics_reporting", "Sales Performance", "index"), group: "analytics_reporting" },
     { title: "Reports", href: "/reports-new", icon: <FileCheck className="h-5 w-5" />, visible: hasActivePermission("analytics_reporting", "Reports", "index"), group: "analytics_reporting" },
-    { title: "Realtime Analysis", href: "/realtime-analysis", icon: <TimerReset className="h-5 w-5" />, visible: hasActivePermission("analytics_reporting", "Reports", "index"), group: "analytics_reporting" },
+    { title: "Realtime Analysis", href: "/realtime-analysis", icon: <TimerReset className="h-5 w-5" />, visible: hasActivePermission("analytics_reporting", "Realtime Analysis", "index"), group: "analytics_reporting" },
 
     // Administration
     { title: "User Management", href: "/users", icon: <Users className="h-5 w-5" />, visible: hasActivePermission("administration", "User Management", "index"), group: "administration" },
