@@ -69,11 +69,6 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: null
   },
-  availableCommission: {
-    type: Number,
-    default: 0,
-    min: [0, 'Available commission cannot be negative']
-  },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
   createdAt: {

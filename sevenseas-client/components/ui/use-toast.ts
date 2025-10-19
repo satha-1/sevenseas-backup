@@ -1,101 +1,179 @@
 "use client"
 
-import * as React from "react"
+import type React from "react"
+
+// Adapted from: https://github.com/shadcn-ui/ui/blob/main/apps/www/registry/default/ui/use-toast.ts
+import { useState, useEffect, useCallback } from "react"
 
 const TOAST_LIMIT = 5
-const TOAST_REMOVE_DELAY = 5000 // 5 seconds
+const TOAST_REMOVE_DELAY = 1000000
 
 type ToastProps = {
-  id?: string
+  id: string
   title?: string
   description?: string
   action?: React.ReactNode
   variant?: "default" | "destructive"
 }
 
-type Toast = ToastProps & { id: string }
-
-type Action =
-  | { type: "ADD_TOAST"; toast: Toast }
-  | { type: "UPDATE_TOAST"; toast: Toast }
-  | { type: "DISMISS_TOAST"; toastId?: string }
-  | { type: "REMOVE_TOAST"; toastId?: string }
-
-const listeners: ((toasts: Toast[]) => void)[] = []
-let toasts: Toast[] = []
+let count = 0
 
 function genId() {
-  return Math.random().toString(36).slice(2, 9)
+  count = (count + 1) % Number.MAX_SAFE_INTEGER
+  return count.toString()
 }
 
+type Toast = ToastProps & {
+  id: string
+  title?: string
+  description?: string
+  action?: React.ReactNode
+}
+
+type ToasterToast = ToastProps
+
+const actionTypes = {
+  ADD_TOAST: "ADD_TOAST",
+  UPDATE_TOAST: "UPDATE_TOAST",
+  DISMISS_TOAST: "DISMISS_TOAST",
+  REMOVE_TOAST: "REMOVE_TOAST",
+} as const
+
+const listeners: ((state: Toast[]) => void)[] = []
+
+let memoryState: Toast[] = []
+
 function dispatch(action: Action) {
-  toasts = reducer(toasts, action)
-  listeners.forEach((listener) => listener(toasts))
+  console.log("Dispatching action:", action)
+  memoryState = reducer(memoryState, action)
+  listeners.forEach((listener) => {
+    console.log("Notifying listener with state:", memoryState)
+    listener(memoryState)
+  })
+}
+
+interface Action {
+  type: keyof typeof actionTypes
+  toast?: ToasterToast
+  toastId?: string
 }
 
 function reducer(state: Toast[], action: Action): Toast[] {
+  console.log("Reducer called with action:", action)
   switch (action.type) {
     case "ADD_TOAST":
-      return [...state, action.toast].slice(-TOAST_LIMIT)
+      console.log("Adding toast:", action.toast)
+      console.log([
+        ...state,
+        {
+          id: action.toast?.id || genId(),
+          title: action.toast?.title,
+          description: action.toast?.description,
+          action: action.toast?.action,
+          variant: action.toast?.variant || "default",
+        },
+      ].slice(-TOAST_LIMIT))
+      return [
+        ...state,
+        {
+          id: action.toast?.id || genId(),
+          title: action.toast?.title,
+          description: action.toast?.description,
+          action: action.toast?.action,
+          variant: action.toast?.variant || "default",
+        },
+      ].slice(-TOAST_LIMIT)
 
     case "UPDATE_TOAST":
-      return state.map((t) => (t.id === action.toast.id ? { ...t, ...action.toast } : t))
+      return state.map((t) =>
+        t.id === action.toastId
+          ? {
+              ...t,
+              title: action.toast?.title || t.title,
+              description: action.toast?.description || t.description,
+              action: action.toast?.action || t.action,
+              variant: action.toast?.variant || t.variant,
+            }
+          : t,
+      )
 
-    case "DISMISS_TOAST":
-      return state.map((t) => (t.id === action.toastId ? { ...t } : t))
+    case "DISMISS_TOAST": {
+      const toastId = action.toastId
 
-    case "REMOVE_TOAST":
-      if (action.toastId === undefined) return []
+      if (toastId) {
+        return state.map((t) =>
+          t.id === toastId
+            ? {
+                ...t,
+              }
+            : t,
+        )
+      }
+      return state
+    }
+
+    case "REMOVE_TOAST": {
+      if (action.toastId === undefined) {
+        return []
+      }
       return state.filter((t) => t.id !== action.toastId)
+    }
 
     default:
       return state
   }
 }
 
-export function useToast() {
-  const [state, setState] = React.useState<Toast[]>(toasts)
+function useToast() {
+  const [state, setState] = useState<Toast[]>(memoryState)
 
-  React.useEffect(() => {
+  useEffect(() => {
+    console.log("Toast state updated:", state)
     listeners.push(setState)
     return () => {
       const index = listeners.indexOf(setState)
-      if (index > -1) listeners.splice(index, 1)
+      if (index > -1) {
+        listeners.splice(index, 1)
+      }
     }
-  }, [])
+  }, [state])
 
-  const toast = React.useCallback((props: ToastProps) => {
+  const toast = useCallback(({ ...props }: ToasterToast) => {
     const id = genId()
-    const newToast: Toast = {
-      id,
-      title: props.title,
-      description: props.description,
-      action: props.action,
-      variant: props.variant ?? "default",
+    console.log("Creating toast with id:", id, "props:", props)
+
+    const update = (props: ToasterToast) => {
+      console.log("Updating toast with id:", id, "props:", props)
+      dispatch({
+        type: "UPDATE_TOAST",
+        toast: { ...props },
+        toastId: id,
+      })
     }
 
-    dispatch({ type: "ADD_TOAST", toast: newToast })
+    const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
 
-    // Auto-remove toast after delay
-    setTimeout(() => {
-      dispatch({ type: "REMOVE_TOAST", toastId: id })
-    }, TOAST_REMOVE_DELAY)
+    console.log("Dispatching ADD_TOAST for id:", id)
+    dispatch({
+      type: "ADD_TOAST",
+      toast: {
+        ...props,
+        id,
+      },
+    })
 
-    return { id }
-  }, [])
-
-  const dismiss = React.useCallback((toastId?: string) => {
-    dispatch({ type: "DISMISS_TOAST", toastId })
-    setTimeout(() => {
-      dispatch({ type: "REMOVE_TOAST", toastId })
-    }, 200)
+    return {
+      id,
+      dismiss,
+      update,
+    }
   }, [])
 
   return {
-    toasts: state,
     toast,
-    dismiss,
+    toasts: state,
+    dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
   }
 }
 
-export type { Toast }
+export { useToast, type Toast }

@@ -92,7 +92,7 @@ const getDeeds = async (req, res) => {
       createdBy, 
       sort = '-createdAt',
       page = 1,
-      // limit = 10
+      limit = 10
     } = req.query;
 
     const pageInt = parseInt(page);

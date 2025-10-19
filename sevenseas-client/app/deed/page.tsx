@@ -21,9 +21,6 @@ import {
   FileSignature,
   BookmarkIcon,
   Gavel,
-  Play,
-  AlertCircle,
-  Settings,
 } from "lucide-react"
 import { format, subMonths } from "date-fns"
 import type { DateRange } from "react-day-picker"
@@ -33,7 +30,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -55,12 +52,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils"
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
 import { DeedProcessDialog } from "@/components/deed-process-dialog" // Import the new component
-
 // No need to import useDeedByAgreementId here, as DeedProcessDialog handles it internally
 // import { useDeedByAgreementId } from "@/hooks/use-deed"
-import { RoleGuard } from "@/components/role-guard"
-import { useDeed, useDeeds } from "@/hooks/use-deed"
-import type { Deed } from "@/types/Deed"
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -96,37 +89,6 @@ const StatusBadge = ({ status }: { status: AgreementStatus }) => {
       )
     default:
       return <Badge>{status}</Badge>
-  }
-}
-
-const DeedStatusBadge = ({ status }: { status: string }) => {
-  switch (status) {
-    case "Completed":
-      return (
-        <Badge className="bg-green-500 hover:bg-green-600">
-          <CheckCircle2 className="mr-1 h-3 w-3" /> Completed
-        </Badge>
-      )
-    case "Processing":
-      return (
-        <Badge className="bg-blue-500 hover:bg-blue-600">
-          <Clock className="mr-1 h-3 w-3" /> Processing
-        </Badge>
-      )
-    case "Started":
-      return (
-        <Badge className="bg-yellow-500 hover:bg-yellow-600">
-          <Play className="mr-1 h-3 w-3" /> Started
-        </Badge>
-      )
-    case "Pending":
-      return (
-        <Badge className="bg-orange-500 hover:bg-orange-600">
-          <AlertCircle className="mr-1 h-3 w-3" /> Pending
-        </Badge>
-      )
-    default:
-      return <Badge variant="outline">No Deed</Badge>
   }
 }
 
@@ -383,14 +345,10 @@ const AgreementCard = ({
   agreement,
   onView,
   onMouseEnter,
-  deed,
-  onDeedAction,
 }: {
   agreement: Agreement
   onView: () => void
   onMouseEnter?: () => void
-  deed?: Deed
-  onDeedAction?: () => void
 }) => {
   return (
     <Card className="mb-4" onMouseEnter={onMouseEnter}>
@@ -419,48 +377,12 @@ const AgreementCard = ({
                 : "Unknown"}
           </div>
           <div className="font-medium">LKR{agreement.totalPayment.toLocaleString()}</div>
-          {deed && (
-            <div className="flex items-center justify-between mt-2 pt-2 border-t">
-              <div>
-                <div className="text-xs text-muted-foreground">Deed Stage</div>
-                <div className="text-sm font-medium">{deed.stage}</div>
-              </div>
-              <DeedStatusBadge status={deed.status} />
-            </div>
-          )}
         </div>
       </CardContent>
-      <CardFooter className="flex gap-2">
-        <RoleGuard
-          requiredPermission={[
-            { module: "main_navigation", submodule: "Deed Process", action: "view" }
-          ]}
-        >
-          <Button variant="outline" size="sm" className="flex-1 bg-transparent" onClick={onView}>
-            View Details
-          </Button>
-        </RoleGuard>
-        {onDeedAction && (
-          <RoleGuard
-            requiredPermission={[
-              { module: "main_navigation", submodule: "Deed Process", action: deed ? "view" : "create" }
-            ]}
-          >
-            <Button variant="outline" size="sm" className="flex-1 bg-transparent" onClick={onDeedAction}>
-              {deed ? (
-                <>
-                  <Settings className="mr-1 h-3 w-3" />
-                  Manage
-                </>
-              ) : (
-                <>
-                  <Gavel className="mr-1 h-3 w-3" />
-                  Start Deed
-                </>
-              )}
-            </Button>
-          </RoleGuard>
-        )}
+      <CardFooter>
+        <Button variant="outline" size="sm" className="w-full bg-transparent" onClick={onView}>
+          View Details
+        </Button>
       </CardFooter>
     </Card>
   )
@@ -512,7 +434,7 @@ const AnalyticsSummaryCard = ({
 export default function CompletedAgreementsPage() {
   const { getAgreementsByStatus, isLoading, isError, refresh } = useAgreements()
   const prefetchAgreement = usePrefetchAgreement()
-  
+  const { toast } = useToast()
   const isMobile = useMediaQuery("(max-width: 768px)")
 
   const [searchTerm, setSearchTerm] = useState("")
@@ -524,30 +446,6 @@ export default function CompletedAgreementsPage() {
   const [timeRange, setTimeRange] = useState("all")
   const [showAnalytics, setShowAnalytics] = useState(true)
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined)
-  const { deeds, isLoading: deedsLoading, isError: deedsError } = useDeeds()
-  console.log(deeds, "deeds");
-  
-  // Create a map of agreementId to deed for easy lookup
-  const deedsByAgreementId = useMemo(() => {
-    const map = new Map<string, Deed>()
-
-    // Normalize deeds to an array to support multiple shapes returned by the hook (e.g. Deed[] or { items: Deed[] })
-    if (!deeds) return map
-
-    const list: Deed[] = Array.isArray(deeds)
-      ? deeds
-      : Array.isArray((deeds as any).items)
-      ? (deeds as any).items
-      : []
-
-    list.forEach((deed) => {
-      if (deed && (deed as any).agreementId) {
-        map.set((deed as any).agreementId, deed)
-      }
-    })
-
-    return map
-  }, [deeds])
 
   // Memoize the completed agreements to prevent infinite re-renders
   const completedAgreements = useMemo(() => {
@@ -717,7 +615,11 @@ export default function CompletedAgreementsPage() {
 
   const handleDownload = useCallback(
     (agreementId: string) => {
-      toast.success("Download feature coming soon!")
+      toast({
+        id: "download",
+        title: "Download started",
+        description: `Agreement ${agreementId} is being downloaded.`,
+      })
     },
     [toast],
   )
@@ -735,11 +637,20 @@ export default function CompletedAgreementsPage() {
 
   const handleViewFullAgreement = async () => {
     if (!selectedAgreement) {
-      toast.error("No agreement selected")
+      toast({
+        id: "no-agreement-selected",
+        variant: "destructive",
+        title: "No Agreement Selected",
+        description: "Please select an agreement to view.",
+      })
       return
     }
 
-    toast.loading("Loading agreement...", { id: "view-agreement" })
+    toast({
+      id: "view-agreement-loading",
+      title: "Opening full agreement",
+      description: "Loading agreement document...",
+    })
 
     try {
       const response = await fetch("/agreement-template.html")
@@ -785,11 +696,21 @@ export default function CompletedAgreementsPage() {
         newWindow.document.write(htmlTemplate)
         newWindow.document.close()
       } else {
-        toast.error("Could not open new window", { id: "view-agreement" })
+        toast({
+          id: "popup-blocked",
+          variant: "destructive",
+          title: "Popup Blocked",
+          description: "Please allow popups for this site to view the agreement.",
+        })
       }
     } catch (error) {
       console.error("Error viewing full agreement:", error)
-      toast.error("Failed to load agreement template", { id: "view-agreement" })
+      toast({
+        id: "view-agreement-error",
+        variant: "destructive",
+        title: "Error Displaying Agreement",
+        description: error instanceof Error ? error.message : "Could not load or display the agreement.",
+      })
     }
   }
 
@@ -962,19 +883,14 @@ export default function CompletedAgreementsPage() {
                       <p className="text-muted-foreground">No completed agreements found</p>
                     </div>
                   ) : (
-                    filteredAgreements.map((agreement) => {
-                      const deed = deedsByAgreementId.get(agreement.id)
-                      return (
-                        <AgreementCard
-                          key={agreement.id}
-                          agreement={agreement}
-                          deed={deed}
-                          onView={() => viewAgreementDetails(agreement)}
-                          onDeedAction={() => openDeedProcess(agreement)}
-                          onMouseEnter={() => handleAgreementHover(agreement.id)}
-                        />
-                      )
-                    })
+                    filteredAgreements.map((agreement) => (
+                      <AgreementCard
+                        key={agreement.id}
+                        agreement={agreement}
+                        onView={() => viewAgreementDetails(agreement)}
+                        onMouseEnter={() => handleAgreementHover(agreement.id)}
+                      />
+                    ))
                   )}
                 </div>
               ) : (
@@ -987,23 +903,22 @@ export default function CompletedAgreementsPage() {
                         <TableHead>Date</TableHead>
                         <TableHead>Project & Lots</TableHead>
                         <TableHead>Amount</TableHead>
-                        <TableHead>Agreement Status</TableHead>
-                        <TableHead>Deed Stage</TableHead>
+                        <TableHead>Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {isLoading || deedsLoading ? (
+                      {isLoading ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="h-24 text-center">
-                            Loading completed agreements and deeds...
+                          <TableCell colSpan={7} className="h-24 text-center">
+                            Loading completed agreements...
                           </TableCell>
                         </TableRow>
-                      ) : isError || deedsError ? (
+                      ) : isError ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="h-24 text-center">
+                          <TableCell colSpan={7} className="h-24 text-center">
                             <div className="flex flex-col items-center justify-center">
-                              <p className="text-destructive mb-2">Failed to load completed agreements or deeds</p>
+                              <p className="text-destructive mb-2">Failed to load completed agreements</p>
                               <Button variant="outline" size="sm" onClick={refresh}>
                                 Try again
                               </Button>
@@ -1012,69 +927,54 @@ export default function CompletedAgreementsPage() {
                         </TableRow>
                       ) : filteredAgreements.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="h-24 text-center">
+                          <TableCell colSpan={7} className="h-24 text-center">
                             No completed agreements found
                           </TableCell>
                         </TableRow>
                       ) : (
-                        filteredAgreements.map((agreement: Agreement) => {
-                          const deed = deedsByAgreementId.get(agreement.id)
-                          return (
-                            <TableRow key={agreement.id} onMouseEnter={() => handleAgreementHover(agreement.id)}>
-                              <TableCell className="font-medium">{agreement.id}</TableCell>
-                              <TableCell>
-                                {typeof agreement.buyerId === "object" &&
-                                agreement.buyerId !== null &&
-                                "fullName" in agreement.buyerId
-                                  ? (agreement.buyerId as { fullName?: string; email?: string }).fullName || "Unknown"
-                                  : typeof agreement.buyerId === "string"
-                                    ? agreement.buyerId
-                                    : "Unknown"}
-                              </TableCell>
-                              <TableCell>
-                                {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
-                              </TableCell>
-                              <TableCell>
-                                Site Name:{" "}
-                                {typeof agreement.siteId === "object" &&
-                                agreement.siteId !== null &&
-                                "name" in agreement.siteId
-                                  ? (agreement.siteId as { name?: string }).name
-                                  : typeof agreement.siteId === "string"
-                                    ? agreement.siteId
-                                    : "Unknown"}
-                                <br />
-                                <span className="text-xs text-muted-foreground">
-                                  Lots:{" "}
-                                  {Array.isArray(agreement.lotIds)
-                                    ? agreement.lotIds
-                                        .map((lot) =>
-                                          typeof lot === "object" && lot !== null && "lotNumber" in lot
-                                            ? (lot as { lotNumber?: string }).lotNumber
-                                            : String(lot),
-                                        )
-                                        .join(", ")
-                                    : ""}
-                                </span>
-                              </TableCell>
-                              <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
-                              <TableCell>
-                                <StatusBadge status={agreement.status} />
-                              </TableCell>
-                              <TableCell>
-                                {deed ? (
-                                  <div className="space-y-1">
-                                    <div className="text-sm font-medium">{deed.stage}</div>
-                                    <DeedStatusBadge status={deed.status} />
-                                  </div>
-                                ) : (
-                                  <div className="space-y-1">
-                                    <div className="text-sm text-muted-foreground">No Deed Created</div>
-                                    <DeedStatusBadge status="No Deed" />
-                                  </div>
-                                )}
-                              </TableCell>
-                              <TableCell className="text-right">
+                        filteredAgreements.map((agreement: Agreement) => (
+                          <TableRow key={agreement.id} onMouseEnter={() => handleAgreementHover(agreement.id)}>
+                            <TableCell className="font-medium">{agreement.id}</TableCell>
+                            <TableCell>
+                              {typeof agreement.buyerId === "object" &&
+                              agreement.buyerId !== null &&
+                              "fullName" in agreement.buyerId
+                                ? (agreement.buyerId as { fullName?: string; email?: string }).fullName || "Unknown"
+                                : typeof agreement.buyerId === "string"
+                                  ? agreement.buyerId
+                                  : "Unknown"}
+                            </TableCell>
+                            <TableCell>
+                              {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
+                            </TableCell>
+                            <TableCell>
+                              Site Name:{" "}
+                              {typeof agreement.siteId === "object" &&
+                              agreement.siteId !== null &&
+                              "name" in agreement.siteId
+                                ? (agreement.siteId as { name?: string }).name
+                                : typeof agreement.siteId === "string"
+                                  ? agreement.siteId
+                                  : "Unknown"}
+                              <br />
+                              <span className="text-xs text-muted-foreground">
+                                Lots:{" "}
+                                {Array.isArray(agreement.lotIds)
+                                  ? agreement.lotIds
+                                      .map((lot) =>
+                                        typeof lot === "object" && lot !== null && "lotNumber" in lot
+                                          ? (lot as { lotNumber?: string }).lotNumber
+                                          : String(lot),
+                                      )
+                                      .join(", ")
+                                  : ""}
+                              </span>
+                            </TableCell>
+                            <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
+                            <TableCell>
+                              <StatusBadge status={agreement.status} />
+                            </TableCell>
+                            <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -1083,26 +983,14 @@ export default function CompletedAgreementsPage() {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Deed Process", action: "view" }
-                  ]}
-                >
                                   <DropdownMenuItem onClick={() => viewAgreementDetails(agreement)}>
                                     <FileText className="mr-2 h-4 w-4" />
                                     View Details
                                   </DropdownMenuItem>
-                                  </RoleGuard>
-                                  <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Deed Process", action: deed ? "view" : "create" }
-                  ]}
-                >
                                   <DropdownMenuItem onClick={() => openDeedProcess(agreement)}>
-                                    {deed ? <Settings className="mr-2 h-4 w-4" /> : <Gavel className="mr-2 h-4 w-4" />}
-                                    {deed ? "Manage Deed Process" : "Start Deed Process"}
+                                    <Gavel className="mr-2 h-4 w-4" />
+                                    Start Deed Process
                                   </DropdownMenuItem>
-                                  </RoleGuard>
                                   <DropdownMenuItem onClick={() => handleDownload(agreement.id)}>
                                     <Download className="mr-2 h-4 w-4" />
                                     Download
@@ -1111,8 +999,7 @@ export default function CompletedAgreementsPage() {
                               </DropdownMenu>
                             </TableCell>
                           </TableRow>
-                          )
-                        })
+                        ))
                       )}
                     </TableBody>
                   </Table>

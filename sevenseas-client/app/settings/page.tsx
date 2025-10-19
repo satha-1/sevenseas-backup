@@ -10,20 +10,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { ProtectedRoute } from "@/components/protected-route"
 import { safeLocalStorage } from "@/lib/safeLocalStorage"
-import { RoleGuard } from "@/components/role-guard"
-import { useTheme } from "next-themes"
-
 
 export default function SettingsPage() {
-  const { user, updateUser } = useAuth()
-  const { theme: themeMode, setTheme: setThemeMode } = useTheme()
-  const [theme, setTheme] = useState<"light" | "dark" | "system">(
-    (themeMode ?? "system") as "light" | "dark" | "system"
-  )  
-
+  const { user } = useAuth()
+  const { toast } = useToast()
+  const [theme, setTheme] = useState<"light" | "dark" | "system">("system")
   const [isLoading, setIsLoading] = useState(false)
 
   // Notification settings
@@ -36,39 +30,43 @@ export default function SettingsPage() {
   const [language, setLanguage] = useState("english")
 
   const handleSaveSettings = async () => {
-    if (!user) return
     setIsLoading(true)
-  
+
     try {
-      const newSettings = {
-        theme,
-        language,
-        notifications: {
-          email: emailNotifications,
-          push: pushNotifications,
-          marketing: marketingEmails,
-          security: securityAlerts,
-        },
-      }
-   
-      await updateUser({
-        ...user,
-        settings: newSettings,
-      })
-  
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      // Save settings to localStorage
       safeLocalStorage.setItem(
-        `sevenseas_settings_${user.id}`,
-        JSON.stringify(newSettings)
+        `sevenseas_settings_${user?.id}`,
+        JSON.stringify({
+          theme,
+          notifications: {
+            email: emailNotifications,
+            push: pushNotifications,
+            marketing: marketingEmails,
+            security: securityAlerts,
+          },
+          language,
+        }),
       )
-      toast.success("Settings saved successfully!")
-      window.location.reload();
+
+      toast({
+        id: "saved",
+        title: "Settings saved",
+        description: "Your preferences have been updated successfully.",
+      })
     } catch (error) {
-      console.error("Error saving settings:", error)
-      toast.error("Failed to save settings. Please try again.")
+      toast({
+        id: "error-saving",
+        title: "Error",
+        description: "Failed to save settings. Please try again.",
+        variant: "destructive",
+      })
     } finally {
       setIsLoading(false)
     }
-  };  
+  }
 
   return (
     <ProtectedRoute>
@@ -104,49 +102,45 @@ export default function SettingsPage() {
                 <div className="space-y-4">
                   <Label>Theme</Label>
                   <RadioGroup
-  value={theme || "system"}
-  onValueChange={(value) => {
-    const newTheme = value as "light" | "dark" | "system"
-    setTheme(newTheme)         
-    setThemeMode(newTheme)     
-  }}  
-  className="grid grid-cols-1 sm:grid-cols-3 gap-4"
->
-  <div>
-    <RadioGroupItem value="light" id="theme-light" className="peer sr-only" />
-    <Label
-      htmlFor="theme-light"
-      className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary"
-    >
-      <Sun className="mb-3 h-6 w-6" />
-      Light
-    </Label>
-  </div>
-  <div>
-    <RadioGroupItem value="dark" id="theme-dark" className="peer sr-only" />
-    <Label
-      htmlFor="theme-dark"
-      className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary"
-    >
-      <Moon className="mb-3 h-6 w-6" />
-      Dark
-    </Label>
-  </div>
-  <div>
-    <RadioGroupItem value="system" id="theme-system" className="peer sr-only" />
-    <Label
-      htmlFor="theme-system"
-      className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary"
-    >
-      <div className="mb-3 flex items-center">
-        <Sun className="h-6 w-6" />
-        <span className="mx-1">/</span>
-        <Moon className="h-6 w-6" />
-      </div>
-      System
-    </Label>
-  </div>
-</RadioGroup>
+                    defaultValue={theme}
+                    onValueChange={(value) => setTheme(value as "light" | "dark" | "system")}
+                    className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                  >
+                    <div>
+                      <RadioGroupItem value="light" id="theme-light" className="peer sr-only" />
+                      <Label
+                        htmlFor="theme-light"
+                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                      >
+                        <Sun className="mb-3 h-6 w-6" />
+                        Light
+                      </Label>
+                    </div>
+                    <div>
+                      <RadioGroupItem value="dark" id="theme-dark" className="peer sr-only" />
+                      <Label
+                        htmlFor="theme-dark"
+                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                      >
+                        <Moon className="mb-3 h-6 w-6" />
+                        Dark
+                      </Label>
+                    </div>
+                    <div>
+                      <RadioGroupItem value="system" id="theme-system" className="peer sr-only" />
+                      <Label
+                        htmlFor="theme-system"
+                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                      >
+                        <div className="mb-3 flex items-center">
+                          <Sun className="h-6 w-6" />
+                          <span className="mx-1">/</span>
+                          <Moon className="h-6 w-6" />
+                        </div>
+                        System
+                      </Label>
+                    </div>
+                  </RadioGroup>
                 </div>
 
                 <Separator />
@@ -325,16 +319,12 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
         </Tabs>
-        <RoleGuard requiredPermission={[
-                        { module: "administration", submodule: "Settings", action: "update" }
-                      ]}
-                    >
+
         <div className="mt-6 flex justify-end">
           <Button onClick={handleSaveSettings} disabled={isLoading}>
             {isLoading ? "Saving..." : "Save settings"}
           </Button>
         </div>
-        </RoleGuard>
       </div>
     </ProtectedRoute>
   )

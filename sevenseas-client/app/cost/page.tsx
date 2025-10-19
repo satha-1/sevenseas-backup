@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserNav } from "@/components/user-nav"
@@ -46,7 +46,6 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { useSites } from "@/hooks/use-sites"
 import { useSiteCostsBySiteId, useCreateSiteCost, useDeleteSiteCost } from "@/hooks/use-costs"
 import type { SiteCostCreateData } from "@/types/Cost"
-import { RoleGuard } from "@/components/role-guard"
 
 // Cost Categories and Types Configuration - Backend Compatible
 const COST_CATEGORIES_LIST = [
@@ -240,7 +239,7 @@ interface CostEntry {
 }
 
 export default function SiteLibraryPage() {
-  
+  const { toast } = useToast()
   const isMobile = useMediaQuery("(max-width: 768px)")
   const { sites, isLoading, isError, refresh, getSiteById } = useSites()
   const { createSiteCost, isMutating } = useCreateSiteCost()
@@ -282,7 +281,12 @@ export default function SiteLibraryPage() {
 
   const handleSearch = () => {
     if (!searchTerm.trim()) {
-      toast.error("Please enter a search term")
+      toast({
+        id: "empty-search",
+        variant: "destructive",
+        title: "Search query required",
+        description: "Please enter a search term to find sites.",
+      })
       return
     }
     // Search is handled by the filteredSites memo
@@ -301,12 +305,21 @@ export default function SiteLibraryPage() {
     setSelectedSite(site)
     setActiveTab("costs")
     setActiveSite(activeSite)
-    toast.success(`Selected site: ${site.name}`)
+    toast({
+      id: "site-selected",
+      title: "Site selected",
+      description: `Now managing costs for ${site.name}`,
+    })
   }
 
   const handleAddCost = () => {
     if (!selectedSite) {
-      toast.error("Please select a site first")
+      toast({
+        id: "no-site-selected",
+        variant: "destructive",
+        title: "No site selected",
+        description: "Please select a site first to add costs.",
+      })
       return
     }
     setIsAddCostDialogOpen(true)
@@ -314,13 +327,23 @@ export default function SiteLibraryPage() {
 
   const handleSaveCost = async () => {
     if (!selectedCategory || !selectedType || !costValue || !selectedSite) {
-      toast.error("Please fill in all required fields")
+      toast({
+        id: "incomplete-form",
+        variant: "destructive",
+        title: "Incomplete form",
+        description: "Please fill in all required fields.",
+      })
       return
     }
 
     const numericValue = Number.parseFloat(costValue)
     if (isNaN(numericValue) || numericValue <= 0) {
-      toast.error("Please enter a valid positive number for the cost value")
+      toast({
+        id: "invalid-amount",
+        variant: "destructive",
+        title: "Invalid amount",
+        description: "Please enter a valid positive number.",
+      })
       return
     }
 
@@ -352,12 +375,21 @@ export default function SiteLibraryPage() {
       setCostDescription("")
       setIsAddCostDialogOpen(false)
 
-      toast.success("Cost entry added successfully")
+      toast({
+        id: "cost-added",
+        title: "Cost added successfully",
+        description: `Added ${selectedType} to ${selectedSite.name}`,
+      })
 
       // Refresh costs
       refreshCosts()
     } catch (error) {
-      toast.error("Failed to add cost entry. Please try again.")
+      toast({
+        id: "cost-add-error",
+        variant: "destructive",
+        title: "Failed to add cost",
+        description: "There was an error adding the cost entry. Please try again.",
+      })
     }
   }
 
@@ -367,9 +399,19 @@ export default function SiteLibraryPage() {
     try {
       await deleteSiteCost(costId)
 
-      toast.success("Cost entry deleted successfully")
+      toast({
+        id: "cost-delete-success",
+        variant: "destructive",
+        title: "Cost deleted",
+        description: "The site cost entry has been successfully deleted.",
+      })
     } catch (error) {
-      toast.error("Failed to delete cost entry. Please try again.")
+      toast({
+        id: "cost-delete-error",
+        variant: "destructive",
+        title: "Failed to delete cost",
+        description: "There was an error deleting the cost entry. Please try again.",
+      })
     }
   }
 
@@ -529,16 +571,10 @@ export default function SiteLibraryPage() {
                                   <Badge variant="outline">{site.status || "Active"}</Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Cost Management", action: "view" }
-                  ]}
-                >
                                   <Button size="sm" onClick={() => handleSelectSite(site)} className="mr-2">
                                     <Eye className="mr-1 h-3 w-3" />
                                     Select
                                   </Button>
-                                  </RoleGuard>
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -566,16 +602,10 @@ export default function SiteLibraryPage() {
                           <p className="text-sm text-muted-foreground">Total Costs</p>
                           <p className="text-lg font-bold">LKR {totalCosts.toLocaleString()}</p>
                         </div>
-                        <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Cost Management", action: "create" }
-                  ]}
-                >
                         <Button onClick={handleAddCost}>
                           <Plus className="mr-2 h-4 w-4" />
                           Add Cost
                         </Button>
-                        </RoleGuard>
                       </div>
                     </div>
 
@@ -808,16 +838,10 @@ export default function SiteLibraryPage() {
                         ) : costEntries.length === 0 ? (
                           <div className="text-center py-8">
                             <p className="text-muted-foreground mb-4">No cost entries added yet</p>
-                            <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Cost Management", action: "create" }
-                  ]}
-                >
                             <Button onClick={handleAddCost}>
                               <Plus className="mr-2 h-4 w-4" />
                               Add First Cost Entry
                             </Button>
-                            </RoleGuard>
                           </div>
                         ) : (
                           <div className="rounded-md border">
@@ -856,11 +880,6 @@ export default function SiteLibraryPage() {
                                       <TableCell>{cost.description || "-"}</TableCell>
                                       <TableCell>{new Date(cost.createdAt).toLocaleDateString()}</TableCell>
                                       <TableCell className="text-right">
-                                      <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Cost Management", action: "delete" }
-                  ]}
-                >
                                         <Button
                                           variant="ghost"
                                           size="sm"
@@ -869,7 +888,6 @@ export default function SiteLibraryPage() {
                                         >
                                           <Trash2 className="h-4 w-4" />
                                         </Button>
-                                        </RoleGuard>
                                       </TableCell>
                                     </TableRow>
                                   )
@@ -889,11 +907,6 @@ export default function SiteLibraryPage() {
       </div>
 
       {/* Add Cost Dialog */}
-      <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "Cost Management", action: "create" }
-                  ]}
-                >
       <Dialog open={isAddCostDialogOpen} onOpenChange={setIsAddCostDialogOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
@@ -1079,7 +1092,6 @@ export default function SiteLibraryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      </RoleGuard>
     </div>
   )
 }

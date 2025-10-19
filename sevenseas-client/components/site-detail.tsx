@@ -30,7 +30,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import { AgreementForm } from "./agreement-form"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 
 // Sample lot data
 const generateLots = (siteId: number, count: number) => {
@@ -77,7 +77,7 @@ export function SiteDetail({ site }: SiteDetailProps) {
   const [hoveredRow, setHoveredRow] = useState<string | null>(null)
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false)
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false)
-  
+  const { toast } = useToast()
 
   const isDesktop = useMediaQuery("(min-width: 1024px)")
   const isMobile = useMediaQuery("(max-width: 640px)")
@@ -209,7 +209,11 @@ export function SiteDetail({ site }: SiteDetailProps) {
   // Open agreement modal
   const openAgreementModal = () => {
     if (selectedLots.length === 0) {
-      toast.error("Please select at least one lot to create an agreement.")
+      toast({
+        title: "No lots selected",
+        description: "Please select at least one lot to create an agreement.",
+        variant: "destructive",
+      })
       return
     }
     setIsAgreementModalOpen(true)
@@ -220,7 +224,10 @@ export function SiteDetail({ site }: SiteDetailProps) {
     // In a real app, you would save this to a database
     console.log("Agreement created:", agreementData)
 
-    toast.success("Agreement created successfully!")
+    toast({
+      title: "Agreement created successfully",
+      description: `Agreement for ${agreementData.customerName} has been created with ${agreementData.selectedLots.length} lots.`,
+    })
 
     // Close the modal and update lots status
     setIsAgreementModalOpen(false)

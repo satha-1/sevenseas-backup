@@ -35,7 +35,7 @@ import { Separator } from "@/components/ui/separator"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { useTeams } from "@/hooks/use-teams"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { CreateTeamDialog } from "@/components/create-team-dialog"
 import { EditTeamDialog } from "@/components/edit-team-dialog"
 import { DeleteTeamDialog } from "@/components/delete-team-dialog"
@@ -56,7 +56,7 @@ interface TeamWithMembers extends Omit<Team, "memberIds"> {
 
 export default function TeamManagementPage() {
   const router = useRouter()
-  
+  const { toast } = useToast()
   const { teams, isLoading, createTeam, updateTeam, deleteTeam } = useTeams()
   const {} = useAuth()
   const [teamsWithMembers, setTeamsWithMembers] = useState<TeamWithMembers[]>([])
@@ -66,7 +66,7 @@ export default function TeamManagementPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [showEditDialog, setShowEditDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
-  const [selectedTeam, setSelectedTeam] = useState<Team | TeamWithMembers | null>(null)
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null)
 
   const isDesktop = useMediaQuery("(min-width: 768px)")
   const isMobile = !isDesktop
@@ -76,13 +76,9 @@ export default function TeamManagementPage() {
   // Fetch member details for all teams
   useEffect(() => {
     if (teams.length > 0) {
-      const formattedTeams: TeamWithMembers[] = teams.map((team) => ({
-        ...team,
-        memberIds: formatMemberIds(team.memberIds || []),
-      }))
-      setTeamsWithMembers(formattedTeams)
+      setTeamsWithMembers(teams)
     }
-  }, [teams])  
+  }, [teams])
 
   // Filter teams based on search query, active tab, and region filter
   const filteredTeams = teamsWithMembers.filter((team) => {
@@ -189,14 +185,23 @@ export default function TeamManagementPage() {
         ),
       )
 
-      toast.success(`${createdTeam.name} created successfully`)
+      setTimeout(() => {
+        toast({
+          id: "create-success",
+          title: "Team created",
+          description: `${newTeam.name} has been successfully created.`,
+        })
+      }, 100)
     } catch (error) {
       // Remove optimistic team on error
-      setTeamsWithMembers((prev) =>
-  prev.filter((team) => !team._id || !team._id.startsWith("temp-"))
-)
+      setTeamsWithMembers((prev) => prev.filter((team) => !team._id.startsWith("temp-")))
 
-      toast.error(error instanceof Error ? error.message : "Failed to create team")
+      toast({
+        id: "create-error",
+        title: "Creation failed",
+        description: "Failed to create team. Please try again.",
+        variant: "destructive",
+      })
     }
   }
 
@@ -221,17 +226,24 @@ export default function TeamManagementPage() {
 
       // Perform actual API call
       await updateTeam(updatedTeam._id, updatedTeam)
-      toast.success(`${updatedTeam.name} updated successfully`);
+
+      setTimeout(() => {
+        toast({
+          id: "update-success",
+          title: "Team updated",
+          description: `${updatedTeam.name} has been successfully updated.`,
+        })
+      }, 100)
     } catch (error) {
       // Revert optimistic update on error - refetch from teams hook
-      setTeamsWithMembers(
-        teams.map((team) => ({
-          ...team,
-          memberIds: formatMemberIds(team.memberIds || []),
-        }))
-      )      
+      setTeamsWithMembers(teams)
 
-      toast.error(error instanceof Error ? error.message : "Failed to update team")
+      toast({
+        id: "update-error",
+        title: "Update failed",
+        description: error instanceof Error ? error.message : "Failed to update team",
+        variant: "destructive",
+      })
     }
   }
 
@@ -255,18 +267,22 @@ export default function TeamManagementPage() {
       await deleteTeam(teamId)
 
       setTimeout(() => {
-        toast.success(`${teamToDelete?.name || "Team"} deleted successfully`)
+        toast({
+          id: "delete-success",
+          title: "Team deleted",
+          description: "Team has been successfully deleted.",
+        })
       }, 100)
     } catch (error) {
       // Revert optimistic update on error - refetch from teams hook
-      setTeamsWithMembers(
-        teams.map((team) => ({
-          ...team,
-          memberIds: formatMemberIds(team.memberIds || []),
-        }))
-      )   ;   
+      setTeamsWithMembers(teams)
 
-      toast.error(error instanceof Error ? error.message : "Failed to delete team")
+      toast({
+        id: "delete-error",
+        title: "Delete failed",
+        description: error instanceof Error ? error.message : "Failed to delete team",
+        variant: "destructive",
+      })
     }
   }
 
@@ -349,13 +365,6 @@ export default function TeamManagementPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[160px]">
-          <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "update"
-    }}
-  >
             <DropdownMenuItem
               onClick={() => {
                 setSelectedTeam(team)
@@ -365,15 +374,7 @@ export default function TeamManagementPage() {
               <Edit className="mr-2 h-4 w-4" />
               Edit
             </DropdownMenuItem>
-            </RoleGuard>
             <DropdownMenuSeparator />
-            <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "delete"
-    }}
-  >
             <DropdownMenuItem
               className="text-red-600"
               onClick={() => {
@@ -384,15 +385,14 @@ export default function TeamManagementPage() {
               <Trash2 className="mr-2 h-4 w-4" />
               Delete
             </DropdownMenuItem>
-            </RoleGuard>
           </DropdownMenuContent>
         </DropdownMenu>
       </CardFooter>
     </Card>
   )
 
-  return ( 
-    <> 
+  return (
+    <RoleGuard requiredPermission="manage_teams">
       <div className="flex h-screen overflow-hidden">
         {/* Main Content */}
         <div className="flex flex-1 flex-col overflow-hidden">
@@ -415,18 +415,10 @@ export default function TeamManagementPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
-                <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "create"
-    }}
-  >
                 <Button size="sm" onClick={() => setShowCreateDialog(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Create Team
                 </Button>
-                </RoleGuard>
                 <UserNav />
               </div>
             </div>
@@ -495,18 +487,10 @@ export default function TeamManagementPage() {
                                 ? "Try adjusting your search or filters"
                                 : "Create your first team to get started"}
                             </p>
-                            <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "create"
-    }}
-  >
                             <Button onClick={() => setShowCreateDialog(true)}>
                               <Plus className="mr-2 h-4 w-4" />
                               Create Team
                             </Button>
-                            </RoleGuard>
                           </CardContent>
                         </Card>
                       ) : (
@@ -527,18 +511,10 @@ export default function TeamManagementPage() {
                                 ? "Try adjusting your search or filters"
                                 : "Complete teams have 1 Assistant Sales Manager and 2 Sales Executives"}
                             </p>
-                            <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "create"
-    }}
-  >
                             <Button onClick={() => setShowCreateDialog(true)}>
                               <Plus className="mr-2 h-4 w-4" />
                               Create Team
                             </Button>
-                            </RoleGuard>
                           </CardContent>
                         </Card>
                       ) : (
@@ -559,18 +535,10 @@ export default function TeamManagementPage() {
                                 ? "Try adjusting your search or filters"
                                 : "All your teams have the required members"}
                             </p>
-                            <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "create"
-    }}
-  >
                             <Button onClick={() => setShowCreateDialog(true)}>
                               <Plus className="mr-2 h-4 w-4" />
                               Create Team
                             </Button>
-                            </RoleGuard>
                           </CardContent>
                         </Card>
                       ) : (
@@ -586,7 +554,8 @@ export default function TeamManagementPage() {
           </main>
         </div>
       </div>
-      
+
+      {/* Dialogs */}
       {showCreateDialog && (
         <CreateTeamDialog open={showCreateDialog} onOpenChange={setShowCreateDialog} onCreateTeam={handleCreateTeam} />
       )}
@@ -601,21 +570,13 @@ export default function TeamManagementPage() {
       )}
 
       {showDeleteDialog && selectedTeam && (
-        <RoleGuard
-    requiredPermission={{
-      module: "sales_management",
-      submodule: "Team Management",
-      action: "create"
-    }}
-  >
         <DeleteTeamDialog
           open={showDeleteDialog}
           onOpenChange={setShowDeleteDialog}
           team={selectedTeam}
           onDeleteTeam={handleDeleteTeam}
         />
-        </RoleGuard>
       )}
-      </>
+    </RoleGuard>
   )
 }

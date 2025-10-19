@@ -85,7 +85,7 @@ export function useDeeds(options?: {
   // console.log("ahhhhhhhhhhhhhhhhhhhh",data)
 
   return {
-    deeds: data || [],
+    deeds: data?.data || [],
     count: data?.count || 0,
     total: data?.total || 0,
     totalPages: data?.totalPages || 0,

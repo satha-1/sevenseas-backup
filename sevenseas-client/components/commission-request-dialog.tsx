@@ -18,7 +18,7 @@
 // import { Badge } from "@/components/ui/badge"
 // import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 // import { Checkbox } from "@/components/ui/checkbox"
-// import { toast } from "react-hot-toast"
+// import { useToast } from "@/components/ui/use-toast"
 // import { User, Users, DollarSign, AlertCircle } from "lucide-react"
 // import type { Agreement } from "@/types/Agreement"
 // import type { User as UserType } from "@/types/User"
@@ -52,7 +52,7 @@
 //   onSuccess,
 //   createCommissionRequest,
 // }: CommissionRequestDialogProps) {
-//   
+//   const { toast } = useToast()
 //   const { user: currentUser, getAllUsers } = useAuth()
 //   const { teams } = useTeams()
 
@@ -116,7 +116,7 @@
 //           ])
 //         }
 //       } catch (error) {
-//         toast(
+//         toast({
 //           id: "error",
 //           title: "Error",
 //           description: "Failed to load user data",
@@ -133,7 +133,7 @@
 //   const handleUserSelect = (user: UserType, checked: boolean) => {
 //     if (checked) {
 //       if (selectedAllocations.length >= 4) {
-//         toast(
+//         toast({
 //           id: "error",
 //           title: "Selection Limit",
 //           description: "You can only select up to 4 users (including yourself)",
@@ -152,7 +152,7 @@
 //       ])
 //     } else {
 //       if (user.id === currentUser?.id) {
-//         toast(
+//         toast({
 //           id: "error",
 //           title: "Cannot Remove",
 //           description: "You cannot remove yourself from the commission allocation",
@@ -175,7 +175,7 @@
 
 //   const handleSubmit = async () => {
 //     if (selectedAllocations.length === 0) {
-//       toast(
+//       toast({
 //         id: "error",
 //         title: "No Allocations",
 //         description: "Please select at least one user and specify commission amounts",
@@ -185,7 +185,7 @@
 //     }
 
 //     if (totalAllocated <= 0) {
-//       toast(
+//       toast({
 //         id: "error",
 //         title: "Invalid Amount",
 //         description: "Please specify commission amounts for selected users",
@@ -195,7 +195,7 @@
 //     }
 
 //     if (totalAllocated > availableCommissionAmount) {
-//       toast(
+//       toast({
 //         id: "error",
 //         title: "Amount Exceeded",
 //         description: `Total commission cannot exceed ${formatCurrency(availableCommissionAmount)}`,
@@ -206,7 +206,7 @@
 
 //     const allocationsWithAmounts = selectedAllocations.filter((allocation) => allocation.amount > 0)
 //     if (allocationsWithAmounts.length === 0) {
-//       toast(
+//       toast({
 //         id: "error",
 //         title: "No Commission Amounts",
 //         description: "Please specify commission amounts for at least one user",
@@ -227,7 +227,7 @@
 //         commission: commissionData,
 //       })
 
-//       toast(
+//       toast({
 //         id: "success",
 //         title: "Commission Request Submitted",
 //         description: `Request for ${formatCurrency(totalAllocated)} has been submitted successfully`,
@@ -240,7 +240,7 @@
 //       onOpenChange(false)
 //     } catch (error: any) {
 //       console.error("Commission request error:", error)
-//       toast(
+//       toast({
 //         id: "failed",
 //         title: "Submission Failed",
 //         description: error?.message || "Failed to submit commission request. Please try again.",
@@ -451,7 +451,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Checkbox } from "@/components/ui/checkbox"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { User, Users, DollarSign, AlertCircle } from "lucide-react"
 import type { Agreement } from "@/types/Agreement"
 import type { User as UserType } from "@/types/User"
@@ -485,7 +485,7 @@ export function CommissionRequestDialog({
   onSuccess,
   createCommissionRequest,
 }: CommissionRequestDialogProps) {
-  
+  const { toast } = useToast()
   const { user: currentUser, getAllUsers } = useAuth()
   const { teams } = useTeams()
 
@@ -548,7 +548,12 @@ export function CommissionRequestDialog({
           },
         ])
       } catch (error) {
-        toast.error("Failed to load user data")
+        toast({
+          id: "error",
+          title: "Error",
+          description: "Failed to load user data",
+          variant: "destructive",
+        })
       } finally {
         setIsLoading(false)
       }
@@ -559,13 +564,23 @@ export function CommissionRequestDialog({
   const handleUserSelect = (user: UserType, checked: boolean) => {
     if (checked) {
       if (selectedAllocations.length >= 4) {
-        toast.error("You can only select up to 4 users (including yourself)")
+        toast({
+          id: "error",
+          title: "Selection Limit",
+          description: "You can only select up to 4 users (including yourself)",
+          variant: "destructive",
+        })
         return
       }
       setSelectedAllocations((prev) => [...prev, { userId: user.id, user, percentage: 0 }])
     } else {
       if (user.id === currentUser?.id) {
-        toast.error("You cannot remove yourself from the commission allocation")
+        toast({
+          id: "error",
+          title: "Cannot Remove",
+          description: "You cannot remove yourself from the commission allocation",
+          variant: "destructive",
+        })
         return
       }
       setSelectedAllocations((prev) => prev.filter((a) => a.userId !== user.id))
@@ -584,23 +599,43 @@ export function CommissionRequestDialog({
 
   const handleSubmit = async () => {
     if (selectedAllocations.length === 0) {
-      toast.error("Please select at least one user and specify commission percentages")
+      toast({
+        id: "error",
+        title: "No Allocations",
+        description: "Please select at least one user and specify commission percentages",
+        variant: "destructive",
+      })
       return
     }
 
     if (totalAllocatedPercentage <= 0) {
-      toast.error("Please specify commission percentages for selected users")
+      toast({
+        id: "error",
+        title: "Invalid Percentage",
+        description: "Please assign commission percentages for selected users",
+        variant: "destructive",
+      })
       return
     }
 
     if (totalAllocatedPercentage > 1.25) {
-      toast.error("Total commission percentage cannot exceed 1.25%")
+      toast({
+        id: "error",
+        title: "Percentage Exceeded",
+        description: `Total commission percentage cannot exceed 1.25%. Current total: ${totalAllocatedPercentage.toFixed(4)}%`,
+        variant: "destructive",
+      })
       return
     }
 
     const validAllocations = selectedAllocations.filter((a) => a.percentage > 0)
     if (validAllocations.length === 0) {
-      toast.error("Please specify commission percentages for at least one user")
+      toast({
+        id: "error",
+        title: "No Commission Percentages",
+        description: "Please specify commission percentages for at least one user",
+        variant: "destructive",
+      })
       return
     }
 
@@ -616,15 +651,22 @@ export function CommissionRequestDialog({
         commission: commissionData,
       })
 
-      toast.success(`Commission request for ${totalAllocatedPercentage.toFixed(4)}% submitted successfully`)
+      toast({
+        id: "success",
+        title: "Commission Request Submitted",
+        description: `Request for ${formatCurrency(totalAllocated)} (${totalAllocatedPercentage.toFixed(4)}%) submitted successfully.`,
+      })
 
       onSuccess?.()
       onOpenChange(false)
     } catch (error: any) {
       console.error("Commission request error:", error)
-      toast.error(
-        error?.message || "Failed to submit commission request. Please try again.",
-      )
+      toast({
+        id: "failed",
+        title: "Submission Failed",
+        description: error?.message || "Failed to submit commission request. Please try again.",
+        variant: "destructive",
+      })
     } finally {
       setIsLoading(false)
     }

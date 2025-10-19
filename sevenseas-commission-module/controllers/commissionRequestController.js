@@ -1,8 +1,7 @@
 const CommissionRequest = require('../models/CommissionRequest')
 const ErrorResponse = require('../utils/errorResponse')
 const asyncHandler = require('../middleware/asyncHandler')
-const mongoose = require('mongoose');
-const User = require('../models/User');
+const mongoose = require('mongoose')
 
 /**
  * @desc    Get all agreements with filtering, sorting, and pagination
@@ -109,12 +108,12 @@ exports.updateCommissionRequest = asyncHandler(async (req, res, next) => {
         return next(new ErrorResponse('Invalid commission request ID', 400));
     }
 
-    if (!status || !['approved', 'rejected', 'approvedManager', 'approvedAdmin'].includes(status)) {
-        return next(new ErrorResponse('Status must be "approved", "rejected", "approvedManager", or "approvedAdmin"', 400));
+    if (!status || !['approved', 'rejected'].includes(status)) {
+        return next(new ErrorResponse('Status must be either "approved" or "rejected"', 400));
     }
 
-    if (status === 'approvedAdmin' && !agreementAmount) {
-        return next(new ErrorResponse('Agreement amount is required when admin approves a commission request', 400));
+    if (status === 'approved' && !agreementAmount) {
+        return next(new ErrorResponse('Agreement amount is required when approving a commission request', 400));
     }
 
     const commissionRequest = await CommissionRequest.findById(id)
@@ -126,7 +125,7 @@ exports.updateCommissionRequest = asyncHandler(async (req, res, next) => {
         return next(new ErrorResponse(`Commission request not found with id ${id}`, 404));
     }
 
-    if (!['pending', 'approvedManager'].includes(commissionRequest.status)) {
+    if (commissionRequest.status !== 'pending') {
         return next(new ErrorResponse('Commission request has already been processed', 400));
     }
 
@@ -134,14 +133,15 @@ exports.updateCommissionRequest = asyncHandler(async (req, res, next) => {
     session.startTransaction();
 
     try {
-        // Handle status transitions based on current status
-        if (commissionRequest.status === 'pending' && status === 'approvedManager') {
-            // Sales manager approval - just change status
-            commissionRequest.status = 'approvedManager';
-        } else if (commissionRequest.status === 'approvedManager' && status === 'approvedAdmin') {
-            // Admin approval - change status and process commissions
-            commissionRequest.status = 'approvedAdmin';
-            
+        commissionRequest.status = status;
+        
+        if (rejectionMessage) {
+            commissionRequest.message = rejectionMessage;
+        }
+        
+        await commissionRequest.save({ session });
+
+        if (status === 'approved') {
             const Commission = require('../models/Commission');
             const commissionEntries = commissionRequest.commission.map(entry => ({
                 user: entry.user._id,
@@ -149,50 +149,12 @@ exports.updateCommissionRequest = asyncHandler(async (req, res, next) => {
                 amount: (agreementAmount * entry.commissionPercentage) / 100,
             }));
 
-
-
             await Commission.insertMany(commissionEntries, { session });
-
-            // Use Promise.all to properly handle async operations within forEach
-            await Promise.all(commissionRequest.commission.map(async (entry, index) => {
-                let amount = (agreementAmount * entry.commissionPercentage) / 100;
-         
-                // Use $inc with $ifNull to handle cases where availableCommission doesn't exist
-                await User.findByIdAndUpdate(
-                    entry.user, 
-                    [
-                        {
-                            $set: {
-                                availableCommission: {
-                                    $add: [
-                                        { $ifNull: ["$availableCommission", 0] },
-                                        amount
-                                    ]
-                                }
-                            }
-                        }
-                    ],
-                    { session }
-                );
-            }));
-
-
-
-
-        } else if (status === 'rejected') {
-            // Rejection can happen at any stage
-            commissionRequest.status = 'rejected';
-            if (rejectionMessage) {
-                commissionRequest.message = rejectionMessage;
-            }
-        } else {
-            await session.abortTransaction();
-            return next(new ErrorResponse('Invalid status transition', 400));
         }
-        
-        await commissionRequest.save({ session });
 
-        await session.commitTransaction();        res.status(200).json({
+        await session.commitTransaction();
+        
+        res.status(200).json({
             success: true,
             data: commissionRequest
         });

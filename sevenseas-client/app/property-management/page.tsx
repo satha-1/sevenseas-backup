@@ -47,18 +47,17 @@ import { ProtectedRoute } from "@/components/protected-route"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { MainNav } from "@/components/main-nav"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { AuthProvider } from "@/contexts/auth-context"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSites } from "@/hooks/use-sites"
 import type { Site, SiteStatus } from "@/types/Site"
-import { RoleGuard } from "@/components/role-guard"
 
 export default function PropertyManagementPage() {
   const router = useRouter()
-  
+  const { toast } = useToast()
   const { sites, isLoading, isError, error, createSite, updateSite, deleteSite, getSiteById, refresh, clear, mutate } =
     useSites({
       refreshInterval: 60000,
@@ -263,9 +262,18 @@ export default function PropertyManagementPage() {
       setDeleteDialogOpen(false)
 
       // Show success toast
-      toast.success("Property has been deleted successfully.", { id: "delete-property" })
+      toast({
+        id: "delete-property",
+        title: "Success",
+        description: "Property has been deleted successfully.",
+      })
     } catch (error) {
-      toast.error("Failed to delete property. Please try again.", { id: "delete-property" })
+      toast({
+        id: "delete-property",
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to delete property. Please try again.",
+      })
     } finally {
       setIsDeleting(false)
       setPropertyToDelete(null)
@@ -302,7 +310,12 @@ export default function PropertyManagementPage() {
 
     // Validate form
     if (!editFormData.name || !editFormData.address) {
-      toast.error("Please fill in all required fields.", { id: "edit-property" })
+      toast({
+        id: "edit-property",
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please fill in all required fields.",
+      })
       return
     }
 
@@ -316,9 +329,18 @@ export default function PropertyManagementPage() {
       setEditDialogOpen(false)
 
       // Show success toast
-      toast.success("Property has been updated successfully.", { id: "edit-property" })
+      toast({
+        id: "edit-property",
+        title: "Success",
+        description: "Property has been updated successfully.",
+      })
     } catch (error) {
-      toast.error("Failed to update property. Please try again.", { id: "edit-property" })
+      toast({
+        id: "edit-property",
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update property. Please try again.",
+      })
     } finally {
       setIsSaving(false)
       setPropertyToEdit(null)
@@ -764,10 +786,6 @@ export default function PropertyManagementPage() {
                               <TableCell className="text-right">{formatDate(property.updatedAt)}</TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-1">
-                                <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Property Management", action: "view" }
-                  ]}
-                >
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -777,7 +795,6 @@ export default function PropertyManagementPage() {
                                     <Eye className="h-4 w-4" />
                                     <span className="sr-only">View</span>
                                   </Button>
-                                  </RoleGuard>
                                   {/* <Button
                                     variant="ghost"
                                     size="icon"
@@ -787,10 +804,6 @@ export default function PropertyManagementPage() {
                                     <Edit className="h-4 w-4" />
                                     <span className="sr-only">Edit</span>
                                   </Button> */}
-                                  <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Payments", action: "delete" }
-                  ]}
-                >
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -800,7 +813,6 @@ export default function PropertyManagementPage() {
                                     <Trash2 className="h-4 w-4" />
                                     <span className="sr-only">Delete</span>
                                   </Button>
-                                  </RoleGuard>
                                 </div>
                               </TableCell>
                             </TableRow>

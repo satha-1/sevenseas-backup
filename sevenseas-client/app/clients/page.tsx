@@ -40,7 +40,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
 import { UserProvider, useUsers } from "@/contexts/user-context"
@@ -50,7 +50,6 @@ import { cn } from "@/lib/utils"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ClientFilterBadge } from "@/components/client-filter-badge"
 import { Calendar } from "@/components/ui/calendar"
-import { RoleGuard } from "@/components/role-guard"
 
 // Memoized component for highlighting text matches
 const HighlightMatch = memo(({ text, highlight }: { text: string; highlight: string }) => {
@@ -92,7 +91,11 @@ function ClientsPageContent() {
     nic: "",
   })
   const [isFilterExpanded, setIsFilterExpanded] = useState(false)
-  
+  const { toast } = useToast()
+
+  const canCreateClient = useMemo(() => hasPermission("create_client"), [hasPermission])
+  const canEditClient = useMemo(() => hasPermission("edit_client"), [hasPermission])
+  const canDeleteClient = useMemo(() => hasPermission("delete_client"), [hasPermission])
 
   // Memoized filtered users to prevent unnecessary recalculations
   const filteredUsers = useMemo(() => {
@@ -178,21 +181,35 @@ function ClientsPageContent() {
 
   const handleDeleteClient = useCallback(() => {
     if (!clientToDelete) {
-      toast("No client selected for deletion.")
+      toast({
+        id: "error",
+        title: "Error",
+        description: "No client selected for deletion.",
+        variant: "destructive",
+      })
       return
     }
 
-    if (clientToDelete) {
+    if (clientToDelete && canDeleteClient) {
       deleteUser(clientToDelete)
       setIsDeleteDialogOpen(false)
       setClientToDelete(null)
-      toast("The client has been successfully removed from the system.")
+      toast({
+        id: "deleted",
+        title: "Client deleted",
+        description: "The client has been successfully removed from the system.",
+      })
     } else {
       setIsDeleteDialogOpen(false)
       setClientToDelete(null)
-      toast("You don't have permission to delete clients.")
+      toast({
+        id: "denied",
+        title: "Permission denied",
+        description: "You don't have permission to delete clients.",
+        variant: "destructive",
+      })
     }
-  }, [clientToDelete, , deleteUser, toast])
+  }, [clientToDelete, canDeleteClient, deleteUser, toast])
 
   const clearFilters = useCallback(() => {
     setFilters({
@@ -242,19 +259,13 @@ function ClientsPageContent() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              { (
-                <RoleGuard
-                  requiredPermission={[
-                    { module: "main_navigation", submodule: "clients", action: "create" }
-                  ]}
-                >
+              {canCreateClient && (
                 <Link href="/clients/new">
                   <Button size="sm" className="hidden md:flex">
                     <Plus className="mr-2 h-4 w-4" />
                     New Client
                   </Button>
                 </Link>
-                </RoleGuard>
               )}
               <UserNav />
             </div>
@@ -321,7 +332,7 @@ function ClientsPageContent() {
                       </svg>
                     </Button>
                   </div>
-                  { (
+                  {canCreateClient && (
                     <Link href="/clients/new" className="md:hidden">
                       <Button size="sm">
                         <Plus className="h-4 w-4" />
@@ -514,7 +525,7 @@ function ClientsPageContent() {
                           ? "Try adjusting your filters or search term"
                           : "Add your first client to get started"}
                       </p>
-                      { (
+                      {canCreateClient && (
                         <Button className="mt-4" asChild>
                           <Link href="/clients/new">
                             <Plus className="mr-2 h-4 w-4" />
@@ -539,31 +550,19 @@ function ClientsPageContent() {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                <RoleGuard
-                                    requiredPermission={[
-                                      { module: "main_navigation", submodule: "clients", action: "view" }
-                                    ]}
-                                  >
                                   <DropdownMenuItem onClick={() => viewClientDetails(client)}>
                                     <UserCircle className="mr-2 h-4 w-4" />
                                     View Details
                                   </DropdownMenuItem>
-                                  </RoleGuard>
-                                  {  (
-                                    <RoleGuard
-                                    requiredPermission={[
-                                      { module: "main_navigation", submodule: "clients", action: "update" }
-                                    ]}
-                                  >
+                                  {canEditClient && (
                                     <DropdownMenuItem asChild>
                                       <Link href={`/clients/${client._id}/edit`}>
                                         <Edit className="mr-2 h-4 w-4" />
                                         Edit Client
                                       </Link>
                                     </DropdownMenuItem>
-                                    </RoleGuard>
                                   )}
-                                  {(
+                                  {canDeleteClient && (
                                     <>
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem
@@ -601,13 +600,7 @@ function ClientsPageContent() {
                               </div>
                             </div>
                           </CardContent>
-                          <RoleGuard
-                                    requiredPermission={[
-                                      { module: "main_navigation", submodule: "clients", action: "view" }
-                                    ]}
-                                  >
                           <CardFooter>
-                          View Details
                             <Button
                               variant="outline"
                               size="sm"
@@ -617,7 +610,6 @@ function ClientsPageContent() {
                               View Details
                             </Button>
                           </CardFooter>
-                          </RoleGuard>
                         </Card>
                       ))}
                     </div>
@@ -712,31 +704,19 @@ function ClientsPageContent() {
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                  <RoleGuard
-                                    requiredPermission={[
-                                      { module: "main_navigation", submodule: "clients", action: "view" }
-                                    ]}
-                                  >
                                     <DropdownMenuItem onClick={() => viewClientDetails(client)}>
                                       <UserCircle className="mr-2 h-4 w-4" />
                                       View Details
                                     </DropdownMenuItem>
-                                    </RoleGuard>
-                                    { (
-                                      <RoleGuard
-                                      requiredPermission={[
-                                        { module: "main_navigation", submodule: "clients", action: "update" }
-                                      ]}
-                                    >
+                                    {canEditClient && (
                                       <DropdownMenuItem asChild>
                                         <Link href={`/clients/${client._id}/edit`}>
                                           <Edit className="mr-2 h-4 w-4" />
                                           Edit Client
                                         </Link>
                                       </DropdownMenuItem>
-                                      </RoleGuard>
                                     )}
-                                    {  (
+                                    {canDeleteClient && (
                                       <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
@@ -790,11 +770,6 @@ function ClientsPageContent() {
                             </div>
                           </CardContent>
                           <CardFooter>
-                          <RoleGuard
-                                    requiredPermission={[
-                                      { module: "main_navigation", submodule: "clients", action: "view" }
-                                    ]}
-                                  >
                             <Button
                               variant="outline"
                               size="sm"
@@ -803,7 +778,6 @@ function ClientsPageContent() {
                             >
                               View Details
                             </Button>
-                            </RoleGuard>
                           </CardFooter>
                         </Card>
                       ))}
@@ -866,31 +840,19 @@ function ClientsPageContent() {
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                  <RoleGuard
-                                    requiredPermission={[
-                                      { module: "main_navigation", submodule: "clients", action: "view" }
-                                    ]}
-                                  >
                                     <DropdownMenuItem onClick={() => viewClientDetails(client)}>
                                       <UserCircle className="mr-2 h-4 w-4" />
                                       View Details
                                     </DropdownMenuItem>
-                                    </RoleGuard>
-                                    { (
-                                      <RoleGuard
-                                      requiredPermission={[
-                                        { module: "main_navigation", submodule: "clients", action: "update" }
-                                      ]}
-                                    >
+                                    {canEditClient && (
                                       <DropdownMenuItem asChild>
                                         <Link href={`/clients/${client._id}/edit`}>
                                           <Edit className="mr-2 h-4 w-4" />
                                           Edit Client
                                         </Link>
                                       </DropdownMenuItem>
-                                      </RoleGuard>
                                     )}
-                                    { (
+                                    {canDeleteClient && (
                                       <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
@@ -1033,16 +995,10 @@ function ClientsPageContent() {
             <Button variant="outline" onClick={() => setIsDetailOpen(false)}>
               Close
             </Button>
-            { selectedClient && (
-              <RoleGuard
-              requiredPermission={[
-                { module: "main_navigation", submodule: "clients", action: "update" }
-              ]}
-            >
+            {canEditClient && selectedClient && (
               <Button asChild>
                 <Link href={`/clients/${selectedClient.id}/edit`}>Edit Client</Link>
               </Button>
-              </RoleGuard>
             )}
           </DialogFooter>
         </DialogContent>

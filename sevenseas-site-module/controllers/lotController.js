@@ -215,30 +215,3 @@ exports.bulkDeleteLots = asyncHandler(async (req, res, next) => {
     data: {} 
   });
 });
-
-exports.getLotDashboard = asyncHandler(async (req, res, next) => {
-  // Aggregate lots by status
-  const lotStats = await Lot.aggregate([
-    {
-      $group: {
-        _id: '$status',
-        count: { $sum: 1 }
-      }
-    }
-  ]);
-
-  const totalLots = lotStats.reduce((sum, item) => sum + item.count, 0);
-  const availableLots = lotStats.find(l => l._id === 'Available')?.count || 0;
-  const reservedLots = lotStats.find(l => l._id === 'Reserved')?.count || 0;
-  const soldLots = lotStats.find(l => l._id === 'Sold')?.count || 0;
-
-  res.status(200).json({
-    success: true,
-    data: {
-      totalLots,
-      availableLots,
-      reservedLots,
-      soldLots,
-    }
-  });
-});

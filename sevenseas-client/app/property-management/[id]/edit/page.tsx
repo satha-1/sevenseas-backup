@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { RoleGuard } from "@/components/role-guard"
 import { UserNav } from "@/components/user-nav"
 import { MobileNav } from "@/components/mobile-nav"
@@ -40,7 +40,7 @@ import { COST_CATEGORIES_LIST, CATEGORY_TYPES_MAP } from "@/lib/cost-categories"
 export default function SiteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const { id } = use(params)
-  
+  const { toast } = useToast()
 
   // Use SWR hook to fetch property data
   const { site, isLoading, isError, updateSite, refresh } = useSite(id)
@@ -222,7 +222,12 @@ export default function SiteDetailPage({ params }: { params: Promise<{ id: strin
     console.log(">>>>>>>>>>>>>>>>>>",lotFormData)
 
     if (!lotFormData.lotNumber || !lotFormData.size || !lotFormData.listingPrice) {
-      toast.error("Please fill in all required lot fields.")
+      toast({
+        id: "error-toast",
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please fill in all required fields for the lot.",
+      })
       return
     }
 
@@ -255,9 +260,18 @@ export default function SiteDetailPage({ params }: { params: Promise<{ id: strin
       }
 
       setIsLotDialogOpen(false)
-      toast.success(`Lot ${editingLot ? "updated" : "added"} successfully.`)
+      toast({
+        id: "changes-toast",
+        title: editingLot ? "Lot Updated" : "Lot Added",
+        description: `Lot ${lotFormData.lotNumber} has been ${editingLot ? "updated" : "added"} locally. Click "Save Changes" to persist.`,
+      })
     } catch (error) {
-      toast.error("An error occurred while saving the lot.")
+      toast({
+        id: "error-toast",
+        variant: "destructive",
+        title: "Error",
+        description: `An error occurred while ${editingLot ? "updating" : "adding"} the lot.`,
+      })
     }
   }
 
@@ -265,9 +279,18 @@ export default function SiteDetailPage({ params }: { params: Promise<{ id: strin
   const deleteLot = async (lotId: string) => {
     try {
       await removeLot(lotId)
-      toast.success("Lot deleted successfully.")
+      toast({
+        id: "deleted-toast",
+        title: "Lot Deleted",
+        description: "The lot has been deleted successfully.",
+      })
     } catch (error) {
-      toast.error("An error occurred while deleting the lot.")
+      toast({
+        id: "error-toast",
+        variant: "destructive",
+        title: "Error",
+        description: "An error occurred while deleting the lot.",
+      })
     }
   }
 
@@ -329,7 +352,12 @@ export default function SiteDetailPage({ params }: { params: Promise<{ id: strin
         !formData.priceMax ||
         !formData.totalLots
       ) {
-        toast.error("Please fill in all required fields.")
+        toast({
+          id: "error-toast",
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please fill in all required fields.",
+        })
         setIsSubmitting(false)
         return
       }
@@ -368,12 +396,21 @@ export default function SiteDetailPage({ params }: { params: Promise<{ id: strin
       await updateSite(id, updatedProperty)
       saveLot()
 
-      toast.success("Property updated successfully.")
+      toast({
+        id: "updated-toast",
+        title: "Property Updated",
+        description: "The property has been successfully updated.",
+      })
 
       router.push("/property-management")
     } catch (error) {
       console.error("Error updating property:", error)
-      toast.error("An error occurred while updating the property.")
+      toast({
+        id: "error-toast",
+        variant: "destructive",
+        title: "Error",
+        description: "An error occurred while updating the property.",
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -485,9 +522,18 @@ export default function SiteDetailPage({ params }: { params: Promise<{ id: strin
         developmentCost: developmentCost,
       })
 
-      toast
+      toast({
+        id: "costs-saved-toast",
+        title: "Costs Updated",
+        description: "Development costs have been successfully updated.",
+      })
     } catch (error) {
-      toast.error("An error occurred while saving development costs.")
+      toast({
+        id: "error-toast",
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update development costs. Please try again.",
+      })
     }
   }
 

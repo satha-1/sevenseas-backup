@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { toast } from "react-hot-toast"
+import { useToast } from "@/components/ui/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth } from "@/contexts/auth-context"
 import { UserRole } from "@/types/User"
@@ -28,11 +28,11 @@ interface ChangeRoleDialogProps {
 }
 
 export function ChangeRoleDialog({ open, onOpenChange, userId }: ChangeRoleDialogProps) {
-  const { getUserById, updateUser } = useAuth()
-  
+  const { getUserById, updateUserRole } = useAuth()
+  const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedRole, setSelectedRole] = useState<UserRole | "">("")
-  const [currentUser, setCurrentUser] = useState<React.SetStateAction<null | { id: string; name: string; email: string; role: UserRole }>>(null)
+  const [currentUser, setCurrentUser] = useState<ReturnType<typeof getUserById>>(undefined)
 
   useEffect(() => {
     if (open && userId) {
@@ -51,35 +51,64 @@ export function ChangeRoleDialog({ open, onOpenChange, userId }: ChangeRoleDialo
     try {
       // Validate form
       if (!selectedRole) {
-        toast.error("Please select a role.")
+        toast({
+          id: "error",
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please select a role.",
+        })
         setIsSubmitting(false)
         return
       }
 
       if (!currentUser) {
-        toast.error("User not found.")
+        toast({
+          id: "error",
+          variant: "destructive",
+          title: "Error",
+          description: "User not found.",
+        })
         setIsSubmitting(false)
         return
       }
 
       // If role hasn't changed
       if (selectedRole === currentUser.role) {
-        toast.error("Selected role is the same as the current role.")
-        setIsSubmitting(false)
+        toast({
+          id: "no-change",
+          variant: "default",
+          title: "No Change",
+          description: "The role is the same as before.",
+        })
+        onOpenChange(false)
         return
       }
 
       // Update user role
-      const success = updateUser({ id: currentUser.id, role: selectedRole })
+      const success = updateUserRole(userId, selectedRole as UserRole)
 
       if (success) {
-        toast.success("User role updated successfully.")
+        toast({
+          id: "updated",
+          title: "Role Updated",
+          description: `${currentUser.name}'s role has been updated to ${getRoleDisplayName(selectedRole as UserRole)}.`,
+        })
         onOpenChange(false)
       } else {
-        toast.error("Failed to update user role.")
+        toast({
+          id: "error",
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to update role. Please try again.",
+        })
       }
     } catch (error) {
-      toast.error("An unexpected error occurred.")
+      toast({
+        id: "error",
+        variant: "destructive",
+        title: "Error",
+        description: "An unexpected error occurred.",
+      })
     } finally {
       setIsSubmitting(false)
     }

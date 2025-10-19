@@ -1,22 +1,16 @@
 "use client"
 
-import { useAuth } from "@/contexts/auth-context";
-import { Layers, Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { UserNav } from "@/components/user-nav";
-import { MobileNav } from "@/components/mobile-nav";
-import { AdministrativeDashboard } from "@/components/administrative-dashboard";
-import { SalesDashboard } from "@/components/sales-dashboard";
-import { ExecutiveDashboard } from "@/components/executive-dashboard";
-import { FinancialDashboard } from "@/components/financial-dashboard";
-import { useFirstLoginRedirect } from "@/hooks/use-first-login-redirect";
+import { useAuth } from "@/contexts/auth-context"
+import { UserNav } from "@/components/user-nav"
+import { MobileNav } from "@/components/mobile-nav"
+import { CommissionAnalytics } from "@/components/commission-analytics"
+import { Layers, Bell } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
 export default function HomePage() {
-  const { user, isLoading } = useAuth();
-  // centralized first-login redirect
-useFirstLoginRedirect();
-   
+  const { user, isLoading } = useAuth()
 
+  // Show loading state while auth is initializing
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -25,29 +19,16 @@ useFirstLoginRedirect();
           <p className="text-lg font-medium">Loading dashboard...</p>
         </div>
       </div>
-    );
+    )
   }
 
-  if (!user) return null;
-
-  // Mapping roles to dashboards
-  const roleDashboardMap = {
-    recovery_officer: <ExecutiveDashboard />,
-    sales_executive: <SalesDashboard />,
-    assistant_sales_manager: <SalesDashboard />,
-    super_admin: <AdministrativeDashboard />,
-    legal_officer:  <FinancialDashboard />,
-    development_officer: <ExecutiveDashboard />,
-    sales_manager: <SalesDashboard />,
-    assistant_accountant: <FinancialDashboard />,
-    accountant: <FinancialDashboard />
-  };
-
-  const Dashboard = roleDashboardMap[user.role as keyof typeof roleDashboardMap] || null;
+  if (!user) return null
 
   return (
     <div className="flex h-screen overflow-hidden">
+      {/* Main Content */}
       <div className="flex flex-1 flex-col overflow-hidden">
+        {/* Header */}
         <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
           <div className="flex h-16 items-center justify-between px-6">
             <div className="flex items-center gap-2 lg:hidden">
@@ -67,19 +48,19 @@ useFirstLoginRedirect();
           </div>
         </header>
 
+        {/* Main Dashboard Content */}
         <main className="flex-1 overflow-y-auto">
           <div className="container py-6 md:py-8">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Welcome back, {user.name}!</p>
-              </div>
+            <div className="mb-6 md:mb-8">
+              <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Commission Analytics</h2>
+              <p className="text-muted-foreground">Track your commission performance and earnings.</p>
             </div>
 
-            {/* Render the appropriate dashboard */}
-            {Dashboard}
+            {/* Commission Analytics */}
+            <CommissionAnalytics />
           </div>
         </main>
       </div>
     </div>
-  );
+  )
 }
