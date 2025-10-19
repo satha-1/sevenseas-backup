@@ -89,7 +89,7 @@ const UserSchema = new mongoose.Schema({
   },
   mustChangePassword: {
     type: Boolean,
-    default: false
+    default: true
   },
   settings: {
     theme: {
