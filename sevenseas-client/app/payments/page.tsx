@@ -45,9 +45,9 @@ import {
 import { cn } from "@/lib/utils"
 import type { Agreement, Installment } from "@/types/Agreement"
 import type { Payment } from "@/types/Payment"
-import{ RoleGuard} from "@/components/role-guard"
+import { RoleGuard } from "@/components/role-guard"
 import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
-import { downloadInstallmentReceiptCanvas,  } from "@/utils/installment-receipt-generator"
+import { downloadInstallmentReceiptCanvas, } from "@/utils/installment-receipt-generator"
 import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
@@ -124,8 +124,8 @@ const ExtraPaymentBadge = ({ extraPayment }: { extraPayment: number }) => {
   return (
     <div className={cn(
       "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium",
-      isOverdue 
-        ? "bg-red-50 text-red-700 border border-red-200" 
+      isOverdue
+        ? "bg-red-50 text-red-700 border border-red-200"
         : "bg-green-50 text-green-700 border border-green-200"
     )}>
       {isOverdue ? (
@@ -234,26 +234,26 @@ const AgreementCard = ({
               agreement.extraPayment && agreement.extraPayment < 0
                 ? "bg-red-50 border border-red-200"
                 : agreement.extraPayment && agreement.extraPayment > 0
-                ? "bg-green-50 border border-green-200"
-                : "bg-muted/30"
+                  ? "bg-green-50 border border-green-200"
+                  : "bg-muted/30"
             )}>
               <p className="text-xs text-muted-foreground">
-                {agreement.extraPayment && agreement.extraPayment < 0 
-                  ? "Overdue" 
-                  : agreement.extraPayment && agreement.extraPayment > 0 
-                  ? "Credit" 
-                  : "Balance"
+                {agreement.extraPayment && agreement.extraPayment < 0
+                  ? "Overdue"
+                  : agreement.extraPayment && agreement.extraPayment > 0
+                    ? "Credit"
+                    : "Balance"
                 }
               </p>
               <p className={cn(
                 "text-sm font-semibold",
-                agreement.extraPayment && agreement.extraPayment < 0 
+                agreement.extraPayment && agreement.extraPayment < 0
                   ? "text-red-700"
                   : agreement.extraPayment && agreement.extraPayment > 0
-                  ? "text-green-700"
-                  : ""
+                    ? "text-green-700"
+                    : ""
               )}>
-                {agreement.extraPayment 
+                {agreement.extraPayment
                   ? `LKR ${Math.abs(agreement.extraPayment).toLocaleString()}`
                   : "LKR 0"
                 }
@@ -333,8 +333,8 @@ const InstallmentSelector = ({
                           {isOverduePayment ? "Overdue Amount" : `Installment #${installmentNumber}`}
                         </p>
                         {installment.type && (
-                          <Badge 
-                            variant="outline" 
+                          <Badge
+                            variant="outline"
                             className={cn(
                               "text-xs capitalize",
                               isOverduePayment && "bg-red-100 text-red-800 border-red-300"
@@ -393,11 +393,11 @@ const InstallmentSelector = ({
   )
 }
 
-const PaymentHistoryCard = ({ 
-  payment, 
-  onDownloadReceipt, 
-  onUpdateStatus 
-}: { 
+const PaymentHistoryCard = ({
+  payment,
+  onDownloadReceipt,
+  onUpdateStatus
+}: {
   payment: Payment
   onDownloadReceipt?: (payment: Payment) => void
   onUpdateStatus?: (paymentId: string, status: PaymentStatus) => void
@@ -441,23 +441,23 @@ const PaymentHistoryCard = ({
             {/* Inline view removed - keep only download / actions */}
             {payment.status === "pending" && onUpdateStatus && (
               <RoleGuard requiredPermission={[
-                        { module: "main_navigation", submodule: "Payments", action: "update" }
-                      ]}
-                    >
+                { module: "main_navigation", submodule: "Payments", action: "update" }
+              ]}
+              >
                 <div className="flex gap-1">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="h-8 px-3 text-sm text-green-600 border-green-200 hover:bg-green-50" 
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 text-sm text-green-600 border-green-200 hover:bg-green-50"
                     onClick={() => onUpdateStatus(payment._id, "approved")}
                   >
                     <CheckCircle2 className="h-4 w-4 mr-1" />
                     Approve
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="h-8 px-3 text-sm text-red-600 border-red-200 hover:bg-red-50" 
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 text-sm text-red-600 border-red-200 hover:bg-red-50"
                     onClick={() => onUpdateStatus(payment._id, "rejected")}
                   >
                     <AlertCircle className="h-4 w-4 mr-1" />
@@ -467,10 +467,10 @@ const PaymentHistoryCard = ({
               </RoleGuard>
             )}
             {payment.status === "approved" && onDownloadReceipt && (
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-8 px-3 text-sm text-primary hover:text-primary" 
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-3 text-sm text-primary hover:text-primary"
                 onClick={() => onDownloadReceipt(payment)}
               >
                 <Receipt className="h-4 w-4 mr-1" />
@@ -562,8 +562,8 @@ export default function PaymentsPage() {
   const { agreements, isLoading, isError, error, refresh, updateAgreement } = useAgreements()
   const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
-  
-console.log(payments,"all payments");
+
+  console.log(payments, "all payments");
 
 
   const [searchTerm, setSearchTerm] = useState("")
@@ -737,8 +737,8 @@ console.log(payments,"all payments");
     if (!confirmationPayment || !confirmationAction) return
 
     try {
-      await updatePayment(confirmationPayment._id, { status: confirmationAction}  )
-      
+      await updatePayment(confirmationPayment._id, { status: confirmationAction })
+
       // If payment is approved, update installment status
       if (confirmationAction === "approved") {
         if (confirmationPayment.paymentType === "installment") {
@@ -749,27 +749,27 @@ console.log(payments,"all payments");
               const unpaidInstallments = agreement.installments.filter(inst => !inst.paid)
               let remainingAmount = confirmationPayment.paymentAmount
               const updatedInstallments = [...agreement.installments]
-              
+
               for (let i = 0; i < unpaidInstallments.length && remainingAmount > 0; i++) {
                 const installment = unpaidInstallments[i]
                 const installmentIndex = agreement.installments.indexOf(installment)
-                
+
                 if (remainingAmount >= installment.amount) {
                   updatedInstallments[installmentIndex] = { ...installment, paid: true }
                   remainingAmount -= installment.amount
                 }
               }
-              
+
               // Check if all installments are now paid
               const allPaid = updatedInstallments.every(inst => inst.paid)
               const updates: Partial<Agreement> = {
                 installments: updatedInstallments,
               }
-              
+
               if (allPaid) {
                 updates.status = "Completed"
               }
-              
+
               await updateAgreement(agreement.id, updates)
             } catch (agreementError) {
               console.error("Failed to update agreement:", agreementError)
@@ -777,11 +777,11 @@ console.log(payments,"all payments");
           }
         }
       }
-      
+
       toast.success(`Payment has been ${confirmationAction}`)
       refreshPayments()
       refresh() // Refresh agreements as well
-      
+
       // Close confirmation dialog
       setConfirmationPayment(null)
       setConfirmationAction(null)
@@ -817,7 +817,7 @@ console.log(payments,"all payments");
       buyerName: agreement.buyerId.fullName,
       buyerMobile: agreement.buyerId.mobile,
       buyerNIC: agreement.buyerId.nic,
-  siteName: getSiteName(agreement.siteId),
+      siteName: getSiteName(agreement.siteId),
       lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
       installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
       notes: payment.notes,
@@ -828,12 +828,12 @@ console.log(payments,"all payments");
       propertyValue: agreement.totalPayment,
       reservationFee: agreement.advancedPayment,
       nonRefundableFee: agreement.discountAmount,
-  deedNo: getSiteField(agreement.siteId, "deedNumber"),
+      deedNo: getSiteField(agreement.siteId, "deedNumber"),
       balancePayable: agreement.totalPayment - (agreement.advancedPayment + agreement.discountAmount),
       nextDueDate: agreement.nextPaymentDate ? new Date(agreement.nextPaymentDate) : undefined,
-  issuedBy: getCreatedByField(agreement.createdBy, "id"), // Replace with actual user name if available
-  salesPerson: getCreatedByField(agreement.createdBy, "name"),
-  location: getSiteField(agreement.siteId, "address"),
+      issuedBy: getCreatedByField(agreement.createdBy, "id"), // Replace with actual user name if available
+      salesPerson: getCreatedByField(agreement.createdBy, "name"),
+      location: getSiteField(agreement.siteId, "address"),
       agreementType: selectedInstallment ? selectedInstallment.type : "Payment",
       agreementStatus: agreement.status,
       status: payment.status || "pending",
@@ -877,7 +877,7 @@ console.log(payments,"all payments");
     }
 
     try {
-      
+
       const formData = new FormData()
       formData.append("paymentType", paymentType)
       formData.append("installmentId", selectedInstallment?.id || "")
@@ -925,7 +925,7 @@ console.log(payments,"all payments");
         buyerName: selectedAgreement.buyerId.fullName,
         buyerMobile: selectedAgreement.buyerId.mobile,
         buyerNIC: selectedAgreement.buyerId.nic,
-    siteName: getSiteName(selectedAgreement.siteId),
+        siteName: getSiteName(selectedAgreement.siteId),
         lotNumbers: selectedAgreement.lotIds.map(lot => lot.lotNumber),
         installmentNumber: selectedInstallment ? selectedAgreement.installments.indexOf(selectedInstallment) + 1 : undefined,
         notes: specialNotes,
@@ -952,16 +952,16 @@ console.log(payments,"all payments");
             const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
               idx === installmentIndex ? { ...inst, paid: true } : inst
             )
-            
-    
+
+
             const updates: Partial<Agreement> = {
               installments: updatedInstallments,
             }
-            
-           
-            
+
+
+
             await updateAgreement(selectedAgreement.id, updates)
-            
+
             toast.success("Installment marked as paid")
           }
         } catch (error) {
@@ -1198,202 +1198,202 @@ console.log(payments,"all payments");
                   <RoleGuard requiredPermission={[
                     { module: "main_navigation", submodule: "Payments", action: "view" }
                   ]}
-                >
-                  <div className="lg:col-span-3 space-y-6">
-                    {selectedAgreement && (
-                      <Card>
-                        <CardHeader>
-                          <CardTitle className="text-xl font-semibold">Payment Details</CardTitle>
-                          <p className="text-sm text-muted-foreground">
-                            Configure payment information for {selectedAgreement.buyerId.fullName}
-                          </p>
-                        </CardHeader>
-                        <CardContent className="space-y-6 p-6">
-                          <div className="space-y-2">
-                            <Label className="text-sm font-medium">Payment Type</Label>
-                            <Select
-                              value={paymentType}
-                              onValueChange={(value: PaymentType) => handlePaymentTypeChange(value)}
-                            >
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="installment">Installment Payment</SelectItem>
-                                <SelectItem value="downpayment">Down Payment</SelectItem>
-                                <SelectItem value="advance">Advance Payment</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {paymentType === "installment" && (
-                            <InstallmentSelector
-                              agreement={selectedAgreement}
-                              selectedInstallment={selectedInstallment}
-                              onSelect={handleInstallmentSelect}
-                            />
-                          )}
-
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  >
+                    <div className="lg:col-span-3 space-y-6">
+                      {selectedAgreement && (
+                        <Card>
+                          <CardHeader>
+                            <CardTitle className="text-xl font-semibold">Payment Details</CardTitle>
+                            <p className="text-sm text-muted-foreground">
+                              Configure payment information for {selectedAgreement.buyerId.fullName}
+                            </p>
+                          </CardHeader>
+                          <CardContent className="space-y-6 p-6">
                             <div className="space-y-2">
-                              <Label className="text-sm font-medium">Payment Method</Label>
+                              <Label className="text-sm font-medium">Payment Type</Label>
                               <Select
-                                value={paymentMethod}
-                                onValueChange={(value: PaymentMethod) => setPaymentMethod(value)}
+                                value={paymentType}
+                                onValueChange={(value: PaymentType) => handlePaymentTypeChange(value)}
                               >
                                 <SelectTrigger>
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="cash">
-                                    <div className="flex items-center gap-2">
-                                      <Banknote className="h-4 w-4" />
-                                      Cash
-                                    </div>
-                                  </SelectItem>
-                                  <SelectItem value="cheque">
-                                    <div className="flex items-center gap-2">
-                                      <FileText className="h-4 w-4" />
-                                      Cheque
-                                    </div>
-                                  </SelectItem>
-                                  <SelectItem value="online_transfer">
-                                    <div className="flex items-center gap-2">
-                                      <CreditCard className="h-4 w-4" />
-                                      Online Transfer
-                                    </div>
-                                  </SelectItem>
-                                  <SelectItem value="cash_deposit">
-                                    <div className="flex items-center gap-2">
-                                      <Building2 className="h-4 w-4" />
-                                      Cash Deposit
-                                    </div>
-                                  </SelectItem>
+                                  <SelectItem value="installment">Installment Payment</SelectItem>
+                                  <SelectItem value="downpayment">Down Payment</SelectItem>
+                                  <SelectItem value="advance">Advance Payment</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
 
+                            {paymentType === "installment" && (
+                              <InstallmentSelector
+                                agreement={selectedAgreement}
+                                selectedInstallment={selectedInstallment}
+                                onSelect={handleInstallmentSelect}
+                              />
+                            )}
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Payment Method</Label>
+                                <Select
+                                  value={paymentMethod}
+                                  onValueChange={(value: PaymentMethod) => setPaymentMethod(value)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="cash">
+                                      <div className="flex items-center gap-2">
+                                        <Banknote className="h-4 w-4" />
+                                        Cash
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="cheque">
+                                      <div className="flex items-center gap-2">
+                                        <FileText className="h-4 w-4" />
+                                        Cheque
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="online_transfer">
+                                      <div className="flex items-center gap-2">
+                                        <CreditCard className="h-4 w-4" />
+                                        Online Transfer
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="cash_deposit">
+                                      <div className="flex items-center gap-2">
+                                        <Building2 className="h-4 w-4" />
+                                        Cash Deposit
+                                      </div>
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Payment Amount (LKR)</Label>
+                                <Input
+                                  type="number"
+                                  placeholder="Enter amount"
+                                  value={paymentAmount}
+                                  onChange={(e) => setPaymentAmount(e.target.value)}
+                                  className="text-lg font-semibold"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Payment Date</Label>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <Button
+                                      variant="outline"
+                                      className={cn(
+                                        "w-full justify-start text-left font-normal",
+                                        !paymentDate && "text-muted-foreground",
+                                      )}
+                                    >
+                                      <CalendarIcon className="mr-2 h-4 w-4" />
+                                      {paymentDate ? format(paymentDate, "PPP") : "Select date"}
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                      mode="single"
+                                      selected={paymentDate}
+                                      onSelect={(date) => {
+                                        if (date && date instanceof Date) {
+                                          setPaymentDate(date)
+                                        }
+                                      }}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Upload Receipt (Optional)</Label>
+                                <div className="flex items-center gap-2">
+                                  <Input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                    className="hidden"
+                                    id="image-upload"
+                                  />
+                                  <Label
+                                    htmlFor="image-upload"
+                                    className="flex items-center gap-2 px-4 py-2 border rounded-md cursor-pointer hover:bg-muted/50 transition-colors flex-1"
+                                  >
+                                    <Upload className="h-4 w-4" />
+                                    <span className="text-sm font-medium">Choose Image</span>
+                                  </Label>
+                                </div>
+                                {uploadedImage && (
+                                  <p className="text-sm text-muted-foreground bg-muted/30 p-2 rounded border">
+                                    📎 {uploadedImage.name}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
                             <div className="space-y-2">
-                              <Label className="text-sm font-medium">Payment Amount (LKR)</Label>
-                              <Input
-                                type="number"
-                                placeholder="Enter amount"
-                                value={paymentAmount}
-                                onChange={(e) => setPaymentAmount(e.target.value)}
-                                className="text-lg font-semibold"
+                              <Label className="text-sm font-medium">Special Notes</Label>
+                              <Textarea
+                                placeholder="Add any special notes about this payment..."
+                                value={specialNotes}
+                                onChange={(e) => setSpecialNotes(e.target.value)}
+                                rows={3}
                               />
                             </div>
-                          </div>
+                            <RoleGuard requiredPermission={[
+                              { module: "main_navigation", submodule: "Payments", action: "update" }
+                            ]}
+                            >
+                              <Button
+                                onClick={handleSubmitPayment}
+                                className="w-full font-semibold py-3"
+                                disabled={
+                                  !paymentAmount ||
+                                  (paymentType === "installment" && !selectedInstallment) ||
+                                  isCreatingPayment
+                                }
+                              >
+                                {isCreatingPayment ? (
+                                  <>
+                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                                    Recording Payment...
+                                  </>
+                                ) : (
+                                  <>
+                                    <CreditCard className="mr-2 h-4 w-4" />
+                                    Record Payment
+                                  </>
+                                )}
+                              </Button>
+                            </RoleGuard>
+                          </CardContent>
+                        </Card>
+                      )}
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                              <Label className="text-sm font-medium">Payment Date</Label>
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    className={cn(
-                                      "w-full justify-start text-left font-normal",
-                                      !paymentDate && "text-muted-foreground",
-                                    )}
-                                  >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {paymentDate ? format(paymentDate, "PPP") : "Select date"}
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                  <Calendar
-                                    mode="single"
-                                    selected={paymentDate}
-                                    onSelect={(date) => {
-                                      if (date && date instanceof Date) {
-                                        setPaymentDate(date)
-                                      }
-                                    }}
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                            </div>
-
-                            <div className="space-y-2">
-                              <Label className="text-sm font-medium">Upload Receipt (Optional)</Label>
-                              <div className="flex items-center gap-2">
-                                <Input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={handleImageUpload}
-                                  className="hidden"
-                                  id="image-upload"
-                                />
-                                <Label
-                                  htmlFor="image-upload"
-                                  className="flex items-center gap-2 px-4 py-2 border rounded-md cursor-pointer hover:bg-muted/50 transition-colors flex-1"
-                                >
-                                  <Upload className="h-4 w-4" />
-                                  <span className="text-sm font-medium">Choose Image</span>
-                                </Label>
+                      {!selectedAgreement && (
+                        <Card>
+                          <CardContent className="flex items-center justify-center py-16">
+                            <div className="text-center text-muted-foreground">
+                              <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                                <CreditCard className="h-10 w-10" />
                               </div>
-                              {uploadedImage && (
-                                <p className="text-sm text-muted-foreground bg-muted/30 p-2 rounded border">
-                                  📎 {uploadedImage.name}
-                                </p>
-                              )}
+                              <h3 className="text-lg font-semibold mb-2">Select an Agreement</h3>
+                              <p>Choose an agreement from the left panel to record a payment</p>
                             </div>
-                          </div>
-
-                          <div className="space-y-2">
-                            <Label className="text-sm font-medium">Special Notes</Label>
-                            <Textarea
-                              placeholder="Add any special notes about this payment..."
-                              value={specialNotes}
-                              onChange={(e) => setSpecialNotes(e.target.value)}
-                              rows={3}
-                            />
-                          </div>
-                          <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Payments", action: "update" }
-                  ]}
-                >
-                          <Button
-                            onClick={handleSubmitPayment}
-                            className="w-full font-semibold py-3"
-                            disabled={
-                              !paymentAmount ||
-                              (paymentType === "installment" && !selectedInstallment) ||
-                              isCreatingPayment
-                            }
-                          >
-                            {isCreatingPayment ? (
-                              <>
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
-                                Recording Payment...
-                              </>
-                            ) : (
-                              <>
-                                <CreditCard className="mr-2 h-4 w-4" />
-                                Record Payment
-                              </>
-                            )}
-                          </Button>
-                          </RoleGuard>
-                        </CardContent>
-                      </Card>
-                    )}
-
-                    {!selectedAgreement && (
-                      <Card>
-                        <CardContent className="flex items-center justify-center py-16">
-                          <div className="text-center text-muted-foreground">
-                            <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-                              <CreditCard className="h-10 w-10" />
-                            </div>
-                            <h3 className="text-lg font-semibold mb-2">Select an Agreement</h3>
-                            <p>Choose an agreement from the left panel to record a payment</p>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-                  </div>
+                          </CardContent>
+                        </Card>
+                      )}
+                    </div>
                   </RoleGuard>
                 </div>
               </TabsContent>
@@ -1431,14 +1431,14 @@ console.log(payments,"all payments");
                         <>
                           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
-                              <PaymentHistoryCard 
-                                key={payment._id} 
-                                payment={payment} 
+                              <PaymentHistoryCard
+                                key={payment._id}
+                                payment={payment}
                                 onUpdateStatus={handlePaymentAction}
                               />
                             ))}
                           </div>
-                          
+
                           {/* Pagination */}
                           {totalPages > 1 && (
                             <div className="mt-6 space-y-4">
@@ -1447,10 +1447,10 @@ console.log(payments,"all payments");
                                   Showing {startIndex + 1} to {Math.min(endIndex, pendingPayments.length)} of{" "}
                                   {pendingPayments.length} pending requests
                                 </p>
-                                <Pagination 
-                                  currentPage={pendingCurrentPage} 
-                                  totalPages={totalPages} 
-                                  onPageChange={setPendingCurrentPage} 
+                                <Pagination
+                                  currentPage={pendingCurrentPage}
+                                  totalPages={totalPages}
+                                  onPageChange={setPendingCurrentPage}
                                 />
                               </div>
                             </div>
@@ -1503,14 +1503,14 @@ console.log(payments,"all payments");
                         <>
                           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
-                              <PaymentHistoryCard 
-                                key={payment._id} 
-                                payment={payment} 
+                              <PaymentHistoryCard
+                                key={payment._id}
+                                payment={payment}
                                 onDownloadReceipt={generateReceiptFromPayment}
                               />
                             ))}
                           </div>
-                          
+
                           {/* Pagination */}
                           {totalPages > 1 && (
                             <div className="mt-6 space-y-4">
@@ -1519,10 +1519,10 @@ console.log(payments,"all payments");
                                   Showing {startIndex + 1} to {Math.min(endIndex, approvedPayments.length)} of{" "}
                                   {approvedPayments.length} approved payments
                                 </p>
-                                <Pagination 
-                                  currentPage={approvedCurrentPage} 
-                                  totalPages={totalPages} 
-                                  onPageChange={setApprovedCurrentPage} 
+                                <Pagination
+                                  currentPage={approvedCurrentPage}
+                                  totalPages={totalPages}
+                                  onPageChange={setApprovedCurrentPage}
                                 />
                               </div>
                             </div>
@@ -1573,15 +1573,15 @@ console.log(payments,"all payments");
 
                       return paginatedPayments.length > 0 ? (
                         <>
-                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
-                              <PaymentHistoryCard 
-                                key={payment._id} 
+                              <PaymentHistoryCard
+                                key={payment._id}
                                 payment={payment}
                               />
                             ))}
                           </div>
-                          
+
                           {/* Pagination */}
                           {totalPages > 1 && (
                             <div className="mt-6 space-y-4">
@@ -1590,10 +1590,10 @@ console.log(payments,"all payments");
                                   Showing {startIndex + 1} to {Math.min(endIndex, rejectedPayments.length)} of{" "}
                                   {rejectedPayments.length} rejected payments
                                 </p>
-                                <Pagination 
-                                  currentPage={rejectedCurrentPage} 
-                                  totalPages={totalPages} 
-                                  onPageChange={setRejectedCurrentPage} 
+                                <Pagination
+                                  currentPage={rejectedCurrentPage}
+                                  totalPages={totalPages}
+                                  onPageChange={setRejectedCurrentPage}
                                 />
                               </div>
                             </div>
@@ -1892,7 +1892,7 @@ console.log(payments,"all payments");
               )}
             </DialogTitle>
             <DialogDescription>
-              {confirmationAction === "approved" 
+              {confirmationAction === "approved"
                 ? "Confirm payment approval to update installment status."
                 : "Confirm payment rejection. This action will mark the payment as rejected."
               }
@@ -1904,7 +1904,7 @@ console.log(payments,"all payments");
               {/* Payment Details */}
               <div className="bg-muted/30 rounded-lg p-3 space-y-3">
                 <h4 className="font-semibold mb-2">Payment Details</h4>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
                     <Label className="text-xs text-muted-foreground">Payment ID</Label>
@@ -1949,7 +1949,7 @@ console.log(payments,"all payments");
                 return agreement ? (
                   <div className="bg-blue-50/50 rounded-lg p-3 space-y-2">
                     <h4 className="font-semibold mb-2">Customer Details</h4>
-                    
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <div>
                         <Label className="text-xs text-muted-foreground">Customer</Label>
@@ -1981,8 +1981,8 @@ console.log(payments,"all payments");
             <Button
               onClick={handleConfirmPaymentAction}
               className={cn(
-                confirmationAction === "approved" 
-                  ? "bg-green-600 hover:bg-green-700" 
+                confirmationAction === "approved"
+                  ? "bg-green-600 hover:bg-green-700"
                   : "bg-red-600 hover:bg-red-700"
               )}
             >
