@@ -4,7 +4,7 @@ import { AgreementFormEdit } from '@/components/agreement-form-edit'
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -245,10 +245,8 @@ export default function DiscountRequestsPage() {
                             </Button>
                             </RoleGuard>
 
-                            <Dialog open={showRejectDialog && selectedRequest?._id === request._id} onOpenChange={setShowRejectDialog}>
-                                <DialogTrigger asChild>
-                                <RoleGuard requiredPermission={[
-                    { module: "main_navigation", submodule: "Discount Requests", action: "approve" }
+                            <RoleGuard requiredPermission={[
+                    { module: "main_navigation", submodule: "Property Management", action: "approve" }
                   ]}
                 >
                                     <Button
@@ -262,62 +260,8 @@ export default function DiscountRequestsPage() {
                                     >
                                         <XCircle className="h-4 w-4 mr-2" />
                                         Reject
-                                    </Button></RoleGuard>
-                                </DialogTrigger>
-                                <DialogContent className="mx-4 max-w-md">
-                                    <DialogHeader>
-                                        <DialogTitle>Reject Discount Request</DialogTitle>
-                                    </DialogHeader>
-                                    <div className="space-y-4">
-                                        <div>
-                                            <Label htmlFor="maxDiscount">Maximum Possible Discount (Optional)</Label>
-                                            <Input
-                                                id="maxDiscount"
-                                                type="number"
-                                                placeholder="Enter maximum discount amount"
-                                                value={maxDiscount}
-                                                onChange={(e) => setMaxDiscount(e.target.value)}
-                                                className="mt-1"
-                                            />
-                                        </div>
-                                        <div>
-                                            <Label htmlFor="rejectReason">Reason for Rejection</Label>
-                                            <Textarea
-                                                id="rejectReason"
-                                                placeholder="Enter reason for rejection"
-                                                value={rejectReason}
-                                                onChange={(e) => setRejectReason(e.target.value)}
-                                                className="mt-1"
-                                            />
-                                        </div>
-                                        <div className="flex flex-col sm:flex-row gap-2 sm:justify-end pt-2">
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => {
-                                                    setShowRejectDialog(false)
-                                                    setMaxDiscount('')
-                                                    setRejectReason('')
-                                                    setSelectedRequest(null)
-                                                }}
-                                                className="sm:flex-none"
-                                            >
-                                                Cancel
-                                            </Button>
-                                            <Button
-                                                onClick={handleReject}
-                                                disabled={updating === request._id}
-                                                variant="destructive"
-                                                className="sm:flex-none"
-                                            >
-                                                {updating === request._id ? (
-                                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                                ) : null}
-                                                Reject Request
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
+                                    </Button>
+                                </RoleGuard>
                         </>
                     )}
 <RoleGuard requiredPermission={[
@@ -548,6 +492,65 @@ export default function DiscountRequestsPage() {
                         />
                     )}
                     </RoleGuard>
+                </DialogContent>
+            </Dialog>
+
+            {/* Reject Discount Request Dialog */}
+            <Dialog open={showRejectDialog} onOpenChange={(open) => {
+                setShowRejectDialog(open)
+                if (!open) {
+                    setMaxDiscount('')
+                    setRejectReason('')
+                    setSelectedRequest(null)
+                }
+            }}>
+                <DialogContent className="mx-4 max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Reject Discount Request</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <div>
+                            <Label htmlFor="maxDiscount">Maximum Possible Discount (Optional)</Label>
+                            <Input
+                                id="maxDiscount"
+                                type="number"
+                                placeholder="Enter maximum discount amount"
+                                value={maxDiscount}
+                                onChange={(e) => setMaxDiscount(e.target.value)}
+                                className="mt-1"
+                            />
+                        </div>
+                        <div>
+                            <Label htmlFor="rejectReason">Reason for Rejection</Label>
+                            <Textarea
+                                id="rejectReason"
+                                placeholder="Enter reason for rejection"
+                                value={rejectReason}
+                                onChange={(e) => setRejectReason(e.target.value)}
+                                className="mt-1"
+                            />
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2 sm:justify-end pt-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => setShowRejectDialog(false)}
+                                className="sm:flex-none"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleReject}
+                                disabled={updating === selectedRequest?._id}
+                                variant="destructive"
+                                className="sm:flex-none"
+                            >
+                                {updating === selectedRequest?._id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                ) : null}
+                                Reject Request
+                            </Button>
+                        </div>
+                    </div>
                 </DialogContent>
             </Dialog>
                     </div>
