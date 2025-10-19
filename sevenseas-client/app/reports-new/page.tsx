@@ -1,18 +1,18 @@
 "use client"
 
-import React, { useState } from 'react'
-import { LandDevelopmentForm } from '@/components/reports/land-development-form'
-import { LandDevelopmentResultsDisplay } from '@/components/reports/land-development-results'
+import { MobileNav } from "@/components/mobile-nav"
+import { UserNav } from "@/components/user-nav"
+import { SiteAnalysis } from '@/components/reports/feasibility/site-analysis'
+import { SiteAnalysisPlaceholder } from '@/components/reports/feasibility/site-analysis-placeholder'
+import { SiteList } from '@/components/reports/feasibility/site-list'
+import { RoleGuard } from '@/components/role-guard'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   useLandDevelopmentCalculations,
   type LandDevelopmentInputs
 } from '@/hooks/use-land-development-calculations'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { SiteList } from '@/components/reports/feasibility/site-list'
-import { SiteAnalysisPlaceholder } from '@/components/reports/feasibility/site-analysis-placeholder'
-import { SiteAnalysis } from '@/components/reports/feasibility/site-analysis'
 import { useSites } from '@/hooks/use-sites'
-import { RoleGuard } from '@/components/role-guard'
+import { useState } from 'react'
 
 const reportTemplate = `
 <!DOCTYPE html>
@@ -654,51 +654,83 @@ const LandDevelopmentReportPage = () => {
   const selectedSite = sites.find(site => site.id === selectedSiteId) || null;
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="flex flex-col min-h-screen">
+      {/* Header */}
+      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+        <div className="flex h-16 items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-2 md:gap-4">
+            <div className="flex items-center">
+              <MobileNav />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 md:gap-4">
+            <UserNav />
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <div className="container mx-auto px-4 py-8">
       <Tabs defaultValue="estimation" className="w-full">
-        <TabsList className="mb-6">
-          <TabsTrigger value="estimation">Estimation Analysis</TabsTrigger>
-          <TabsTrigger value="feasibility">Project Feasibility</TabsTrigger>
-          <TabsTrigger value="comparison">Project Comparison</TabsTrigger>
+        {/* Make tabs horizontally scrollable on very small screens */}
+        <TabsList className="mb-6 overflow-x-auto no-scrollbar">
+          <div className="flex gap-2">
+            <TabsTrigger value="estimation">Estimation Analysis</TabsTrigger>
+            <TabsTrigger value="feasibility">Project Feasibility</TabsTrigger>
+            <TabsTrigger value="comparison">Project Comparison</TabsTrigger>
+          </div>
         </TabsList>
+
+        {/* Shared layout: SiteList as a left column on md+ and stacked on small screens */}
         <TabsContent value="estimation">
-          <div className="flex gap-6 min-h-[500px]">
-            <SiteList
-              sites={sites}
-              selectedSiteId={selectedSiteId}
-              onSelect={setSelectedSiteId}
-            />
+          <div className="flex flex-col md:flex-row gap-6 min-h-[500px]">
+            <div className="w-full md:w-80 flex-shrink-0">
+              <SiteList
+                sites={sites}
+                selectedSiteId={selectedSiteId}
+                onSelect={setSelectedSiteId}
+              />
+            </div>
+
             <RoleGuard requiredPermission={[
               { module: "analytics_reporting", submodule: "Reports", action: "view" }
             ]}
             >
-              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
-                {selectedSite ? (
-                  <SiteAnalysis site={selectedSite} mode="estimation" />
-                ) : (
-                  <SiteAnalysisPlaceholder />
-                )}
+              <div className="flex-1 bg-white rounded-xl border p-4 md:p-6 flex items-start justify-center min-h-[400px]">
+                <div className="w-full">
+                  {selectedSite ? (
+                    <SiteAnalysis site={selectedSite} mode="estimation" />
+                  ) : (
+                    <SiteAnalysisPlaceholder />
+                  )}
+                </div>
               </div>
             </RoleGuard>
           </div>
         </TabsContent>
+
         <TabsContent value="feasibility">
-          <div className="flex gap-6 min-h-[500px]">
-            <SiteList
-              sites={sites}
-              selectedSiteId={selectedSiteId}
-              onSelect={setSelectedSiteId}
-            />
+          <div className="flex flex-col md:flex-row gap-6 min-h-[500px]">
+            <div className="w-full md:w-80 flex-shrink-0">
+              <SiteList
+                sites={sites}
+                selectedSiteId={selectedSiteId}
+                onSelect={setSelectedSiteId}
+              />
+            </div>
+
             <RoleGuard requiredPermission={[
               { module: "analytics_reporting", submodule: "Reports", action: "view" }
             ]}
             >
-              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
-                {selectedSite ? (
-                  <SiteAnalysis site={selectedSite} mode="feasibility" />
-                ) : (
-                  <SiteAnalysisPlaceholder />
-                )}
+              <div className="flex-1 bg-white rounded-xl border p-4 md:p-6 flex items-start justify-center min-h-[400px]">
+                <div className="w-full">
+                  {selectedSite ? (
+                    <SiteAnalysis site={selectedSite} mode="feasibility" />
+                  ) : (
+                    <SiteAnalysisPlaceholder />
+                  )}
+                </div>
               </div>
             </RoleGuard>
           </div>
@@ -706,27 +738,34 @@ const LandDevelopmentReportPage = () => {
 
 
         <TabsContent value="comparison">
-          <div className="flex gap-6 min-h-[500px]">
-            <SiteList
-              sites={sites}
-              selectedSiteId={selectedSiteId}
-              onSelect={setSelectedSiteId}
-            />
+          <div className="flex flex-col md:flex-row gap-6 min-h-[500px]">
+            <div className="w-full md:w-80 flex-shrink-0">
+              <SiteList
+                sites={sites}
+                selectedSiteId={selectedSiteId}
+                onSelect={setSelectedSiteId}
+              />
+            </div>
+
             <RoleGuard requiredPermission={[
               { module: "analytics_reporting", submodule: "Reports", action: "view" }
             ]}
             >
-              <div className="flex-1 bg-white rounded-xl border flex items-center justify-center min-h-[400px]">
-                {selectedSite ? (
-                  <SiteAnalysis site={selectedSite} mode="comparison" />
-                ) : (
-                  <SiteAnalysisPlaceholder />
-                )}
+              <div className="flex-1 bg-white rounded-xl border p-4 md:p-6 flex items-start justify-center min-h-[400px]">
+                <div className="w-full">
+                  {selectedSite ? (
+                    <SiteAnalysis site={selectedSite} mode="comparison" />
+                  ) : (
+                    <SiteAnalysisPlaceholder />
+                  )}
+                </div>
               </div>
             </RoleGuard>
           </div>
         </TabsContent>
       </Tabs>
+        </div>
+      </main>
     </div>
   )
 }
