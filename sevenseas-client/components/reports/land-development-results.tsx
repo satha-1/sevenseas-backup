@@ -162,32 +162,33 @@ const generateReportHTML = (
 <style>
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif; color: #000; background: #fff; line-height: 1.4; }
+body { font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif; color: #343434; background: #fff; line-height: 1.3; font-size: 12px; }
 .page-container { width: 210mm; height: 297mm; margin: 0 auto; background: #fff; padding: 8mm; display: flex; flex-direction: column; }
-.header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #FFD700; padding-bottom: 8px; margin-bottom: 8px; }
-.logo-container { display: flex; align-items: center; gap: 8px; }
-.logo { width: 85px; height: 60px; object-fit: contain; }
-.company-name h1 { margin: 0; font-size: 18px; font-weight: 600; }
-.company-name p { margin: 1px 0 0 0; font-size: 10px; font-weight: 500; }
-.header-badge { background: #FFD700; color: #000; padding: 8px 12px; border-radius: 4px; text-align: center; }
-.header-badge p { margin: 0; font-size: 10px; font-weight: 600; }
-.header-badge em { font-style: normal; font-size: 9px; opacity: 0.9; display: block; margin-top: 1px; }
-.title { text-align: center; background: #FFD700; color: #000; padding: 10px 12px; margin: 8px 0 6px 0; font-weight: 600; font-size: 14px; border-radius: 2px; }
-.section-title { background: #fff8dc; text-align: center; padding: 6px 8px; margin: 6px 0 4px 0; font-weight: 600; font-size: 10px; border-left: 4px solid #FFD700; }
-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 8.5px; border: 1px solid #FFD700; }
-table, th, td { border: 1px solid #FFD700; }
-th, td { padding: 5px 8px; vertical-align: middle; }
-th { background: #fff8dc; font-weight: 600; text-transform: uppercase; }
-td { font-size: 8px; }
-td.num { text-align: right; font-family: 'Consolas', monospace; font-weight: 500; }
-.highlight-row { background: #fff8dc; }
-.footer { margin-top: auto; }
-.contact-bar { background: #FFD700; color: #000; padding: 6px 8px; text-align: center; border-radius: 2px; font-size: 7px; line-height: 1.4; }
-.disclaimer { font-size: 7px; margin-top: 5px; margin-bottom: 5px; border-top: 2px solid #FFD700; padding-top: 5px; display: flex; justify-content: space-between; }
+.header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #E6B31E; padding-bottom: 6px; margin-bottom: 6px; }
+.logo-container { display: flex; align-items: center; gap: 6px; }
+.logo { width: 75px; height: 50px; object-fit: contain; }
+.company-name h1 { margin: 0; font-size: 16px; font-weight: 600; }
+.company-name p { margin: 1px 0 0 0; font-size: 10px; font-weight: 500; color: #E6B31E; }
+.header-badge { background: #343434; color: #FCFAF1; padding: 6px 10px; border-radius: 4px; text-align: center; font-size: 11px; border: 1px solid #E6B31E; }
+.header-badge p { margin: 0; font-weight: bold; }
+.header-badge em { font-style: normal; font-size: 10px; display: block; margin-top: 1px; opacity: 0.9; }
+.title { text-align: center; background: #343434; color: #FCFAF1; padding: 8px 10px; margin: 8px 0 6px 0; font-weight: bold; font-size: 13px; border-radius: 3px; border: 2px solid #E6B31E; }
+.section-title { background: #E6B31E; color: #343434; text-align: center; padding: 6px 8px; margin: 6px 0 4px 0; font-weight: bold; font-size: 11px; border-radius: 2px; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 10px; border: 1px solid #CACACA; }
+table, th, td { border: 1px solid #CACACA; }
+th { background-color: #343434; color: #FCFAF1; font-weight: bold; text-align: center; padding: 5px; font-size: 10px; }
+td { padding: 4px 6px; font-size: 10px; vertical-align: middle; }
+td.num { text-align: right; font-family: 'Consolas', monospace; }
+.highlight-row { background-color: #FFF4CC; font-weight: bold; }
+.footer { margin-top: auto; font-size: 11px; }
+.contact-bar { background-color: #343434; color: #FCFAF1; padding: 6px 8px; text-align: center; border-radius: 4px; margin: 8px 0; font-size: 10px; line-height: 1.2; border: 1px solid #E6B31E; }
+.disclaimer { font-size: 9px; margin-top: 4px; display: flex; justify-content: space-between; color: #343434; }
 </style>
 </head>
 <body>
 <div class="page-container">
+
+  <!-- Header -->
   <div class="header">
     <div class="logo-container">
       <img class="logo" src="${logoBase64}" alt="Seven Seas Logo" />
@@ -202,8 +203,10 @@ td.num { text-align: right; font-family: 'Consolas', monospace; font-weight: 500
     </div>
   </div>
 
+  <!-- Title -->
   <div class="title">${titleMap[mode]} - ${projectName}</div>
 
+  <!-- Project Info & Land -->
   <div class="section-title">Project Information & Land Allocation</div>
   <table>
     <tbody>
@@ -211,10 +214,11 @@ td.num { text-align: right; font-family: 'Consolas', monospace; font-weight: 500
       <tr><td><strong>Total Land Extent</strong></td><td class="num">${formatNumber(inputs.landExtent)}</td></tr>
       <tr><td>Non-Saleable Area</td><td class="num">${formatNumber(results.nonSaleableExtent)}</td></tr>
       <tr><td>Common Reserve Area</td><td class="num">${formatNumber(results.commonReserveArea)}</td></tr>
-      <tr class="highlight-row"><td><strong>Sellable Area</strong></td><td class="num"><strong>${formatNumber(results.sellableExtent)}</strong></td></tr>
+      <tr class="highlight-row"><td><strong>Sellable Area</strong></td><td class="num">${formatNumber(results.sellableExtent)}</td></tr>
     </tbody>
   </table>
 
+  <!-- Cost Structure -->
   <div class="section-title">Comprehensive Cost Structure</div>
   <table>
     <tbody>
@@ -229,6 +233,7 @@ td.num { text-align: right; font-family: 'Consolas', monospace; font-weight: 500
     </tbody>
   </table>
 
+  <!-- Footer -->
   <div class="footer">
     <div class="contact-bar">
       <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
@@ -236,11 +241,8 @@ td.num { text-align: right; font-family: 'Consolas', monospace; font-weight: 500
       <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
       <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
     </div>
-    <div class="disclaimer">
-      <div>This is a computer-generated report for internal assessment purposes only</div>
-      <div>Report ID: ${reportId}</div>
-    </div>
   </div>
+
 </div>
 </body>
 </html>

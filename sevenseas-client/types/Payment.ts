@@ -12,6 +12,7 @@ export interface Payment {
   createdAt?: string
   updatedAt?: string
   createdBy?: string
+  reference?: string
 }
 
 export interface CreatePaymentRequest {
@@ -24,4 +25,5 @@ export interface CreatePaymentRequest {
   notes?: string
   file?: File // Updated to match backend field name
   status?: "pending" | "approved" | "rejected"
+  reference?: string
 }
