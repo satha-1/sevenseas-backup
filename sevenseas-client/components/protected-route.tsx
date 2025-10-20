@@ -19,19 +19,8 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
       return
     }
 
-    // Redirect logged-in users away from login page
-    if (user && pathname === "/login") {
-      router.replace("/")
-      return
-    }
-
     // Force password/profile update if required
-    if (user?.mustChangePassword && pathname !== "/profile") {
-      router.replace("/profile")
-      return
-    }
-
-    if (user?.logged_before === false && pathname !== "/profile") {
+    if (user?.mustChangePassword==true && pathname !== "/profile") {
       router.replace("/profile")
       return
     }

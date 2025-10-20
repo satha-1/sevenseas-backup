@@ -517,7 +517,7 @@ export function CommissionRequestDialog({
     agreement.lotIds.reduce((total, lot) => total + (lot.listingPrice || 0), 0)
 
   // Use land value for actual commission value calculations (covers discounts)
-  const totalAllocated = (totalAllocatedPercentage / 100) * totalLandValue
+  const totalAllocated = (totalAllocatedPercentage / 1.25) * availableCommissionAmount
   const remainingPercentage = 1.25 - totalAllocatedPercentage
 
   useEffect(() => {
@@ -786,7 +786,7 @@ export function CommissionRequestDialog({
                         <div className="flex items-center gap-1 text-sm text-muted-foreground">
                           <span>(≈</span>
                           <span className="font-medium">
-                            {formatCurrency((allocation.percentage / 100) * totalLandValue)}
+                            {formatCurrency((allocation.percentage / 1.25) * availableCommissionAmount)}
                           </span>
                           <span>)</span>
                         </div>

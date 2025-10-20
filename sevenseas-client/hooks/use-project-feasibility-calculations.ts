@@ -7,7 +7,7 @@ export const useProjectFeasibilityCalculations = (inputs: ProjectFeasibilityInpu
 
     
     // Area calculations according to specification
-    const commonReserveArea = inputs.landExtent > 160 ? inputs.landExtent * 1.0 : 0; // If Yes(Land Extent * 100%)
+    const commonReserveArea = inputs.landExtent > 160 ? inputs.landExtent * 0.1 : 0; // If Yes(Land Extent * 100%)
     const nonSaleableExtent = inputs.landExtent * (inputs.nonSaleable / 100); // Land Extent – (Land Extent * Non-Saleable Percentage)
     const sellableExtent = inputs.landExtent - (nonSaleableExtent + commonReserveArea); // Land Extent – (Non-Saleable Extent + Common ReserveArea)
 
@@ -16,41 +16,41 @@ export const useProjectFeasibilityCalculations = (inputs: ProjectFeasibilityInpu
 
     // Total Land Development Expenses calculation
     const totalLandDevelopmentExpenses = 
-      inputs.costOfPurchase +
-      inputs.developmentCost +
-      inputs.approvalSurveyCost +
-      inputs.utilitiesCost +
-      inputs.travellingCost +
-      inputs.salesAdvertisingCost +
-      inputs.adminCost +
-      inputs.governmentTaxLevy;
+      inputs.feasibility.costOfPurchase +
+      inputs.feasibility.developmentCost +
+      inputs.feasibility.approvalSurveyCost +
+      inputs.feasibility.utilitiesCost +
+      inputs.feasibility.travellingCost +
+      inputs.feasibility.salesAdvertisingCost +
+      inputs.feasibility.adminCost +
+      inputs.feasibility.governmentTaxLevy;
 
     // Total Land Cost = Total Land Development Expenses + Total Land Purchasing Value
     const totalLandCost = totalLandDevelopmentExpenses + inputs.totalLandPurchasingValue;
 
     // Calculate percentages for each cost component
-    const costOfPurchaseAmount = inputs.costOfPurchase;
+    const costOfPurchaseAmount = inputs.feasibility.costOfPurchase;
     const costOfPurchasePercentage = totalLandCost > 0 ? (costOfPurchaseAmount / totalLandCost) * 100 : 0;
 
-    const developmentCostAmount = inputs.developmentCost;
+    const developmentCostAmount = inputs.feasibility.developmentCost;
     const developmentCostPercentage = totalLandCost > 0 ? (developmentCostAmount / totalLandCost) * 100 : 0;
 
-    const approvalSurveyCostAmount = inputs.approvalSurveyCost;
+    const approvalSurveyCostAmount = inputs.feasibility.approvalSurveyCost;
     const approvalSurveyCostPercentage = totalLandCost > 0 ? (approvalSurveyCostAmount / totalLandCost) * 100 : 0;
 
-    const utilitiesCostAmount = inputs.utilitiesCost;
+    const utilitiesCostAmount = inputs.feasibility.utilitiesCost;
     const utilitiesCostPercentage = totalLandCost > 0 ? (utilitiesCostAmount / totalLandCost) * 100 : 0;
 
-    const travellingCostAmount = inputs.travellingCost;
+    const travellingCostAmount = inputs.feasibility.travellingCost;
     const travellingCostPercentage = totalLandCost > 0 ? (travellingCostAmount / totalLandCost) * 100 : 0;
 
-    const salesAdvertisingCostAmount = inputs.salesAdvertisingCost;
+    const salesAdvertisingCostAmount = inputs.feasibility.salesAdvertisingCost;
     const salesAdvertisingCostPercentage = totalLandCost > 0 ? (salesAdvertisingCostAmount / totalLandCost) * 100 : 0;
 
-    const adminCostAmount = inputs.adminCost;
+    const adminCostAmount = inputs.feasibility.adminCost;
     const adminCostPercentage = totalLandCost > 0 ? (adminCostAmount / totalLandCost) * 100 : 0;
 
-    const governmentTaxLevyCostAmount = inputs.governmentTaxLevy;
+    const governmentTaxLevyCostAmount = inputs.feasibility.governmentTaxLevy;
     const governmentTaxLevyCostPercentage = totalLandCost > 0 ? (governmentTaxLevyCostAmount / totalLandCost) * 100 : 0;
 
     const totalLandPurchasingPrice = inputs.totalLandPurchasingValue;

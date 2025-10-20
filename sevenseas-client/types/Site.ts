@@ -7,9 +7,7 @@ export interface PriceRange {
 
 export type SiteStatus = 'active' | 'almost-sold' | 'new' | 'sold-out';
 
-type SiteUpdateLot = {
-  
-}
+
 export interface Site {
   id: string;
   name: string;
@@ -42,6 +40,11 @@ export interface Site {
   ownership?: number
   avgSalePricePerPerch?: number
   discountPercentage?: number
+  developmentCost?: {
+    category: string 
+    type: string
+    amount: number
+  }[]
 }
 
 export type Cost = {

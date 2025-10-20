@@ -146,7 +146,7 @@ exports.updateCommissionRequest = asyncHandler(async (req, res, next) => {
             const commissionEntries = commissionRequest.commission.map(entry => ({
                 user: entry.user._id,
                 agreementId: commissionRequest.agreementId._id,
-                amount: (agreementAmount * entry.commissionPercentage) / 100,
+                amount: (entry.commissionPercentage / 1.25) * eligibility.remainingCommission,
             }));
 
 

@@ -1,10 +1,8 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Building2, Lock, Mail, ShieldAlert, ShieldCheck } from "lucide-react"
+import { Building2, Lock, Mail, ShieldAlert, ShieldCheck, Eye, EyeOff } from "lucide-react"
 import Image from "next/image"
 
 import { Button } from "@/components/ui/button"
@@ -15,7 +13,6 @@ import { toast } from "react-hot-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-import { Eye, EyeOff } from "lucide-react"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -24,17 +21,27 @@ export default function LoginPage() {
   const { login, user } = useAuth()
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
-  
+
+  // Set white background for the page only
+  useEffect(() => {
+    const originalBg = document.body.style.backgroundColor
+    document.body.style.backgroundColor = "white"
+
+    return () => {
+      // Reset background when leaving the page
+      document.body.style.backgroundColor = originalBg
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-  
+
     try {
       const { success, user } = await login(email, password)
-  
+
       if (success && user) {
-        if (user.logged_before === false) {
+        if (user.mustChangePassword === true) {
           toast("Welcome! Please update your profile.")
           router.push("/profile")
         } else {
@@ -49,7 +56,7 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false)
     }
-  }   
+  }
 
   const setDemoAccount = (demoEmail: string) => {
     setEmail(demoEmail)

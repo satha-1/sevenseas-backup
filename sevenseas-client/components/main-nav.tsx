@@ -18,7 +18,9 @@ Home,
   HelpCircle,
   Briefcase,
   UserPlus,
+  Coins ,
 ShieldCheck,
+FilePlus,
   Lock,
   UserCircle,
   CircleDollarSign,
@@ -27,7 +29,10 @@ ShieldCheck,
   Percent,
   User,
   DollarSign,
-  HandCoins
+  HandCoins,
+  TrendingUpDown ,
+   TimerReset ,
+   File
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -92,10 +97,27 @@ export function MainNav({ className }: MainNavProps) {
       group: "main_navigation",
     },
     {
+      title: "Discount Requests",
+      href: "/discount-requests",
+      icon: <Coins className="h-5 w-5" />,
+      active: pathname === "/discount-requests",
+      visible: hasActivePermission("main_navigation", "Discount Requests", "index"),
+      group: "main_navigation",
+
+    },
+    {
       title: "Agreements",
       href: "/agreements",
       icon: <FileCheck className="h-5 w-5" />,
       active: pathname === "/agreements",
+      visible: hasActivePermission("main_navigation", "Agreements", "index"),
+      group: "main_navigation",
+    },
+     {
+      title: "Quotations",
+      href: "/quotations",
+      icon: <FilePlus className="h-5 w-5" />,
+      active: pathname === "/quotations",
       visible: hasActivePermission("main_navigation", "Agreements", "index"),
       group: "main_navigation",
     },
@@ -121,6 +143,15 @@ export function MainNav({ className }: MainNavProps) {
       icon: <Library className="h-5 w-5" />,
       active: pathname === "/cost",
       visible: hasActivePermission("main_navigation", "Cost Management", "index"),
+      group: "main_navigation",
+    },
+
+     {
+      title: "Site Cost Estimation",
+      href: "/site-cost-estimation",
+      icon: <TrendingUpDown  className="h-5 w-5" />, 
+      active: pathname === "/site-cost-estimation",
+     visible: hasActivePermission("main_navigation", "Cost Management", "index"),
       group: "main_navigation",
     },
     {
@@ -158,14 +189,7 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("sales_management", "Discount Management", "index"),
       group: "sales_management",
     },
-        {
-      title: "Sales Performance",
-      href: "/sales-performance",
-      icon: <BarChart3 className="h-5 w-5" />,
-      active: pathname === "/sales-performance",
-      visible: hasActivePermission("analytics_reporting", "Sales Performance", "index"),
-      group: "analytics_reporting",
-    },
+       
     /*{
       title: "Reports",
       href: "/reports",
@@ -182,6 +206,17 @@ export function MainNav({ className }: MainNavProps) {
       visible: hasActivePermission("analytics_reporting", "Reports", "index"),
       group: "analytics_reporting",
     },
+
+    {
+
+      title: "Realtime Analysis",
+      href: "/realtime-analysis",
+      icon: < TimerReset  className="h-5 w-5" />,
+      active: pathname === "/realtime-analysis",
+      visible: hasActivePermission("analytics_reporting", "Realtime Analysis", "index"),
+      group: "analytics_reporting",
+    },
+    
     {
       title: "User Management",
       href: "/users",

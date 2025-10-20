@@ -144,6 +144,7 @@ export const MODULES: Record<string, { label: string; submodules: string[] }> = 
       "Cost Management",
       "Account Management",
       "Clients",
+      "Discount Requests"
     ],
   },
 
@@ -164,7 +165,7 @@ export const MODULES: Record<string, { label: string; submodules: string[] }> = 
   // --- Analytics & Reporting ---
   analytics_reporting: {
     label: "Analytics & Reporting",
-    submodules: ["Sales Performance", "Reports", "Reports"],
+    submodules: ["Sales Performance", "Reports", "Realtime Analysis"],
   },
 
   // --- Administration ---
