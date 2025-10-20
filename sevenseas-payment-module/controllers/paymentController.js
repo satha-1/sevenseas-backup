@@ -7,7 +7,7 @@ const Agreement = require('../models/Agreement');
 
 
 exports.createPayment = async (req, res) => {
-  console.log(req.body)
+
 
   try {
     const {
@@ -36,16 +36,19 @@ exports.createPayment = async (req, res) => {
 
       installmentValue,
       paymentAmount,
+      referenceNumber: req.body.referenceNumber || null,
       date,
       notes: notes || null,
       filePath: req.file ? `/uploads/${req.file.filename}` : null,
       status: 'pending'
     };
 
-    console.log(paymentData);
+
 
 
     const payment = await Payment.create(paymentData);
+
+
 
     res.status(201).json({
       message: 'Payment created successfully',
@@ -172,6 +175,7 @@ exports.updatePayment = async (req, res) => {
 
         let extraPayment = currentAgreement.extraPayment || 0;
         console.log("extra payment at the start ", extraPayment);
+        const paymentType = payment.paymentType;
 
 
         // Calculate extra payment for ALL payment types (paymentAmount - installmentValue)
@@ -202,15 +206,29 @@ exports.updatePayment = async (req, res) => {
               // Handle overdue payment installment logic
               let currentInstallments = [...(currentAgreement.installments || [])];
               let updatedInstallments = [...currentInstallments];
+                updatedInstallments.find(i => String(i._id) === String(payment.installmentId)).paid = true;
               // If new extra payment is negative (overdue), create overdue payment installment
               if (extraPaymentAmount < 0) {
 
+                console.log("extra payment is lessssssssss than 0");
+
+
                 const nextDuePaymentInstallment = currentInstallments
-                  .filter(inst => !inst.paid)
+                  .filter(inst => !inst.paid && String(inst._id) !== String(payment.installmentId))
                   .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
 
 
+
+
+
                 const nextDuePaymentInstallmentId = nextDuePaymentInstallment ? nextDuePaymentInstallment._id : null;
+
+                console.log("agreementid", payment.agreementId);
+                console.log("next payment", nextDuePaymentInstallmentId);
+                console.log("current payment", payment.installmentId);
+                
+
+
 
                 if (nextDuePaymentInstallmentId) {
                   // Try to update the specific installment using the positional operator
@@ -231,25 +249,45 @@ exports.updatePayment = async (req, res) => {
 
 
 
-                updatedInstallments.reverse().forEach(inst => {
-                  if (inst.amount > extraPayment && !inst.paid) { 
-                    
-                    console.log("inside if part");
-                    
-                    return; }
-                  else if (inst.amount <= extraPayment && !inst.paid) {
+                updatedInstallments.reverse().forEach(async inst => {
+
+
+
+
+                  if (inst.amount <= extraPayment && !inst.paid && inst.type === paymentType) {
                     console.log("inside else part of installment update");
 
                     const currentInstallmentId = inst._id;
+                    // genarate a payment record for this installment being marked as paid automatically  
                     updatedInstallments.find(i => String(i._id) === String(currentInstallmentId)).paid = true;
+                    console.log("extra payment", extraPayment);
+                    console.log("installment ", inst);
                     extraPayment -= inst.amount;
+                    const paymentRecord = {
+                      agreementId: payment.agreementId,
+                      installmentId: inst._id,
+                      paymentMethod: payment.paymentMethod,
+                      lots: payment.lots,
+                      installmentValue: inst.amount,
+                      paymentAmount: 0,
+                      notes: `Auto-generated payment for installment ${inst._id} via extra payment adjustment.`,
+                      filePath: null,
+                      status: 'approved',
+
+                      date: new Date(),
+
+                      referenceNumber: payment.referenceNumber,
+                      paymentType: inst.type,
+                    };
+                    await Payment.create(paymentRecord);
+
                   }
 
                 })
 
                 updatedInstallments.reverse();
 
-                console.log(updatedInstallments, "updated installments");
+
 
 
 
@@ -269,6 +307,12 @@ exports.updatePayment = async (req, res) => {
                 throw new Error('Invalid installment data');
               }
 
+
+              console.log(updatedInstallments.slice(13),"updatedInstallments");
+
+
+              
+
               // Update the agreement
               const updatedAgreement = await Agreement.findByIdAndUpdate(
                 payment.agreementId,
@@ -276,8 +320,11 @@ exports.updatePayment = async (req, res) => {
                   extraPayment: extraPayment,
                   installments: updatedInstallments
                 },
-                { new: true, runValidators: true }
+                { new: true}
               );
+
+               console.log(updatedAgreement.installments.slice(13),"updatedInstallments of saved agreement");
+
 
 
               //check if all payments are done
@@ -287,6 +334,9 @@ exports.updatePayment = async (req, res) => {
                   const allPaid = allInstallments.every(inst => inst.paid);
 
                   if (allPaid) {
+
+                    console.log("all painddddddddddddddddddddddddddd");
+                    
                     console.log(`All installments paid for agreement ${payment.agreementId}`);
                     await Agreement.findByIdAndUpdate(payment.agreementId,
                       { status: 'Completed' }, { new: true, runValidators: true })
@@ -325,51 +375,7 @@ exports.updatePayment = async (req, res) => {
                   }
 
 
-                } else {
-
-
-                  const allInstallments = currentAgreement.installments || [];
-                  const allPaid = allInstallments.every(inst => inst.paid);
-
-                  if (allPaid) {
-                    console.log(`All installments paid for agreement ${payment.agreementId}`);
-                    await Agreement.findByIdAndUpdate(payment.agreementId,
-                      { status: 'Completed' }, { new: true, runValidators: true })
-
-                    const lotIds = payment.lots ? payment.lots.split(',').map(id => id.trim()) : [];
-                    console.log('Lot IDs to update:', lotIds);
-
-
-
-
-
-                    // Update lot statuses from "reserved" to "sold" after agreement completion
-                    if (lotIds.length > 0) {
-
-
-
-
-                      for (const lotId of lotIds) {
-                        try {
-                          const updatedLot = await Lot.findByIdAndUpdate(
-                            lotId,
-                            { status: 'sold' },
-                            { new: true }
-                          );
-                          if (updatedLot) {
-                            console.log(`Updated lot ${lotId} status to sold`);
-                          } else {
-                            console.error(`Lot ${lotId} not found`);
-                          }
-                        } catch (lotError) {
-                          console.error(`Failed to update lot ${lotId}:`, lotError.message);
-                        }
-                      }
-                    }
-
-                  }
-
-                }
+                } 
               }
 
               if (updatedAgreement) {
