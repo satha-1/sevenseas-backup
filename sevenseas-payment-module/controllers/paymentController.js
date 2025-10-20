@@ -20,40 +20,55 @@ exports.createPayment = async (req, res) => {
       notes,
       type,
       installmentValue,
-      lots
+      lots,
+      reference
     } = req.body;
 
-    if (!paymentType || !installmentId || !agreementId || !paymentMethod || !paymentAmount || !date) {
+    if (!paymentType || !agreementId || !paymentMethod || !paymentAmount || !date) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
+    // Auto-approve if payment is cash
+    const paymentStatus = paymentMethod === 'cash' ? 'approved' : 'pending';
+
     const paymentData = {
       paymentType: type,
-      installmentId,
+      installmentId: installmentId || null,
       agreementId,
       paymentMethod,
-      lots,
-
-      installmentValue,
+      lots: lots || null,
+      installmentValue: installmentValue || 0,
       paymentAmount,
       referenceNumber: req.body.referenceNumber || null,
       date,
       notes: notes || null,
       filePath: req.file ? `/uploads/${req.file.filename}` : null,
-      status: 'pending'
+      status: paymentStatus,
+      reference: reference || null
     };
 
-
-
+    console.log('Creating payment:', paymentData);
 
     const payment = await Payment.create(paymentData);
 
+    // If cash payment and linked to an installment, mark it as paid
+    if (paymentStatus === 'approved' && installmentId) {
+      const agreement = await Agreement.findById(agreementId);
+      if (agreement && agreement.installments) {
+        const updatedInstallments = agreement.installments.map(inst => 
+          String(inst._id) === String(installmentId) ? { ...inst, paid: true } : inst
+        );
 
+        await Agreement.findByIdAndUpdate(agreementId, { installments: updatedInstallments }, { new: true, runValidators: true });
+        console.log(`Installment ${installmentId} marked as paid for agreement ${agreementId}`);
+      }
+    }
 
     res.status(201).json({
       message: 'Payment created successfully',
       data: payment
     });
+
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error', error: err.message });

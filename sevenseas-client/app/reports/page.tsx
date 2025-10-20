@@ -1496,7 +1496,7 @@ const reportTemplate = `
     .quotation-container {
       width: 800px;
       margin: 20px auto;
-      border: 1px solid #999;
+      border: 1px solid #d4af37; /* gold border */
       box-shadow: 0 0 6px rgba(0,0,0,0.1);
     }
 
@@ -1505,8 +1505,8 @@ const reportTemplate = `
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background-color: #c7e3c5;
-      border-bottom: 2px solid #007a3d;
+      background-color: #fff; /* white background */
+      border-bottom: 2px solid #d4af37; /* gold border */
       padding: 10px;
     }
     .header img {
@@ -1516,8 +1516,8 @@ const reportTemplate = `
     /* Title Bar */
     .title-bar {
       text-align: center;
-      background-color: #007a3d;
-      color: #fff;
+      background-color: #d4af37; /* gold */
+      color: #000; /* black text */
       font-weight: bold;
       font-size: 18px;
       padding: 8px;
@@ -1525,11 +1525,11 @@ const reportTemplate = `
 
     /* Section Headers */
     .section-header {
-      background-color: #bde3ba;
-      color: #000;
+      background-color: #fff3d1; /* light gold */
+      color: #000; /* black text */
       font-weight: bold;
       padding: 6px 10px;
-      border: 1px solid #007a3d;
+      border: 1px solid #d4af37;
       margin-top: 10px;
     }
 
@@ -1541,34 +1541,37 @@ const reportTemplate = `
     }
 
     table, th, td {
-      border: 1px solid #666;
+      border: 1px solid #000; /* black borders */
     }
 
     th {
-      background-color: #eaf5ea;
+      background-color: #fff8e1; /* light gold */
       text-align: center;
       font-weight: bold;
+      color: #000; /* black text */
     }
 
     td {
       padding: 6px;
+      color: #000; /* black text */
     }
 
     .num {
       text-align: right;
       font-family: "Consolas", monospace;
+      color: #000; /* black text */
     }
 
     .footer {
-      background-color: #007a3d;
-      color: #fff;
+      background-color: #d4af37; /* gold */
+      color: #000; /* black text */
       padding: 10px;
       text-align: center;
       font-size: 12px;
     }
 
     .footer a {
-      color: #fff;
+      color: #000; /* black links */
       text-decoration: none;
     }
 
@@ -1576,12 +1579,14 @@ const reportTemplate = `
       text-align: center;
       font-size: 11px;
       margin: 5px 0;
+      color: #000;
     }
 
     .date-line {
       text-align: right;
       font-size: 12px;
       margin: 10px;
+      color: #000;
     }
   </style>
 </head>

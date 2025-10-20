@@ -49,6 +49,9 @@ import { RoleGuard } from "@/components/role-guard"
 import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
 import { downloadInstallmentReceiptCanvas, } from "@/utils/installment-receipt-generator"
 import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
+import html2pdf from "html2pdf.js";
+import { Download } from "lucide-react";
+
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
@@ -584,6 +587,7 @@ export default function PaymentsPage() {
   const [sortBy, setSortBy] = useState<"name" | "site" | "status" | "pending" | "createdAt">("createdAt")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [cashReference, setCashReference] = useState("");
   const itemsPerPage = 12
 
   // Pagination states for each tab
@@ -882,18 +886,21 @@ const sortedFiltered = [...filtered].sort((a, b) => {
   }
 
   const handleSubmitPayment = async () => {
-    if (!selectedAgreement) return
-
+    if (!selectedAgreement) return;
+  
     if (paymentType === "installment" && !selectedInstallment) {
-      toast.error
-      return
+      toast.error("Please select an installment to pay");
+      return;
     }
-
+  
     if (!paymentAmount || Number.parseFloat(paymentAmount) <= 0) {
-      toast.error("Please enter a valid payment amount")
-      return
+      toast.error("Please enter a valid payment amount");
+      return;
     }
-
+  
+    // If cash payment, status is automatically approved
+    const paymentStatus: PaymentStatus = paymentMethod === "cash" ? "approved" : "pending";
+  
     try {
 
       const formData = new FormData()
@@ -948,19 +955,139 @@ const sortedFiltered = [...filtered].sort((a, b) => {
         installmentNumber: selectedInstallment ? selectedAgreement.installments.indexOf(selectedInstallment) + 1 : undefined,
         notes: specialNotes,
       }
-
-      // Automatically download receipt
-      try {
-        await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-      } catch (error) {
-        console.error("Canvas receipt failed, trying HTML method:", error)
-        try {
-          await downloadReceiptAsImage(receiptData, `receipt-${receiptData.receiptNumber}`)
-        } catch (fallbackError) {
-          console.error("Both receipt methods failed:", fallbackError)
-          toast.error("Payment recorded but failed to generate receipt. Please try downloading it from the payment history.")
+  
+      await createPayment(formData);
+  
+      // If cash, mark installment as paid immediately
+      if (paymentStatus === "approved" && selectedInstallment) {
+        const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment);
+        if (installmentIndex >= 0) {
+          const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
+            idx === installmentIndex ? { ...inst, paid: true } : inst
+          );
+          await updateAgreement(selectedAgreement.id, { installments: updatedInstallments });
         }
       }
+  
+      toast.success("Payment recorded successfully");
+  
+      // Reset form
+      setSelectedAgreement(null);
+      setSelectedInstallment(null);
+      setPaymentAmount("");
+      setSpecialNotes("");
+      setUploadedImage(null);
+      setCashReference("");
+      setShowPaymentForm(false);
+  
+      refreshPayments();
+      refresh();
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to record payment");
+    }
+  };  
+// Utility: Build the HTML content for the PDF
+const generatePaymentHistoryHTML = (
+  buyer: string,
+  siteName: string,
+  payments: Payment[],
+  logoBase64: string 
+): string => {
+  return `
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sevenseas Real Estate - Payment History</title>
+<style>
+@page { size: A4; margin: 20mm 12mm 15mm 12mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background-color: #FFFFFF; color: #343434; padding: 10mm 12mm; font-size: 12px; line-height: 1.3; }
+.container { max-width: 900px; margin: 0 auto; padding: 12px; background-color: #FFFFFF; box-shadow: 0 2px 6px rgba(52,52,52,0.1); }
+.header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E6B31E; padding-bottom: 8px; margin-bottom: 15px; }
+.logo-container { display: flex; align-items: center; gap: 8px; }
+.logo { width: 75px; height: 50px; object-fit: contain; }
+.company-name h1 { margin: 0; font-size: 18px; font-weight: bold; }
+.company-name p { margin: 0; font-size: 11px; color: #E6B31E; }
+.header-badge { background-color: #343434; color: #FCFAF1; padding: 6px 12px; border-radius: 4px; border: 1px solid #E6B31E; text-align: center; font-size: 11px; }
+.header-badge p { margin: 0; font-weight: bold; }
+.header-badge em { font-style: normal; font-size: 10px; display: block; margin-top: 1px; opacity: 0.9; }
+.title { text-align: center; background-color: #343434; color: #FCFAF1; padding: 10px; margin: 12px 0; font-weight: bold; font-size: 14px; border-radius: 3px; border: 2px solid #E6B31E; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 12px; background-color: #FCFAF1; font-size: 11px; }
+table, th, td { border: 1px solid #CACACA; }
+th { background-color: #E6B31E; color: #FCFAF1; font-weight: bold; text-align: center; padding: 6px; font-size: 11px; }
+td { padding: 6px; font-size: 10.5px; vertical-align: middle; }
+td.num { text-align: right; font-family: "Consolas", monospace; }
+.footer { margin-top: 20px; font-size: 11px; }
+.contact-bar { background-color: #343434; color: #FCFAF1; padding: 8px; text-align: center; border-radius: 4px; margin: 12px 0; font-size: 11px; border: 2px solid #E6B31E; line-height: 1.2; }
+.disclaimer { font-size: 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 5px; color: #343434; }
+.page-break { page-break-before: always; break-before: page; margin-top: 15px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-container">
+      <img src="${logoBase64}" alt="Sevenseas Logo" class="logo" />
+      <div class="company-name">
+        <h1>Sevenseas</h1>
+        <p>Residence (Pvt) Ltd</p>
+      </div>
+    </div>
+    <div class="header-badge">
+      <p>Payment History Report</p>
+      <em>${new Date().toLocaleDateString()}</em>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <div class="title">Payment History for ${buyer} - ${siteName}</div>
+
+  <!-- Payment Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Installment</th>
+        <th>Amount (LKR)</th>
+        <th>Method</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Agreement ID</th>
+        <th>Reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${payments.map((p: Payment) => `
+        <tr>
+          <td>${new Date(p.date).toLocaleString()}</td>
+          <td>${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
+          <td class="num">${p.paymentAmount.toLocaleString()}</td>
+          <td>${p.paymentMethod.replace('_', ' ')}</td>
+          <td>${p.paymentType}</td>
+          <td>${p.status || 'Pending'}</td>
+          <td>${p.agreementId ? `#${p.agreementId.toString().slice(-6)}` : '-'}</td>
+          <td>${p.reference || '-'}</td>
+        </tr>`).join('')}
+    </tbody>
+  </table>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="contact-bar">
+      HEAD OFFICE: No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
+      BRANCH OFFICE: No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+      Contact: 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+      Email: sevenseasresidence@outlook.com | info@sevenseasislands.lk | Web: www.sevenseasislands.lk
+    </div>
+    <div class="disclaimer">
+      <div>This is a computer-generated report for internal purposes only</div>
+      <div>Report ID: ${Math.random().toString(36).substring(2, 10).toUpperCase()}</div>
+    </div>
+  </div>
 
       // Mark installment as paid if it's an installment payment
       // if (selectedInstallment) {
@@ -987,24 +1114,54 @@ const sortedFiltered = [...filtered].sort((a, b) => {
       //     toast.error("Payment recorded but failed to update installment status. Please check the agreement details.")
       //   }
       // }
+</div>
+</body>
+</html>
+`
+}
 
-      toast.success("Payment recorded successfully")
+const downloadPaymentHistoryPDF = async () => {
+  if (!selectedAgreementHistory) return
 
-      setSelectedAgreement(null)
-      setSelectedInstallment(null)
-      setPaymentAmount("")
-      setSpecialNotes("")
-      setUploadedImage(null)
-  setReferenceNumber("")
-      setShowPaymentForm(false)
+  const logo = new window.Image()
+logo.src = '/New-Logo.png'
+await new Promise((resolve) => (logo.onload = resolve))
+  const canvasLogo = document.createElement('canvas')
+  canvasLogo.width = logo.width
+  canvasLogo.height = logo.height
+  const ctx = canvasLogo.getContext('2d')
+  if (ctx) ctx.drawImage(logo, 0, 0)
+  const logoBase64 = canvasLogo.toDataURL('image/png')
 
-      // Refresh both payments and agreements
-      refreshPayments()
-      refresh()
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to record payment")
-    }
+  const paymentsForAgreement = payments.filter(
+    (p) =>
+      p.agreementId === selectedAgreementHistory.id ||
+      p.installmentId === selectedAgreementHistory.id
+  )
+
+  const htmlContent = generatePaymentHistoryHTML(
+    selectedAgreementHistory.buyerId.fullName,
+    getSiteName(selectedAgreementHistory.siteId),
+    paymentsForAgreement,
+    logoBase64
+  )
+
+  const element = document.createElement('div')
+  element.innerHTML = htmlContent
+  document.body.appendChild(element)
+
+  const opt = {
+    margin: 0,
+    filename: `Payment_History_${selectedAgreementHistory.buyerId.fullName.replace(/\s+/g, "_")}.pdf`,
+    image: { type: 'jpeg' as const, quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" as const },
   }
+
+  html2pdf().set(opt).from(element).save().then(() => {
+    document.body.removeChild(element)
+  })
+}
 
   if (isLoading) {
     return (
@@ -1033,7 +1190,6 @@ const sortedFiltered = [...filtered].sort((a, b) => {
       </div>
     )
   }
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -1292,7 +1448,17 @@ const sortedFiltered = [...filtered].sort((a, b) => {
                                   </SelectContent>
                                 </Select>
                               </div>
-
+                              {paymentMethod === "cash" && (
+  <div className="space-y-2">
+    <Label className="text-sm font-medium">Cash Reference</Label>
+    <Input
+      type="text"
+      placeholder="Enter cash reference"
+      value={cashReference}
+      onChange={(e) => setCashReference(e.target.value)}
+    />
+  </div>
+)}
                               <div className="space-y-2">
                                 <Label className="text-sm font-medium">Payment Amount (LKR)</Label>
                                 <Input
@@ -1755,6 +1921,16 @@ const sortedFiltered = [...filtered].sort((a, b) => {
                               <CardTitle className="text-xl font-semibold">Payment History</CardTitle>
                               <p className="text-sm text-muted-foreground mt-1">History for {selectedAgreementHistory.buyerId.fullName} — {getSiteName(selectedAgreementHistory.siteId)}</p>
                             </div>
+                            <div className=" pt-4">
+                            <Button
+  variant="outline"
+  onClick={() => downloadPaymentHistoryPDF()}
+  className="mb-4"
+>
+  <Download className="h-4 w-4 mr-2" />
+  Download PDF
+</Button>
+</div>
                             <Button variant="outline" onClick={refreshPayments}>
                               <History className="h-4 w-4 mr-2" />
                               Refresh
@@ -1975,6 +2151,12 @@ const sortedFiltered = [...filtered].sort((a, b) => {
                     <Label className="text-xs text-muted-foreground">Type</Label>
                     <p className="font-medium capitalize">{confirmationPayment.paymentType}</p>
                   </div>
+                  {paymentMethod === "cash" && confirmationPayment.reference && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Cash Reference</Label>
+                      <p className="font-medium">{confirmationPayment.reference}</p>
+                    </div>
+                  )}
                   <div>
                     <Label className="text-xs text-muted-foreground">Date</Label>
                     <p className="font-medium">{format(new Date(confirmationPayment.date), "MMM d, yyyy hh:mm a")}</p>
