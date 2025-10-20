@@ -35,6 +35,10 @@ const PaymentSchema = new mongoose.Schema(
       type: Date,
       required: true
     },
+    referenceNumber: {
+      type: String,
+      default: null
+    },
     notes: {
       type: String,
       default: null

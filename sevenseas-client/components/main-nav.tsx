@@ -20,6 +20,7 @@ Home,
   UserPlus,
   Coins ,
 ShieldCheck,
+FilePlus,
   Lock,
   UserCircle,
   CircleDollarSign,
@@ -30,7 +31,8 @@ ShieldCheck,
   DollarSign,
   HandCoins,
   TrendingUpDown ,
-   TimerReset 
+   TimerReset ,
+   File
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -108,6 +110,14 @@ export function MainNav({ className }: MainNavProps) {
       href: "/agreements",
       icon: <FileCheck className="h-5 w-5" />,
       active: pathname === "/agreements",
+      visible: hasActivePermission("main_navigation", "Agreements", "index"),
+      group: "main_navigation",
+    },
+     {
+      title: "Quotations",
+      href: "/quotations",
+      icon: <FilePlus className="h-5 w-5" />,
+      active: pathname === "/quotations",
       visible: hasActivePermission("main_navigation", "Agreements", "index"),
       group: "main_navigation",
     },
