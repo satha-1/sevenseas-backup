@@ -60,275 +60,275 @@ export const generateReceiptHTML = (paymentData: {
 <head>
   <meta charset="UTF-8">
   <style>
-    @page { size: A5; margin: 0; }
-    
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  @page { size: A5; margin: 0; }
 
-    body {
-      font-family: 'Arial', 'Helvetica', sans-serif;
-      color: #000;
-      background: #ffffff;
-      line-height: 1.25;
-    }
-
-    .receipt-container {
-      width: 148mm;
-      height: 210mm;
-      padding: 6mm;
-      background: white;
-      border: 2px solid #000;
-    }
-
-    .header {
-      border-bottom: 2px solid #000;
-      padding-bottom: 5px;
-      margin-bottom: 6px;
-    }
-
-    .company-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 4px;
-    }
-
-    .company-logo {
-      width: 85px;
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #000;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    
-    .company-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .company-details {
-      flex: 1;
-      padding-left: 8px;
-    }
-
-    .company-name {
-      font-size: 14px;
-      font-weight: bold;
-      color: #000;
-      margin-bottom: 2px;
-    }
-
-    .company-info {
-      font-size: 6.5px;
-      color: #333;
-      line-height: 1.3;
-    }
-
-    .receipt-title-box {
-      background: #e8f0fe;
-      border: 1px solid #000;
-      text-align: center;
-      padding: 5px;
-      margin: 5px 0;
-    }
-
-    .receipt-title {
-      font-size: 12px;
-      font-weight: bold;
-      color: #000;
-      letter-spacing: 0.8px;
-    }
-
-    .receipt-info-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0;
-      border: 1px solid #000;
-      margin: 5px 0;
-      font-size: 7px;
-    }
-
-    .info-cell {
-      padding: 3px 5px;
-      border: 0.5px solid #000;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .info-label {
-      font-weight: bold;
-      color: #000;
-    }
-
-    .info-value {
-      color: #000;
-      text-align: right;
-    }
-
-    .section-title {
-      background: #e8f0fe;
-      border: 1px solid #000;
-      padding: 3px 5px;
-      font-size: 8px;
-      font-weight: bold;
-      text-transform: uppercase;
-      margin: 5px 0 0 0;
-    }
-
-    .details-table {
-      width: 100%;
-      border-collapse: collapse;
-      border: 1px solid #000;
-      font-size: 7px;
-      margin-bottom: 5px;
-    }
-
-    .details-table td {
-      padding: 3px 5px;
-      border: 0.5px solid #000;
-    }
-
-    .details-table td:first-child {
-      font-weight: bold;
-      width: 38%;
-      background: #f5f5f5;
-    }
-
-    .payment-summary {
-      width: 100%;
-      border-collapse: collapse;
-      border: 1px solid #000;
-      font-size: 7px;
-      margin: 5px 0;
-    }
-
-    .payment-summary td {
-      padding: 3px 5px;
-      border: 0.5px solid #000;
-    }
-
-    .payment-summary .label-cell {
-      font-weight: bold;
-      background: #f5f5f5;
-      width: 60%;
-    }
-
-    .payment-summary .value-cell {
-      text-align: right;
-      font-weight: bold;
-    }
-
-    .payment-summary .highlight-row {
-      background: #e8f0fe;
-      font-weight: bold;
-      font-size: 7.5px;
-    }
-
-    .terms-box {
-      border: 1px solid #000;
-      padding: 5px;
-      margin: 5px 0;
-      background: #fffbeb;
-      font-size: 6.5px;
-      line-height: 1.4;
-    }
-
-    .terms-title {
-      font-weight: bold;
-      font-size: 8px;
-      margin-bottom: 3px;
-      color: #000;
-      text-align: center;
-      text-transform: uppercase;
-    }
-
-    .terms-list {
-      margin-left: 10px;
-    }
-
-    .terms-list li {
-      margin: 2px 0;
-    }
-
-    .bank-details-box {
-      border: 1px solid #000;
-      background: #f8f9fa;
-      padding: 6px;
-      margin: 6px 0;
-    }
-
-    .bank-title {
-      font-size: 8px;
-      font-weight: bold;
-      text-align: center;
-      margin-bottom: 4px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid #000;
-    }
-
-    .bank-info {
-      font-size: 7px;
-      display: flex;
-      justify-content: space-between;
-      margin: 2px 0;
-    }
-
-    .bank-label {
-      font-weight: bold;
-    }
-
-    .signature-section {
-      display: flex;
-      justify-content: center;
-      margin: 8px 0;
-    }
-
-    .signature-box {
-      border: 1px solid #888;
-      padding: 8px;
-      width: 200px;
-      text-align: center;
-    }
-
-    .seal-box {
-      font-size: 9px;
-      font-weight: bold;
-      color: #666;
-      padding: 20px 0;
-    }
-
-    .footer {
-      border-top: 2px solid #000;
-      padding-top: 4px;
-      margin-top: 5px;
-    }
-
-    .footer-info {
-      background: #f8f9fa;
-      border: 1px solid #000;
-      padding: 4px 5px;
-      font-size: 6px;
-      text-align: center;
-      line-height: 1.4;
-      margin-bottom: 3px;
-    }
-
-    .disclaimer {
-      font-size: 5.5px;
-      color: #666;
-      text-align: center;
-      font-style: italic;
-      padding: 2px;
-      border: 1px solid #ddd;
-    }
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: 'Arial', 'Helvetica', sans-serif;
+    color: #000;
+    background: #ffffff;
+    line-height: 1.25;
+  }
+  
+  .receipt-container {
+    width: 148mm;
+    height: 210mm;
+    padding: 6mm;
+    background: white;
+    border: 0.8px solid #000; /* thinner border */
+  }
+  
+  .header {
+    border-bottom: 0.8px solid #F9E79F; /* light gold */
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+  }
+  
+  .company-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+  
+  .company-logo {
+    width: 85px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0.5px solid #000;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  
+  .company-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  
+  .company-details {
+    flex: 1;
+    padding-left: 8px;
+  }
+  
+  .company-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: #000;
+    margin-bottom: 2px;
+  }
+  
+  .company-info {
+    font-size: 6.5px;
+    color: #333;
+    line-height: 1.3;
+  }
+  
+  .receipt-title-box {
+    background: #F9E79F; /* light gold */
+    border: 0.5px solid #000;
+    text-align: center;
+    padding: 5px;
+    margin: 5px 0;
+  }
+  
+  .receipt-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: #000;
+    letter-spacing: 0.8px;
+  }
+  
+  .receipt-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 0.5px solid #000;
+    margin: 5px 0;
+    font-size: 7px;
+  }
+  
+  .info-cell {
+    padding: 3px 5px;
+    border: 0.3px solid #000;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .info-label {
+    font-weight: bold;
+    color: #000;
+  }
+  
+  .info-value {
+    color: #000;
+    text-align: right;
+  }
+  
+  .section-title {
+    background: #F9E79F; /* light gold */
+    border: 0.5px solid #000;
+    padding: 3px 5px;
+    font-size: 8px;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin: 5px 0 0 0;
+  }
+  
+  .details-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 0.4px solid #000;
+    font-size: 7px;
+    margin-bottom: 5px;
+  }
+  
+  .details-table td {
+    padding: 3px 5px;
+    border: 0.3px solid #000;
+  }
+  
+  .details-table td:first-child {
+    font-weight: bold;
+    width: 38%;
+    background: rgba(249, 231, 159, 0.3); /* light gold */
+  }
+  
+  .payment-summary {
+    width: 100%;
+    border-collapse: collapse;
+    border: 0.4px solid #000;
+    font-size: 7px;
+    margin: 5px 0;
+  }
+  
+  .payment-summary td {
+    padding: 3px 5px;
+    border: 0.3px solid #000;
+  }
+  
+  .payment-summary .label-cell {
+    font-weight: bold;
+    background: rgba(249, 231, 159, 0.3); /* light gold */
+    width: 60%;
+  }
+  
+  .payment-summary .value-cell {
+    text-align: right;
+    font-weight: bold;
+  }
+  
+  .payment-summary .highlight-row {
+    background: #F9E79F; /* light gold */
+    font-weight: bold;
+    font-size: 7.5px;
+  }
+  
+  .terms-box {
+    border: 0.4px solid #000;
+    padding: 5px;
+    margin: 5px 0;
+    background: #fffbeb;
+    font-size: 6.5px;
+    line-height: 1.4;
+  }
+  
+  .terms-title {
+    font-weight: bold;
+    font-size: 8px;
+    margin-bottom: 3px;
+    color: #000;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  
+  .terms-list {
+    margin-left: 10px;
+  }
+  
+  .terms-list li {
+    margin: 2px 0;
+  }
+  
+  .bank-details-box {
+    border: 0.4px solid #000;
+    background: #f8f9fa;
+    padding: 6px;
+    margin: 6px 0;
+  }
+  
+  .bank-title {
+    font-size: 8px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+    border-bottom: 0.5px solid #F9E79F; /* light gold */
+  }
+  
+  .bank-info {
+    font-size: 7px;
+    display: flex;
+    justify-content: space-between;
+    margin: 2px 0;
+  }
+  
+  .bank-label {
+    font-weight: bold;
+  }
+  
+  .signature-section {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0;
+  }
+  
+  .signature-box {
+    border: 0.4px solid #888;
+    padding: 8px;
+    width: 200px;
+    text-align: center;
+  }
+  
+  .seal-box {
+    font-size: 9px;
+    font-weight: bold;
+    color: #666;
+    padding: 20px 0;
+  }
+  
+  .footer {
+    border-top: 0.8px solid #F9E79F; /* light gold */
+    padding-top: 4px;
+    margin-top: 5px;
+  }
+  
+  .footer-info {
+    background: #f8f9fa;
+    border: 0.4px solid #000;
+    padding: 4px 5px;
+    font-size: 6px;
+    text-align: center;
+    line-height: 1.4;
+    margin-bottom: 3px;
+  }
+  
+  .disclaimer {
+    font-size: 5.5px;
+    color: #666;
+    text-align: center;
+    font-style: italic;
+    padding: 2px;
+    border: 0.4px solid #ddd;
+  }  
   </style>
 </head>
 <body>
@@ -461,20 +461,22 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   const formatTime = (date: Date) =>
     new Date(date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true });
 
+  // Background
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  // Outer border
   ctx.strokeStyle = '#000';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 1.2; 
   ctx.strokeRect(20, 20, 834, 1200);
 
   let y = 40;
 
-  // Load logo with proper async handling
+  // Logo
   const logoImg = new Image();
   logoImg.crossOrigin = 'anonymous';
   logoImg.src = logo;
-  
+
   try {
     await new Promise((resolve, reject) => {
       logoImg.onload = resolve;
@@ -482,11 +484,11 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
       setTimeout(reject, 3000);
     });
     ctx.drawImage(logoImg, 45, y, 85, 60);
-  } catch (error) {
+  } catch {
     ctx.fillStyle = '#1e40af';
     ctx.fillRect(45, y, 85, 60);
     ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.8;
     ctx.strokeRect(45, y, 85, 60);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 26px Arial';
@@ -494,6 +496,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
     ctx.fillText('SS', 87, y + 38);
   }
 
+  // Company Info
   ctx.fillStyle = '#000';
   ctx.textAlign = 'left';
   ctx.font = 'bold 15px Arial';
@@ -504,8 +507,9 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
 
   y += 70;
 
+  // Separator line
   ctx.strokeStyle = '#000';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(50, y);
   ctx.lineTo(824, y);
@@ -513,8 +517,10 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
 
   y += 25;
 
-  ctx.fillStyle = '#e8f0fe';
+  // Receipt Title
+  ctx.fillStyle = '#f9e79f';
   ctx.fillRect(45, y, 784, 30);
+  ctx.lineWidth = 0.8;
   ctx.strokeRect(45, y, 784, 30);
   ctx.fillStyle = '#000';
   ctx.font = 'bold 15px Arial';
@@ -522,7 +528,9 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   ctx.fillText(`${paymentData.paymentType.toUpperCase()} PAYMENT RECEIPT`, 437, y + 20);
   y += 45;
 
+  // Info Cells
   const drawInfoCell = (x: number, y: number, w: number, h: number, label: string, value: string) => {
+    ctx.lineWidth = 0.6;
     ctx.strokeRect(x, y, w, h);
     ctx.fillStyle = '#000';
     ctx.font = 'bold 9px Arial';
@@ -532,16 +540,18 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
     ctx.textAlign = 'right';
     ctx.fillText(value, x + w - 6, y + 14);
   };
-  
+
   drawInfoCell(45, y, 392, 22, 'Receipt No', paymentData.receiptNumber);
   drawInfoCell(437, y, 392, 22, 'Date', formatDate(paymentData.paymentDate));
   y += 22;
   drawInfoCell(45, y, 784, 22, 'Date & Time', `${formatDate(paymentData.paymentDate)} ${formatTime(paymentData.paymentDate)}`);
   y += 35;
 
+  // Section Title
   const drawSectionTitle = (title: string) => {
-    ctx.fillStyle = '#e8f0fe';
+    ctx.fillStyle = '#f9e79f';
     ctx.fillRect(45, y, 784, 20);
+    ctx.lineWidth = 0.6;
     ctx.strokeRect(45, y, 784, 20);
     ctx.fillStyle = '#000';
     ctx.font = 'bold 10px Arial';
@@ -550,20 +560,22 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
     y += 22;
   };
 
+  // Row
   const drawRow = (label: string, value: string) => {
-    ctx.fillStyle = '#f5f5f5';
+    ctx.fillStyle = '#f9e79f';
     ctx.fillRect(45, y, 300, 20);
+    ctx.lineWidth = 0.5;
     ctx.strokeRect(45, y, 300, 20);
     ctx.strokeRect(345, y, 484, 20);
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 8.5px Arial';
+    ctx.font = '8.5px Arial';
     ctx.textAlign = 'left';
     ctx.fillText(label, 55, y + 13);
-    ctx.font = '8.5px Arial';
     ctx.fillText(value || 'N/A', 355, y + 13);
     y += 20;
   };
 
+  // Customer Details
   drawSectionTitle('CUSTOMER DETAILS');
   drawRow('Customer Name', paymentData.buyerName);
   drawRow('NIC / Passport No', paymentData.buyerNIC);
@@ -572,6 +584,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   drawRow('Address', paymentData.buyerAddress);
   y += 10;
 
+  // Property Details
   drawSectionTitle('PROPERTY DETAILS');
   drawRow('Project Name', paymentData.siteName);
   drawRow('Lot No', paymentData.lotNumbers.join(', '));
@@ -579,6 +592,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   drawRow('Plan No', paymentData.planNo);
   y += 10;
 
+  // Payment Details
   drawSectionTitle('RESERVATION PAYMENT DETAILS');
   drawRow('Payment Method', paymentData.paymentMethod.replace('_', ' ').toUpperCase());
   drawRow('Reservation Amount (LKR)', formatCurrency(paymentData.reservationFee || paymentData.paymentAmount));
@@ -588,14 +602,17 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   drawRow('Next Due Date', paymentData.nextDueDate);
   y += 10;
 
+  // Issued By
   drawSectionTitle('ISSUED BY (SALESPERSON DETAILS)');
   drawRow('Issued By', paymentData.issuedBy || paymentData.salesPerson);
   drawRow('Salesperson ID', paymentData.salesPerson);
   drawRow('Location', paymentData.location || paymentData.siteName);
   y += 10;
 
-  ctx.fillStyle = '#f8f9fa';
+  // Bank Details
+  ctx.fillStyle = '#f9e79f';
   ctx.fillRect(45, y, 784, 75);
+  ctx.lineWidth = 0.6;
   ctx.strokeRect(45, y, 784, 75);
   ctx.fillStyle = '#000';
   ctx.font = 'bold 10px Arial';
@@ -608,23 +625,21 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   ctx.fillText('Beneficiary Name : Sevenseas Real Estate (Pvt) Ltd', 60, y + 64);
   y += 85;
 
+  // Additional Notes
   if (paymentData.notes) {
-    ctx.fillStyle = '#fffbeb';
+    ctx.fillStyle = '#f9e79f';
     ctx.fillRect(45, y, 784, 50);
+    ctx.lineWidth = 0.6;
     ctx.strokeRect(45, y, 784, 50);
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 10px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('ADDITIONAL NOTES', 437, y + 14);
     ctx.font = '8.5px Arial';
     ctx.textAlign = 'left';
     const notesLines = paymentData.notes.match(/.{1,100}/g) || [];
-    notesLines.forEach((line: string, index: number) => {
-      ctx.fillText(line, 60, y + 32 + index * 12);
-    });
+    ctx.fillText('Additional Notes:', 60, y + 15);
     y += 60;
   }
 
+  // Terms & Conditions
   const terms = [
     'This receipt acknowledges the reservation payment for the above property.',
     'The reservation is valid for 14 days or until the above-mentioned date from the payment date.',
@@ -632,21 +647,17 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
     'All payments must be made to the official company bank account.',
     'Please keep this receipt for future reference.',
   ];
-
-  ctx.fillStyle = '#fffbeb';
+  ctx.fillStyle = '#f9e79f';
   ctx.fillRect(45, y, 784, 100);
+  ctx.lineWidth = 0.6;
   ctx.strokeRect(45, y, 784, 100);
   ctx.fillStyle = '#000';
-  ctx.font = 'bold 10px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('TERMS & CONDITIONS', 437, y + 14);
-  ctx.textAlign = 'left';
   ctx.font = '8px Arial';
-  terms.forEach((t, i) => {
-    ctx.fillText(`${i + 1}. ${t}`, 60, y + 32 + i * 15);
-  });
+  ctx.textAlign = 'left';
+  terms.forEach((t, i) => ctx.fillText(`${i + 1}. ${t}`, 60, y + 20 + i * 15));
   y += 170;
 
+  // Company Seal
   const sealWidth = 230;
   const sealX = (canvas.width - sealWidth) / 2;
   ctx.strokeStyle = '#888';
@@ -657,16 +668,17 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
   ctx.fillStyle = '#000';
   ctx.fillText('COMPANY SEAL', sealX + sealWidth / 2, y + 35);
 
-  y =1140;
+  y = 1140;
 
-  ctx.fillStyle = '#f8f9fa';
+  // Footer
+  ctx.fillStyle = '#f9e79f';
   ctx.fillRect(45, y, 784, 55);
+  ctx.lineWidth = 0.6;
   ctx.strokeRect(45, y, 784, 55);
   ctx.fillStyle = '#000';
-  ctx.font = 'bold 10px Arial';
+  ctx.font = '8px Arial';
   ctx.textAlign = 'center';
   ctx.fillText('Issued by Sevenseas Residence (PVT) Ltd | www.sevenseasland.lk', 437, y + 15);
-  ctx.font = '8px Arial';
   ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', 437, y + 30);
   ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk', 437, y + 45);
 
@@ -681,6 +693,7 @@ export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanva
 
   return canvas;
 };
+
 
 export const downloadReceiptAsImageCanvas = async (
   paymentData: any,

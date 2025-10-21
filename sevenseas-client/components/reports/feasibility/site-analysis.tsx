@@ -35,12 +35,12 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
   };
 
   return `
-  <!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+  <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sevenseas Real Estate - {{ReportType}}</title>
+<title>Sevenseas Real Estate - ${typeMap[mode]}</title>
 <style>
   @page { size: A4; margin: 20mm 12mm 15mm 12mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -83,32 +83,36 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
     vertical-align: middle;
   }
   .title {
-    display: flex;                /* enable flexbox */
-    justify-content: center;      /* horizontal center */
-    align-items: center;          /* vertical center */
+    display: flex;
+    justify-content: center;
+    align-items: center;
     text-align: center;
     border: 2px solid #E6B31E;
     background-color: #343434;
     color: #FCFAF1;
     padding: 15px;
-    margin: 20px 0; 
-    font-weight: bold; 
+    margin: 20px 0;
+    font-weight: bold;
     font-size: 18px;
     border-radius: 3px;
-}
+    min-height: 50px;
+    line-height: 1.2;
+  }
 
-.section-title {
-    display: flex;                /* enable flexbox */
-    justify-content: center;      /* horizontal center */
-    align-items: center;          /* vertical center */
+  .section-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
     text-align: center;
-    background-color: #E6B31E; 
+    background-color: #E6B31E;
     color: #343434;
-    padding: 10px;
-    margin: 15px 0; 
+    padding: 12px 10px;
+    margin: 15px 0;
     font-weight: bold;
     border-radius: 3px;
-}
+    min-height: 40px;
+    line-height: 1.2;
+  }
   table {
     width: 100%; 
     border-collapse: collapse; 
@@ -121,7 +125,7 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
   th, td {
     padding: 8px; 
     font-size: 13px;
-    vertical-align: middle; /* vertically center all text */
+    vertical-align: middle;
   }
   th { 
     background: #343434; 
@@ -193,12 +197,28 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
     break-before: page;
     margin-top: 20px;
   }
-  .two-column { display: flex; gap: 12px; margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
+  .two-column { 
+    display: flex; 
+    gap: 12px; 
+    margin-bottom: 12px; 
+    page-break-inside: avoid; 
+    break-inside: avoid; 
+  }
   .two-column > table { flex: 1; }
   .highlight-row { 
     background-color: #E6B31E; 
     color: #343434; 
     font-weight: bold;
+  }
+  .section-container {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  .section-title + table,
+  .section-title + .two-column {
+    page-break-before: avoid;
+    break-before: avoid;
   }
   @media print { 
     body { background-color: #FCFAF1; } 
@@ -207,6 +227,7 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
     table { page-break-inside: avoid; }
     .section-title { page-break-after: avoid; }
     .two-column { page-break-inside: avoid; }
+    .section-container { page-break-inside: avoid; }
   }
 </style>
 </head>
@@ -232,97 +253,104 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
   <div class="title">${titleMap[mode]} - {{ProjectName}}</div>
 
   <!-- Project Details -->
-  <div class="section-title">Project Details</div>
-  <div class="two-column">
+  <div class="section-container">
+    <div class="section-title">Project Details</div>
+    <div class="two-column">
+      <table>
+        <tbody>
+          <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
+          <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
+          <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
+          <tr><td><strong>Land Perch Purchasing Price</strong></td><td class="num">{{LandPerchPurchasingPrice}}</td></tr>
+          <tr><td><strong>Total Land Purchasing Value</strong></td><td class="num">{{TotalLandPurchasingValue}}</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <tbody>
+          <tr><td><strong>Total Land Extent</strong></td><td class="num">{{TotalLandExtent}}</td></tr>
+          <tr><td><strong>Non-Salable Area</td><td class="num">{{NonSalableArea}}</td></tr>
+          <tr><td><strong>Common Reserve Area</td><td class="num">{{CommonReserveArea}}</td></tr>
+          <tr><td><strong>Salable Area</strong></td><td class="num">{{SalableArea}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Cost Breakdown -->
+  <div class="section-container">
+    <div class="section-title">Cost Breakdown</div>
     <table>
+      <thead>
+        <tr>
+          <th>Category / Item</th>
+          <th>Amount (LKR)</th>
+          <th>% of Total</th>
+          <th>Cumulative</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
-        <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
-        <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
-        <tr><td><strong>Land Perch Purchasing Price</strong></td><td class="num">{{LandPerchPurchasingPrice}}</td></tr>
-        <tr><td><strong>Total Land Purchasing Value</strong></td><td class="num">{{TotalLandPurchasingValue}}</td></tr>
-      </tbody>
-    </table>
-    <table>
-      <tbody>
-        <tr><td><strong>Total Land Extent</strong></td><td class="num">{{TotalLandExtent}}</td></tr>
-        <tr><td><strong>Non-Salable Area</td><td class="num">{{NonSalableArea}}</td></tr>
-        <tr><td><strong>Common Reserve Area</td><td class="num">{{CommonReserveArea}}</td></tr>
-        <tr><td><strong>Salable Area</strong></td><td class="num">{{SalableArea}}</td></tr>
+        {{CostBreakdownRows}}
+        <tr class="subtotal-row">
+          <td><strong>Total Project Cost</strong></td><td class="num">{{TotalProjectCost}}</td><td class="num">100%</td><td class="num">{{TotalProjectCost}}</td>
+        </tr>
       </tbody>
     </table>
   </div>
 
-  <!-- Cost Breakdown -->
-  <div class="section-title">Cost Breakdown</div>
-  <table>
-    <thead>
-      <tr>
-        <th>Category / Item</th>
-        <th>Amount (LKR)</th>
-        <th>% of Total</th>
-        <th>Cumulative</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{CostBreakdownRows}}
-      <tr class="subtotal-row">
-        <td><strong>Total Project Cost</strong></td><td class="num">{{TotalProjectCost}}</td><td class="num">100%</td><td class="num">{{TotalProjectCost}}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <!-- Page Break -->
-  ${mode === "estimation" ? `
-  <div class="page-break" style="height: 20mm; page-break-after: always;"></div>
-  ` : mode === "feasibility" ? `<div class="page-break" style="height: 20mm; page-break-after: always;></div>
-  ` : ``}
-
   <!-- Sales & Profitability -->
-  <div class="section-title">Sales & Profitability</div>
-  <table>
-    <tbody>
-      <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
-      <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">({{DiscountAmount}})</td></tr>
-      <tr><td><strong>Total Sales Proceeds</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
-      <tr><td><strong>Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
-      <tr><td><strong>GP Ratio</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
-      <tr><td><strong>NP Ratio</strong></td><td class="num">{{ROI}}%</td></tr>
-      <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
-    </tbody>
-  </table>
+  <div class="section-container">
+    <div class="section-title">Sales & Profitability</div>
+    <table>
+      <tbody>
+        <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
+        <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">({{DiscountAmount}})</td></tr>
+        <tr><td><strong>Total Sales Proceeds</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
+        <tr><td><strong>Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
+        <tr><td><strong>GP Ratio</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
+        <tr><td><strong>NP Ratio</strong></td><td class="num">{{ROI}}%</td></tr>
+        <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+      </tbody>
+    </table>
+  </div>
 
   ${mode === "feasibility" ? `
-        <div class="section-title">Feasibility Analysis Summary</div>
-        <table>
-          <tbody>
-            <tr><td><strong>Development Period</strong></td><td>{{DevelopmentPeriod}} months</td></tr>
-            <tr><td><strong>Sales Period</strong></td><td>{{SalesPeriod}} months</td></tr>
-            <tr><td><strong>Total Project Duration</strong></td><td>{{TotalProjectDuration}} months</td></tr>
-            <tr ><td><strong>Feasibility Status</strong></td><td>{{FeasibilityStatus}}</td></tr>
-          </tbody>
-        </table>
+        <div class="section-container">
+          <div class="section-title">Feasibility Analysis Summary</div>
+          <table>
+            <tbody>
+              <tr><td><strong>Development Period</strong></td><td>{{DevelopmentPeriod}} months</td></tr>
+              <tr><td><strong>Sales Period</strong></td><td>{{SalesPeriod}} months</td></tr>
+              <tr><td><strong>Total Project Duration</strong></td><td>{{TotalProjectDuration}} months</td></tr>
+              <tr><td><strong>Feasibility Status</strong></td><td>{{FeasibilityStatus}}</td></tr>
+            </tbody>
+          </table>
+        </div>
       ` : mode === "estimation" ? `
-        <div class="section-title">Estimation Details</div>
-        <table>
-          <tbody>
-            <tr><td><strong>Cost of Purchase Per Unit</strong></td><td class="num">{{CostOfPurchasePerUnit}}</td></tr>
-            <tr><td><strong>Average Development Cost Per Perch</strong></td><td class="num">{{AvgDevCostPerPerch}}</td></tr>
-            <tr><td><strong>Estimated Timeline</strong></td><td>{{EstimatedTimeline}} months</td></tr>
-            <tr ><td><strong>Estimation Confidence Level</strong></td><td>{{ConfidenceLevel}}</td></tr>
-          </tbody>
-        </table>
+        <div class="section-container">
+          <div class="section-title">Estimation Details</div>
+          <table>
+            <tbody>
+              <tr><td><strong>Cost of Purchase Per Unit</strong></td><td class="num">{{CostOfPurchasePerUnit}}</td></tr>
+              <tr><td><strong>Average Development Cost Per Perch</strong></td><td class="num">{{AvgDevCostPerPerch}}</td></tr>
+              <tr><td><strong>Estimated Timeline</strong></td><td>{{EstimatedTimeline}} months</td></tr>
+              <tr><td><strong>Estimation Confidence Level</strong></td><td>{{ConfidenceLevel}}</td></tr>
+            </tbody>
+          </table>
+        </div>
       ` : `
-        <div class="section-title">Comparison Summary</div>
-        <table>
-          <tbody>
-            <tr><td><strong>Overall Variance Percentage</strong></td><td class="num">{{VariancePercentage}}%</td></tr>
-            <tr><td><strong>Total Cost Difference</strong></td><td class="num">{{CostDifference}}</td></tr>
-            <tr><td><strong>ROI Difference</strong></td><td class="num">{{ROIDifference}}%</td></tr>
-            <tr ><td><strong>Recommended Approach</strong></td><td>{{RecommendedApproach}}</td></tr>
-          </tbody>
-        </table>
+        <div class="section-container">
+          <div class="section-title">Comparison Summary</div>
+          <table>
+            <tbody>
+              <tr><td><strong>Overall Variance Percentage</strong></td><td class="num">{{VariancePercentage}}%</td></tr>
+              <tr><td><strong>Total Cost Difference</strong></td><td class="num">{{CostDifference}}</td></tr>
+              <tr><td><strong>ROI Difference</strong></td><td class="num">{{ROIDifference}}%</td></tr>
+              <tr><td><strong>Recommended Approach</strong></td><td>{{RecommendedApproach}}</td></tr>
+            </tbody>
+          </table>
+        </div>
       `}
+  
   <div class="footer">
     <div class="important-note">
       <p>Note: This report is prepared for internal use only.</p>
@@ -372,6 +400,31 @@ async function downloadPDFReport(html: string, filename: string) {
           import('html2canvas')
       ]);
 
+      // Get all section containers to check their positions
+      const sections = container.querySelectorAll('.section-container');
+      const pageHeight = 297; // A4 height in mm
+      const pageHeightPx = (pageHeight - 20) * 3.7795; // Convert to pixels (accounting for margins)
+      
+      // Add page breaks before sections that would be cut off
+      sections.forEach((section: Element) => {
+        const rect = section.getBoundingClientRect();
+        const sectionHeight = rect.height;
+        const sectionTop = (section as HTMLElement).offsetTop;
+        
+        // Calculate which page this section starts on
+        const pageNumber = Math.floor(sectionTop / pageHeightPx);
+        const positionInPage = sectionTop % pageHeightPx;
+        
+        // If section would overflow to next page, add page break before it
+        if (positionInPage + sectionHeight > pageHeightPx && positionInPage > 0) {
+          const pageBreak = document.createElement('div');
+          pageBreak.style.pageBreakBefore = 'always';
+          pageBreak.style.breakBefore = 'page';
+          pageBreak.style.height = '20mm';
+          section.parentNode?.insertBefore(pageBreak, section);
+        }
+      });
+
       const canvas = await html2canvas(container, {
           useCORS: true,
           allowTaint: true,
@@ -384,7 +437,6 @@ async function downloadPDFReport(html: string, filename: string) {
 
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidth = 210;
-      const pageHeight = 297;
       const footerHeight = 8;
       const footerY = pageHeight - footerHeight;
 
@@ -401,7 +453,7 @@ async function downloadPDFReport(html: string, filename: string) {
         pdf.text(`Page ${pageNum}`, 7.5, footerY + 5);
         pdf.text(`${new Date().toLocaleDateString('en-GB')}`, 102.5, footerY + 5, { align: 'center' });
         pdf.text(`Sevenseas Residence (Pvt) Ltd`, 202.5, footerY + 5, { align: 'right' });
-    };    
+      };    
 
       if (imgHeight <= pageHeight - footerHeight) {
           pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
@@ -483,6 +535,36 @@ async function downloadPDFReport(html: string, filename: string) {
       URL.revokeObjectURL(url);
   }
 }
+
+
+const reportData = {
+  ProjectName: "Sample Project",
+  ProjectLocation: "Colombo",
+  ProjectCategory: "Residential",
+  LandPerchPurchasingPrice: "LKR 1,000,000.00",
+  TotalLandPurchasingValue: "LKR 10,000,000.00",
+  TotalLandExtent: "10.00",
+  NonSalableArea: "2.00",
+  CommonReserveArea: "1.00",
+  SalableArea: "7.00",
+  CostBreakdownRows: "<tr><td>Item 1</td><td class='num'>LKR 500,000.00</td><td class='num'>5%</td><td class='num'>LKR 500,000.00</td></tr>",
+  TotalProjectCost: "LKR 10,000,000.00",
+  TotalSaleValue: "LKR 15,000,000.00",
+  DiscountPercentage: "5.0",
+  DiscountAmount: "LKR 750,000.00",
+  AfterDiscountSaleIncome: "LKR 14,250,000.00",
+  TotalNetProfit: "LKR 4,250,000.00",
+  ROI: "42.50",
+  ProfitMargin: "28.33",
+  CostPerPerchDeveloped: "LKR 1,428,571.43",
+  ReportDate: new Date().toLocaleDateString('en-GB'),
+  ReportID: `SFR-${Date.now()}`,
+  // Mode-specific fields
+  DevelopmentPeriod: "12",
+  SalesPeriod: "6",
+  TotalProjectDuration: "18",
+  FeasibilityStatus: "FEASIBLE"
+};
 
 const formatCurrencyPlain = (amount: number) => {
     return amount.toLocaleString('en-LK', {
