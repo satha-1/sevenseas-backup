@@ -43,19 +43,43 @@ import {
   Filter,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { Agreement, Installment } from "@/types/Agreement"
+import type { Agreement, Installment, AgreementType , AgreementStatus } from "@/types/Agreement"
 import type { Payment } from "@/types/Payment"
+import type { Client } from "@/types/Client"
+import type { Site } from "@/types/Site"
+import {
+  downloadRegularReceiptCanvas,      // FPR → Full/Final
+  downloadInstallmentReceiptCanvas,  // IPR → Installment
+  downloadReceiptAsImageCanvas       // APR → Reservation/Advance
+} from '@/utils/regular-receipt-generator'; 
 import { RoleGuard } from "@/components/role-guard"
-import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
-import { downloadInstallmentReceiptCanvas, } from "@/utils/installment-receipt-generator"
-import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
+import {  } from "@/utils/regular-receipt-generator"
 import html2pdf from "html2pdf.js";
 import { Download } from "lucide-react";
+import { se } from "date-fns/locale"
+import { generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
 
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
 type PaymentStatus = "pending" | "approved" | "rejected"
+
+interface Customer {
+  _id: string;
+  fullName: string;
+  email: string;
+  mobile: string;
+  nic: string;
+  address?: string;
+}
+
+interface SitePaymentHistory {
+  _id: string;
+  name: string;
+  address?: string;
+  city?: string;
+  landExtent?: number;
+}
 
 // Helpers to safely access site and createdBy fields which may be strings or objects
 const getSiteId = (site: any) => {
@@ -820,70 +844,146 @@ const sortedFiltered = [...filtered].sort((a, b) => {
     setConfirmationPayment(null)
     setConfirmationAction(null)
   }
-
-
-
-  const generateReceiptFromPayment = async (payment: Payment) => {
-    // Find the agreement for this payment by agreementId matching agreement ID
-    const agreement = agreements?.find(a => a.id === (payment.agreementId || payment.installmentId))
-
-    if (!agreement) {
-      toast.error("Could not find agreement for this payment.")
-      return
-    }
-
-
-
+  
+  const generateReceiptFromPayment = async (payment: Payment, agreement: Agreement) => {
+    // --- Normalize Payment Type ---
+    const normalizePaymentType = (type: Payment['paymentType']): AgreementType => {
+      switch (type) {
+        case 'advance':
+          return 'advancedpayment';
+        case 'downpayment':
+          return 'downpayment';
+        case 'installment':
+          return 'regular';
+        default:
+          return 'regular';
+      }
+    };
+  
+    const normalizedType = normalizePaymentType(payment.paymentType);
+  
+    // --- Related Installment ---
+    const selectedInstallment = agreement.installments.find(inst => inst.id === payment.installmentId);
+  
+    // --- Totals per type ---
+    const totalPaidByType = (type: AgreementType) =>
+      agreement.installments
+        .filter(inst => inst.type === type && inst.paid)
+        .reduce((sum, inst) => sum + inst.amount, 0);
+  
+    const paidAdvance = totalPaidByType('advancedpayment');
+    const paidDownpayment = totalPaidByType('downpayment');
+    const paidInstallments = totalPaidByType('regular') + totalPaidByType('overduepayment');
+  
+    const remainingAdvance = agreement.advancedPayment - paidAdvance;
+    const remainingDownpayment = agreement.downPayment - paidDownpayment;
+    const remainingInstallment = agreement.totalPayment - (paidAdvance + paidDownpayment + paidInstallments);
+  
+    const isAdvanceFullyPaid = remainingAdvance <= 0;
+    const isDownFullyPaid = remainingDownpayment <= 0;
+    const isAgreementFullyPaid = remainingInstallment <= 0;
+  
+    // --- Generate Receipt Number ---
+    const now = new Date();
+    const yyyymm = `${now.getFullYear()}${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+    const randomSeq = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
+    let receiptPrefix = 'APR';
+    if (isAgreementFullyPaid || agreement.status === 'Completed') receiptPrefix = 'FPR';
+    else if (normalizedType === 'regular') receiptPrefix = 'IPR';
+    const receiptNumber = `${receiptPrefix}-${yyyymm}-${randomSeq}`;
+  
+    // --- Reservation Valid Till (for APR only) ---
+    const reservationValidTill =
+      normalizedType === 'advancedpayment' || normalizedType === 'downpayment'
+        ? new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
+        : undefined;
+  
+    // --- Totals & eligibility (for FPR) ---
+    const totalReceived = paidAdvance + paidDownpayment + paidInstallments;
+    const outstanding = agreement.totalPayment - totalReceived;
+    const eligibilityStatus = outstanding <= 0 ? 'Eligible' : 'Pending';
+  
+    // --- Installment Financials (for IPR) ---
+    const dueAmount = selectedInstallment?.amount || 0;
+    const amountPaid = payment.paymentAmount;
+    const arrears = dueAmount - amountPaid;
+  
+    // --- Construct unified receiptData object ---
     const receiptData = {
-      receiptNumber: payment._id.slice(-8).toUpperCase(),
+      receiptNumber,
+      issueDate: new Date(payment.date), // Renamed from paymentDate
       paymentAmount: payment.paymentAmount,
       paymentMethod: payment.paymentMethod,
-      paymentType: payment.paymentType,
-      paymentDate: new Date(payment.date),
+      receiptTitle:
+        isAgreementFullyPaid || agreement.status === 'Completed'
+          ? 'FULL PAYMENT RECEIPT'
+          : agreement.installments && agreement.installments.length > 0 && !isAgreementFullyPaid
+          ? 'INSTALLMENT PAYMENT RECEIPT'
+          : 'RESERVATION RECEIPT',
       buyerName: agreement.buyerId.fullName,
-      buyerMobile: agreement.buyerId.mobile,
       buyerNIC: agreement.buyerId.nic,
-      siteName: getSiteName(agreement.siteId),
-      lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
-      installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
-      notes: payment.notes,
-      buyerEmail: agreement.buyerId.email,
       buyerAddress: agreement.buyerId.address,
-      landExtent: agreement.lotIds.reduce((total, lot) => total + (lot.size || 0), 0),
-      planNo: agreement.lotIds.map(lot => lot.id).join(", "),
-      propertyValue: agreement.totalPayment,
-      reservationFee: agreement.advancedPayment,
-      nonRefundableFee: agreement.discountAmount,
-      deedNo: getSiteField(agreement.siteId, "deedNumber"),
-      balancePayable: agreement.totalPayment - (agreement.advancedPayment + agreement.discountAmount),
+      siteName: typeof agreement.siteId === 'string' ? agreement.siteId : agreement.siteId.name,
+      lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
+      landExtent: agreement.lotIds.reduce((sum, lot) => sum + (lot.size || 0), 0),
+      planNo: agreement.lotIds.map(lot => lot.id).join(', '),
+      totalContractValue: agreement.totalPayment,
+      balancePayable: remainingInstallment,
+      reservationValidTill,
       nextDueDate: agreement.nextPaymentDate ? new Date(agreement.nextPaymentDate) : undefined,
-      issuedBy: getCreatedByField(agreement.createdBy, "id"), // Replace with actual user name if available
-      salesPerson: getCreatedByField(agreement.createdBy, "name"),
-      location: getSiteField(agreement.siteId, "address"),
-      agreementType: selectedInstallment ? selectedInstallment.type : "Payment",
-      agreementStatus: agreement.status,
-      status: payment.status || "pending",
-    }
-
-
+      preparedBy: typeof agreement.createdBy === 'string' ? agreement.createdBy : agreement.createdBy.name || '',
+      notes: payment.notes,
+      totalReceived,
+      outstanding,
+      eligibilityStatus,
+      dueAmount,
+      amountPaid,
+      arrears,
+      reference: payment.reference || payment.referenceNumber || '',
+      installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
+    } as const;
+  
     try {
-      switch (payment.paymentType) {
-        case "installment":
-          await downloadInstallmentReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-          break
-        case "downpayment":
-          await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-          break
-        case "advance":
-          await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-          break
-        default:
-          await downloadRegularReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
+      if (agreement.status === 'Cancelled') {
+        toast.error('This agreement is cancelled. No receipts can be generated.');
+        return;
       }
+  
+      // --- Choose correct A5 PDF generator ---
+      if (agreement.status === 'Completed' || isAgreementFullyPaid) {
+        // 🔹 Full Payment → Final Receipt (FPR)
+        await downloadRegularReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
+        return;
+      }
+  
+      if (agreement.status === 'Signed') {
+        // 🔹 Installment Payment → IPR
+        console.log('Generating installment receipt for:', receiptData);
+        await downloadInstallmentReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
+        return;
+      }
+  
+      if (agreement.status === 'Reserved' || agreement.status === 'Pending') {
+        // 🔹 Reservation / Advance → APR
+        await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
+  
+        // Optional: generate Final once advance/downpayment fully paid
+        if (
+          (normalizedType === 'advancedpayment' && isAdvanceFullyPaid) ||
+          (normalizedType === 'downpayment' && isDownFullyPaid)
+        ) {
+          await downloadRegularReceiptCanvas(receiptData, `fullreceipt-${receiptData.receiptNumber}`);
+          toast.success('Full advance/downpayment completed. Final receipt generated.');
+        }
+        return;
+      }
+  
+      toast.error('Unknown agreement status. Unable to determine receipt type.');
     } catch (error) {
-      toast.error("Failed to download receipt. Please try again.")
+      console.error('Receipt generation error:', error);
+      toast.error('Failed to download receipt. Please try again.');
     }
-  }
+  };
 
   const handleSubmitPayment = async () => {
     if (!selectedAgreement) return;
@@ -988,180 +1088,468 @@ const sortedFiltered = [...filtered].sort((a, b) => {
   };  
 // Utility: Build the HTML content for the PDF
 const generatePaymentHistoryHTML = (
-  buyer: string,
-  siteName: string,
+  buyer: Customer,
+  site: string | SitePaymentHistory,
   payments: Payment[],
+  agreement: Agreement,
   logoBase64: string 
 ): string => {
+  // Helper to get site name
+  const getSiteName = (siteData: any): string => {
+    if (!siteData) return 'N/A';
+    if (typeof siteData === 'string') return siteData;
+    return siteData.name || 'N/A';
+  };
+
+  // Helper to get site location
+  const getSiteLocation = (siteData: any): string => {
+    if (!siteData || typeof siteData === 'string') return 'N/A';
+    return siteData.address || siteData.city || 'N/A';
+  };
+
+  // Helper to get land extent
+  const getLandExtent = (siteData: any): string => {
+    if (!siteData || typeof siteData === 'string') return 'N/A';
+    return siteData.landExtent ? `${siteData.landExtent}` : 'N/A';
+  };
+
   return `
   <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Sevenseas Real Estate - Payment History</title>
-<style>
-@page { size: A4; margin: 20mm 12mm 15mm 12mm; }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: Arial, sans-serif; background-color: #FFFFFF; color: #343434; padding: 10mm 12mm; font-size: 12px; line-height: 1.3; }
-.container { max-width: 900px; margin: 0 auto; padding: 12px; background-color: #FFFFFF; box-shadow: 0 2px 6px rgba(52,52,52,0.1); }
-.header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E6B31E; padding-bottom: 8px; margin-bottom: 15px; }
-.logo-container { display: flex; align-items: center; gap: 8px; }
-.logo { width: 75px; height: 50px; object-fit: contain; }
-.company-name h1 { margin: 0; font-size: 18px; font-weight: bold; }
-.company-name p { margin: 0; font-size: 11px; color: #E6B31E; }
-.header-badge { background-color: #343434; color: #FCFAF1; padding: 6px 12px; border-radius: 4px; border: 1px solid #E6B31E; text-align: center; font-size: 11px; }
-.header-badge p { margin: 0; font-weight: bold; }
-.header-badge em { font-style: normal; font-size: 10px; display: block; margin-top: 1px; opacity: 0.9; }
-.title { text-align: center; background-color: #343434; color: #FCFAF1; padding: 10px; margin: 12px 0; font-weight: bold; font-size: 14px; border-radius: 3px; border: 2px solid #E6B31E; }
-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; background-color: #FCFAF1; font-size: 11px; }
-table, th, td { border: 1px solid #CACACA; }
-th { background-color: #E6B31E; color: #FCFAF1; font-weight: bold; text-align: center; padding: 6px; font-size: 11px; }
-td { padding: 6px; font-size: 10.5px; vertical-align: middle; }
-td.num { text-align: right; font-family: "Consolas", monospace; }
-.footer { margin-top: 20px; font-size: 11px; }
-.contact-bar { background-color: #343434; color: #FCFAF1; padding: 8px; text-align: center; border-radius: 4px; margin: 12px 0; font-size: 11px; border: 2px solid #E6B31E; line-height: 1.2; }
-.disclaimer { font-size: 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 5px; color: #343434; }
-.page-break { page-break-before: always; break-before: page; margin-top: 15px; }
-</style>
-</head>
-<body>
-<div class="container">
-
-  <!-- Header -->
-  <div class="header">
-    <div class="logo-container">
-      <img src="${logoBase64}" alt="Sevenseas Logo" class="logo" />
-      <div class="company-name">
-        <h1>Sevenseas</h1>
-        <p>Residence (Pvt) Ltd</p>
+  <html lang="en">
+  <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sevenseas Real Estate - Payment History</title>
+  <style>
+  @page { size: A4; margin: 20mm 12mm 15mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    font-family: Arial, sans-serif; 
+    background-color: #FFFFFF; 
+    color: #343434; 
+    padding: 10mm 12mm; 
+    font-size: 12px; 
+    line-height: 1.3; 
+  }
+  .container { 
+    max-width: 900px; 
+    margin: 0 auto; 
+    padding: 15px; 
+    background-color: #FFFFFF; 
+    box-shadow: 0 2px 8px rgba(52,52,52,0.1); 
+  }
+  .header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    border-bottom: 2px solid #E6B31E; 
+    padding-bottom: 10px; 
+    margin-bottom: 20px; 
+  }
+  .logo-container { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 88px; height: 60px; object-fit: contain; }
+  .company-name h1 { margin: 0; font-size: 22px; font-weight: bold; }
+  .company-name p { margin: 0; font-size: 13px; color: #E6B31E; }
+  .header-badge { 
+    background-color: #343434; 
+    color: #FCFAF1; 
+    padding: 8px 14px; 
+    border-radius: 5px; 
+    border: 1px solid #E6B31E; 
+    text-align: center; 
+    font-size: 12px; 
+  }
+  .header-badge p { margin: 0; font-weight: bold; }
+  .header-badge em { 
+    font-style: normal; 
+    font-size: 11px; 
+    display: block; 
+    margin-top: 2px; 
+    opacity: 0.9; 
+  }
+  .title { 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center; 
+    background-color: #343434; 
+    color: #FCFAF1; 
+    padding: 15px; 
+    margin: 20px 0; 
+    font-weight: bold; 
+    font-size: 18px; 
+    border-radius: 3px; 
+    border: 2px solid #E6B31E;
+    min-height: 50px;
+    line-height: 1.2;
+  }
+  .section-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background-color: #E6B31E;
+    color: #343434;
+    padding: 12px 10px;
+    margin: 15px 0 10px 0;
+    font-weight: bold;
+    border-radius: 3px;
+    min-height: 40px;
+    line-height: 1.2;
+    font-size: 14px;
+  }
+  .section-container {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  .two-column { 
+    display: flex; 
+    gap: 12px; 
+    margin-bottom: 15px; 
+    page-break-inside: avoid; 
+    break-inside: avoid; 
+  }
+  .two-column > table { flex: 1; }
+  table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    margin-bottom: 15px; 
+    background-color: #FCFAF1; 
+    font-size: 13px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  table, th, td { border: 1px solid #CACACA; }
+  th { 
+    background-color: #343434; 
+    color: #FCFAF1; 
+    font-weight: bold; 
+    text-align: center; 
+    padding: 8px; 
+    font-size: 12px; 
+  }
+  td { 
+    padding: 8px; 
+    font-size: 12px; 
+    vertical-align: middle; 
+  }
+  td.num { 
+    text-align: right; 
+    font-family: "Consolas", monospace; 
+  }
+  td.center { 
+    text-align: center; 
+  }
+  .info-table td:first-child {
+    font-weight: bold;
+    background-color: #F5F5F5;
+    width: 40%;
+  }
+  .footer { 
+    margin-top: 25px; 
+    font-size: 12px; 
+  }
+  .contact-bar { 
+    background-color: #343434; 
+    color: #FCFAF1; 
+    padding: 10px; 
+    text-align: center; 
+    border-radius: 5px; 
+    margin: 15px 0; 
+    font-size: 12px; 
+    border: 2px solid #E6B31E; 
+    line-height: 1.4; 
+  }
+  .disclaimer { 
+    font-size: 12px; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-top: 5px; 
+    color: #343434; 
+  }
+  .page-break { 
+    page-break-before: always; 
+    break-before: page; 
+    margin-top: 20px; 
+  }
+  .important-note {
+    font-size: 12px; 
+    font-style: italic; 
+    margin: 10px 0;
+    color: #343434;
+    padding: 8px;
+    background-color: rgba(230, 179, 30, 0.1);
+    border-left: 3px solid #E6B31E;
+  }
+  @media print { 
+    body { background-color: #FCFAF1; } 
+    .page-break { page-break-before: always; }
+    table { page-break-inside: avoid; }
+    .section-title { page-break-after: avoid; }
+    .two-column { page-break-inside: avoid; }
+    .section-container { page-break-inside: avoid; }
+  }
+  body::before { content: ''; display: block; height: 0; visibility: hidden; }
+  .container { position: relative; } /* Ensures relative positioning for absolute elements if any */
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } /* Forces colors in print */
+    .container { box-shadow: none !important; } /* Remove shadows for clean PDF */
+  }
+  </style>
+  </head>
+  <body>
+  <div class="container">
+  
+    <!-- Header -->
+    <div class="header">
+      <div class="logo-container">
+        <img src="${logoBase64}" alt="Sevenseas Logo" class="logo" />
+        <div class="company-name">
+          <h1>sevenseas</h1>
+          <p>Residence (Pvt) Ltd</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <p>Payment History Report</p>
+        <em>Date: ${new Date().toLocaleDateString('en-GB')}</em>
       </div>
     </div>
-    <div class="header-badge">
-      <p>Payment History Report</p>
-      <em>${new Date().toLocaleDateString()}</em>
+  
+    <!-- Title -->
+    <div class="title">Payment History Report</div>
+  
+    <!-- Customer Details -->
+    <div class="section-container">
+      <div class="section-title">Customer Details</div>
+      <table class="info-table">
+        <tbody>
+          <tr>
+            <td><strong>Customer Name</strong></td>
+            <td>${buyer?.fullName || 'N/A'}</td>
+          </tr>
+          <tr>
+            <td><strong>Customer ID</strong></td>
+            <td>${buyer?._id ? `#${buyer._id.toString().slice(-8).toUpperCase()}` : 'N/A'}</td>
+          </tr>
+          <tr>
+            <td><strong>Contact Number</strong></td>
+            <td>${buyer?.mobile || 'N/A'}</td>
+          </tr>
+          <tr>
+            <td><strong>Email Address</strong></td>
+            <td>${buyer?.email || 'N/A'}</td>
+          </tr>
+          <tr>
+            <td><strong>NIC Number</strong></td>
+            <td>${buyer?.nic || 'N/A'}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
+  
+    <!-- Site Details -->
+    <div class="section-container">
+      <div class="section-title">Site Details</div>
+      <div class="two-column">
+        <table class="info-table">
+          <tbody>
+            <tr>
+              <td><strong>Site Name</strong></td>
+              <td>${getSiteName(site)}</td>
+            </tr>
+            <tr>
+              <td><strong>Location</strong></td>
+              <td>${getSiteLocation(site)}</td>
+            </tr>
+            <tr>
+              <td><strong>Land Extent</strong></td>
+              <td>${getLandExtent(site)} Perches</td>
+            </tr>
+          </tbody>
+        </table>
+        <table class="info-table">
+          <tbody>
+            <tr>
+              <td><strong>Agreement ID</strong></td>
+              <td>${agreement?.id ? `#${agreement.id.toString().slice(-8).toUpperCase()}` : 'N/A'}</td>
+            </tr>
+            <tr>
+              <td><strong>Agreement Date</strong></td>
+              <td>${agreement?.createdAt ? new Date(agreement.createdAt).toLocaleDateString('en-GB') : 'N/A'}</td>
+            </tr>
+            <tr>
+              <td><strong>Total Amount</strong></td>
+              <td class="num">${agreement?.totalPayment ? `LKR ${agreement.totalPayment.toLocaleString('en-LK', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : 'N/A'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  
+    <!-- Payment History Table -->
+    <div class="section-container">
+      <div class="section-title">Payment History</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 40px;">#</th>
+            <th>Date</th>
+            <th>Installment</th>
+            <th>Amount (LKR)</th>
+            <th>Method</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${payments.map((p, index) => `
+            <tr>
+              <td class="center" style="font-weight: bold; background-color: #F5F5F5;">${index + 1}</td>
+              <td>${new Date(p.date).toLocaleDateString('en-GB')}</td>
+              <td class="center">${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
+              <td class="num">${p.paymentAmount.toLocaleString('en-LK', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+              <td>${p.paymentMethod.replace(/_/g, ' ')}</td>
+              <td>${p.paymentType}</td>
+              <td class="center">${p.status || 'Pending'}</td>
+              <td>${p.reference || '-'}</td>
+            </tr>`).join('')}
+          <tr style="background-color: #CACACA; font-weight: bold;">
+            <td colspan="3" style="text-align: right; padding-right: 10px;">Total Paid:</td>
+            <td class="num">LKR ${payments.reduce((sum, p) => sum + p.paymentAmount, 0).toLocaleString('en-LK', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+            <td colspan="4"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  
+    <!-- Footer -->
+    <div class="footer">
+      <div class="important-note">
+        <p>Note: This report is prepared for internal use only and should be kept confidential.</p>
+      </div>
+      <div class="contact-bar">
+        <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
+        <strong>BRANCH OFFICE:</strong> No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+        <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+        <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
+      </div>
+      <div class="disclaimer">
+        <div>This is a computer-generated report for internal purposes only</div>
+        <div>Report ID: PH-${Date.now().toString(36).toUpperCase()}</div>
+      </div>
+    </div>
+  
   </div>
-
-  <!-- Title -->
-  <div class="title">Payment History for ${buyer} - ${siteName}</div>
-
-  <!-- Payment Table -->
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Installment</th>
-        <th>Amount (LKR)</th>
-        <th>Method</th>
-        <th>Type</th>
-        <th>Status</th>
-        <th>Agreement ID</th>
-        <th>Reference</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${payments.map((p: Payment) => `
-        <tr>
-          <td>${new Date(p.date).toLocaleString()}</td>
-          <td>${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
-          <td class="num">${p.paymentAmount.toLocaleString()}</td>
-          <td>${p.paymentMethod.replace('_', ' ')}</td>
-          <td>${p.paymentType}</td>
-          <td>${p.status || 'Pending'}</td>
-          <td>${p.agreementId ? `#${p.agreementId.toString().slice(-6)}` : '-'}</td>
-          <td>${p.reference || '-'}</td>
-        </tr>`).join('')}
-    </tbody>
-  </table>
-
-  <!-- Footer -->
-  <div class="footer">
-    <div class="contact-bar">
-      HEAD OFFICE: No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
-      BRANCH OFFICE: No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
-      Contact: 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
-      Email: sevenseasresidence@outlook.com | info@sevenseasislands.lk | Web: www.sevenseasislands.lk
-    </div>
-    <div class="disclaimer">
-      <div>This is a computer-generated report for internal purposes only</div>
-      <div>Report ID: ${Math.random().toString(36).substring(2, 10).toUpperCase()}</div>
-    </div>
-  </div>
-
-      // Mark installment as paid if it's an installment payment
-      // if (selectedInstallment) {
-      //   try {
-      //     const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment)
-      //     if (installmentIndex >= 0) {
-      //       const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
-      //         idx === installmentIndex ? { ...inst, paid: true } : inst
-      //       )
-
-
-      //       const updates: Partial<Agreement> = {
-      //         installments: updatedInstallments,
-      //       }
-
-
-
-      //       await updateAgreement(selectedAgreement.id, updates)
-
-      //       toast.success("Installment marked as paid")
-      //     }
-      //   } catch (error) {
-      //     console.error("Failed to mark installment as paid:", error)
-      //     toast.error("Payment recorded but failed to update installment status. Please check the agreement details.")
-      //   }
-      // }
-</div>
-</body>
-</html>
-`
-}
+  </body>
+  </html>
+  `;
+};
 
 const downloadPaymentHistoryPDF = async () => {
-  if (!selectedAgreementHistory) return
+  if (!selectedAgreementHistory) return;
 
-  const logo = new window.Image()
-logo.src = '/New-Logo.png'
-await new Promise((resolve) => (logo.onload = resolve))
-  const canvasLogo = document.createElement('canvas')
-  canvasLogo.width = logo.width
-  canvasLogo.height = logo.height
-  const ctx = canvasLogo.getContext('2d')
-  if (ctx) ctx.drawImage(logo, 0, 0)
-  const logoBase64 = canvasLogo.toDataURL('image/png')
+  // Load and convert logo to base64 (with error handling)
+  const logo = new window.Image();
+  logo.src = '/New-Logo.png';
+  try {
+    await new Promise((resolve, reject) => {
+      logo.onload = resolve;
+      logo.onerror = () => reject(new Error('Logo failed to load'));
+    });
+  } catch (error) {
+    console.warn('Logo load failed, proceeding without:', error);
+    // Fallback: Use a placeholder or skip base64
+  }
+
+  const canvasLogo = document.createElement('canvas');
+  canvasLogo.width = logo.width || 88; // Fallback dimensions
+  canvasLogo.height = logo.height || 60;
+  const ctx = canvasLogo.getContext('2d');
+  if (ctx && logo.complete) {
+    ctx.drawImage(logo, 0, 0);
+  }
+  const logoBase64 = canvasLogo.toDataURL('image/png');
 
   const paymentsForAgreement = payments.filter(
     (p) =>
       p.agreementId === selectedAgreementHistory.id ||
       p.installmentId === selectedAgreementHistory.id
-  )
+  );
+
+  const buyer = selectedAgreementHistory.buyerId;
+  const site = selectedAgreementHistory.siteId;
 
   const htmlContent = generatePaymentHistoryHTML(
-    selectedAgreementHistory.buyerId.fullName,
-    getSiteName(selectedAgreementHistory.siteId),
+    buyer,
+    site,
     paymentsForAgreement,
+    selectedAgreementHistory,
     logoBase64
-  )
+  );
 
-  const element = document.createElement('div')
-  element.innerHTML = htmlContent
-  document.body.appendChild(element)
+  // Create and style the temporary element
+  const element = document.createElement('div');
+  element.innerHTML = htmlContent;
+  element.style.position = 'absolute'; // Changed from 'fixed' to avoid viewport clipping
+  element.style.top = '-9999px'; // Off-screen instead of opacity 0
+  element.style.left = '0';
+  element.style.width = '210mm'; // A4 width
+  element.style.visibility = 'hidden'; // Invisible but rendered (better than opacity 0)
+  element.style.pointerEvents = 'none';
+  element.style.backgroundColor = '#FCFAF1'; // Force background to match HTML
+  document.body.appendChild(element);
 
-  const opt = {
-    margin: 0,
-    filename: `Payment_History_${selectedAgreementHistory.buyerId.fullName.replace(/\s+/g, "_")}.pdf`,
+  // Longer adaptive delay: Wait for images/tables to load
+  await new Promise((resolve) => {
+    // Poll for rendering completeness (heuristic: check if tables have computed height)
+    const checkRendered = () => {
+      const table = element.querySelector('table');
+      if (table && table.offsetHeight > 0) {
+        resolve(true);
+      } else {
+        setTimeout(checkRendered, 100);
+      }
+    };
+    setTimeout(checkRendered, 500); // Initial 500ms, then poll every 100ms up to ~2s
+  });
+
+  const opt: any = { // Temporarily use 'any' to bypass strict typing if needed, or import Html2PdfOptions
+    margin: [10, 10, 10, 10] as [number, number, number, number], // Explicit tuple type assertion
+    filename: `payment-history-${selectedAgreementHistory.id.slice(-8).toUpperCase()}.pdf`,
     image: { type: 'jpeg' as const, quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" as const },
-  }
+    html2canvas: { 
+      scale: 2, 
+      useCORS: true,
+      allowTaint: true, // Allow cross-origin if needed
+      backgroundColor: '#FCFAF1', // Force non-white background
+      width: 595, // A4 pixels at 72dpi (helps with scaling)
+      height: 842
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: 'a4', 
+      orientation: 'portrait' as const,
+      compress: true
+    },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] as const } // Better page breaks with const assertion
+  };
 
-  html2pdf().set(opt).from(element).save().then(() => {
-    document.body.removeChild(element)
-  })
-}
+  try {
+    await html2pdf().set(opt).from(element).save();
+    toast.success('Payment history downloaded successfully');
+  } catch (error) {
+    console.error('PDF generation error:', error);
+    toast.error('Failed to generate PDF. Check console for details.');
+  } finally {
+    // Clean up
+    if (document.body.contains(element)) {
+      document.body.removeChild(element);
+    }
+  }
+};
 
   if (isLoading) {
     return (
@@ -1705,11 +2093,15 @@ await new Promise((resolve) => (logo.onload = resolve))
                         <>
                           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                             {paginatedPayments.map((payment) => (
-                              <PaymentHistoryCard
-                                key={payment._id}
-                                payment={payment}
-                                onDownloadReceipt={generateReceiptFromPayment}
-                              />
+                             <PaymentHistoryCard
+                             key={payment._id}
+                             payment={payment}
+                             onDownloadReceipt={(p) => {
+                               const agreement = agreements.find(a => a.id === p.agreementId)
+                               if (agreement) generateReceiptFromPayment(p, agreement)
+                               else toast.error("Agreement not found for this payment")
+                             }}
+                           />                           
                             ))}
                           </div>
 
@@ -1921,20 +2313,20 @@ await new Promise((resolve) => (logo.onload = resolve))
                               <CardTitle className="text-xl font-semibold">Payment History</CardTitle>
                               <p className="text-sm text-muted-foreground mt-1">History for {selectedAgreementHistory.buyerId.fullName} — {getSiteName(selectedAgreementHistory.siteId)}</p>
                             </div>
-                            <div className=" pt-4">
-                            <Button
-  variant="outline"
-  onClick={() => downloadPaymentHistoryPDF()}
-  className="mb-4"
->
-  <Download className="h-4 w-4 mr-2" />
-  Download PDF
-</Button>
-</div>
-                            <Button variant="outline" onClick={refreshPayments}>
-                              <History className="h-4 w-4 mr-2" />
-                              Refresh
-                            </Button>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                onClick={downloadPaymentHistoryPDF}
+                                className="mb-4"
+                              >
+                                <Download className="h-4 w-4 mr-2" />
+                                Download PDF
+                              </Button>
+                              <Button variant="outline" onClick={refreshPayments}>
+                                <History className="h-4 w-4 mr-2" />
+                                Refresh
+                              </Button>
+                            </div>
                           </div>
                         </CardHeader>
                         <CardContent className="p-6">
@@ -2046,7 +2438,14 @@ await new Promise((resolve) => (logo.onload = resolve))
                                                 </div>
                                               </RoleGuard>
                                             ) : payment.status === "approved" ? (
-                                              <Button variant="ghost" size="sm" className="h-8 px-2 text-sm text-primary hover:text-primary" onClick={() => generateReceiptFromPayment(payment)}>
+                                              <Button variant="ghost" size="sm" className="h-8 px-2 text-sm text-primary hover:text-primary" onClick={() => {
+                                                if (selectedAgreementHistory) {
+                                                  generateReceiptFromPayment(payment, selectedAgreementHistory)
+                                                } else {
+                                                  toast.error("No agreement selected")
+                                                }
+                                              }}
+                                              >
                                                 <Receipt className="h-4 w-4" />
                                               </Button>
                                             ) : null}

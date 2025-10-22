@@ -222,7 +222,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .company-header {
           position: absolute;
-          top: 85px;
+          top: 105px;
           left: 30px;
           z-index: 10;
         }
@@ -231,7 +231,6 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           font-size: 11px;
           font-weight: 700;
           color: #000;
-          margin-bottom: 4px;
         }
 
         .company-address {
@@ -242,7 +241,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .receipt-header {
           position: absolute;
-          top: 20px;
+          top: 105px;
           right: 30px;
           text-align: right;
           z-index: 10;
@@ -250,26 +249,24 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .receipt-number {
           font-size: 9px;
-          color: #ffffff;
-          margin-bottom: 2px;
+          color: #555;
         }
 
         .receipt-date {
           font-size: 12px;
           font-weight: 600;
-          color: #ffffff;
-          margin-bottom: 6px;
+          color: #444;
         }
 
         .receipt-title {
           font-size: 15px;
-          font-weight: 300;
-          color: #ffffff;
+          font-weight: 800;
+          color: #000;
         }
 
         .content-area {
           position: relative;
-          margin-top: 80px;
+          margin-top: 100px;
           padding: 0 30px;
           z-index: 10;
         }
@@ -282,64 +279,75 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .column {
           flex: 1;
-          background: transparent;
-          border: 1.5px solid #f0f0f0;
+          background: white;
+          border: 1px solid #c0c0c0;
           border-radius: 8px;
-          padding: 12px;
+          padding: 0;
           position: relative;
+          overflow: hidden;
         }
 
         .section-header {
           background: linear-gradient(135deg, #d4a843 0%, #f4d56d 100%);
           color: white;
           padding: 6px 12px;
-          border-radius: 5px;
-          font-size: 11px;
+          border-radius: 6px 6px 0 0;
+          font-size: 12px;
           font-weight: 600;
-          margin-bottom: 10px;
+          margin-bottom: 0;
           display: flex;
           align-items: center;
         }
+        
+        .column-content {
+          padding: 10px 12px;
+        }
 
         .field-label {
-          font-size: 7.5px;
-          color: #666;
+          font-size: 8px;
+          color: #333;
           margin-bottom: 2px;
+          font-weight: 400;
         }
 
         .field-value {
-          font-size: 9px;
+          font-size: 10px;
           color: #000;
-          font-weight: 600;
-          margin-bottom: 8px;
+          font-weight: 700;
+          margin-bottom: 10px;
+          line-height: 1.3;
         }
 
         .payment-section {
           background: linear-gradient(135deg, #d4a843 0%, #f4d56d 100%);
           color: white;
-          padding: 6px 12px;
-          border-radius: 5px 5px 0 0;
-          font-size: 11px;
-          font-weight: 600;
+          padding: 8px 16px;
+          border-radius: 12px 12px 0 0;
+          font-size: 13px;
+          font-weight: 700;
           margin-bottom: 0;
           display: flex;
           align-items: center;
+        }
+
+        .payment-table-wrapper {
+          border: 1px solid #d0d0d0;
+          border-radius: 12px;
+          overflow: hidden;
+          margin-bottom: 15px;
         }
 
         .payment-table {
           width: 100%;
           border-collapse: collapse;
           background: transparent;
-          border-radius: 0 0 8px 8px;
-          overflow: hidden;
-          margin-bottom: 15px;
+          margin: 0;
         }
 
         .payment-table td {
-          padding: 10px 12px;
-          border-bottom: 1px solid #e8e8e8;
-          border-right: 1px solid #000;
-          font-size: 9px;
+          padding: 12px 16px;
+          border-bottom: 1px solid #d0d0d0;
+          font-size: 10px;
           background: transparent;
         }
 
@@ -348,25 +356,27 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         }
 
         .payment-table td:first-child {
-          color: #333;
-          font-weight: 500;
+          color: #555;
+          font-weight: 400;
           width: 60%;
+          border-right: 1px solid #d0d0d0;
         }
 
         .payment-table td:last-child {
           text-align: right;
           color: #000;
-          font-weight: 600;
+          font-weight: 700;
           border-right: none;
         }
 
         .payment-method {
-          background: #f5f5f5;
-          padding: 8px 12px;
+          background: #e8e8e8;
+          padding: 10px 16px;
           text-align: center;
-          margin: 12px 0;
-          border-radius: 5px;
-          font-size: 9px;
+          margin: 15px 0;
+          border-radius: 0;
+          font-size: 10px;
+          font-weight: 400;
         }
 
         .payment-method strong {
@@ -376,30 +386,32 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .dates-section {
           text-align: center;
-          margin: 12px 0;
-          font-size: 9px;
-          line-height: 1.6;
+          margin: 15px 0;
+          font-size: 10px;
+          line-height: 1.8;
+          font-weight: 400;
         }
 
         .dates-section strong {
           color: #000;
-          font-weight: 600;
+          font-weight: 700;
         }
 
         .divider {
           width: 100%;
           height: 1px;
-          background: #d0d0d0;
-          margin: 12px 0;
+          background: #c0c0c0;
+          margin: 15px 0;
         }
 
         .notes {
-          font-size: 7px;
-          line-height: 1.6;
-          color: #555;
+          font-size: 7.5px;
+          line-height: 1;
+          color: #444;
           text-align: center;
-          padding: 0 20px;
+          padding: 0 8px;
           margin-bottom: 20px;
+          font-weight: 400;
         }
 
         .footer {
@@ -468,39 +480,45 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           <div class="two-column">
             <div class="column">
               <div class="section-header">Project Details</div>
-              <div class="field-label">Project Name:</div>
-              <div class="field-value">${paymentData.siteName}</div>
-              <div class="field-label">Lot No:</div>
-              <div class="field-value">${paymentData.lotNumbers.join(', ')}</div>
-              ${paymentData.landExtent ? `
-              <div class="field-label">Land Extent (Perches):</div>
-              <div class="field-value">${paymentData.landExtent.toFixed(2)}</div>
-              ` : ''}
-              ${paymentData.planNo ? `
-              <div class="field-label">Plan No:</div>
-              <div class="field-value">${paymentData.planNo}</div>
-              ` : ''}
+              <div class="column-content">
+                <div class="field-label">Project Name:</div>
+                <div class="field-value">${paymentData.siteName}</div>
+                <div class="field-label">Lot No:</div>
+                <div class="field-value">${paymentData.lotNumbers.join(', ')}</div>
+                ${paymentData.landExtent ? `
+                <div class="field-label">Land Extent (Perches):</div>
+                <div class="field-value">${paymentData.landExtent.toFixed(2)}</div>
+                ` : ''}
+                ${paymentData.planNo ? `
+                <div class="field-label">Plan No:</div>
+                <div class="field-value">${paymentData.planNo}</div>
+                ` : ''}
+              </div>
             </div>
 
             <div class="column">
               <div class="section-header">Customer Details</div>
-              <div class="field-label">Customer Name:</div>
-              <div class="field-value">${paymentData.buyerName}</div>
-              ${paymentData.buyerAddress ? `
-              <div class="field-label">Address:</div>
-              <div class="field-value">${paymentData.buyerAddress}</div>
-              ` : ''}
-              ${paymentData.buyerNIC ? `
-              <div class="field-label">NIC/Passport:</div>
-              <div class="field-value">${paymentData.buyerNIC}</div>
-              ` : ''}
+              <div class="column-content">
+                <div class="field-label">Customer Name:</div>
+                <div class="field-value">${paymentData.buyerName}</div>
+                ${paymentData.buyerAddress ? `
+                <div class="field-label">Address:</div>
+                <div class="field-value">${paymentData.buyerAddress}</div>
+                ` : ''}
+                ${paymentData.buyerNIC ? `
+                <div class="field-label">NIC/Passport:</div>
+                <div class="field-value">${paymentData.buyerNIC}</div>
+                ` : ''}
+              </div>
             </div>
           </div>
 
-          <div class="payment-section">Payment Details</div>
-          <table class="payment-table">
-            ${paymentRows}
-          </table>
+          <div class="payment-table-wrapper">
+            <div class="payment-section">Payment Details</div>
+            <table class="payment-table">
+              ${paymentRows}
+            </table>
+          </div>
 
           ${paymentMethodSection}
           ${datesSection}
