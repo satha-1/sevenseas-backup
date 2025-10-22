@@ -3,704 +3,402 @@ import jsPDF from 'jspdf';
 
 const logo = '/New-Logo.png';
 
-// Professional Installment Payment Receipt Template
-export const generateReceiptHTML = (paymentData: {
-  receiptNumber: string;
-  paymentAmount: number;
-  paymentMethod: string;
-  paymentType: string;
-  paymentDate: Date;
-  buyerName: string;
-  buyerMobile: string;
-  buyerNIC: string;
-  siteName: string;
-  lotNumbers: string[];
-  installmentNumber?: number;
-  notes?: string;
-  buyerEmail: string;
-  buyerAddress: string;
-  landExtent: string;
-  planNo: string;
-  propertyValue: number;
-  reservationFee: number;
-  nonRefundableFee: number;
-  deedNo: string;
-  balancePayable: number;
-  nextDueDate: string | Date;
-  issuedBy: string;
-  salesPerson: string;
-  location: string;
-  agreementType: string;
-  agreementStatus: string;
-  status: string;
-}) => {
-  const formatCurrency = (amount: number) => {
-    return amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
+// Helper formatting functions
+const formatCurrency = (amount: number) =>
+  `LKR ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
+const formatDate = (date: Date | string) =>
+  new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  };
+const formatTime = (date: Date | string) =>
+  new Date(date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+// -------------------- HTML Version --------------------
+export const generateReceiptHTML = (paymentData: any) => {
+  console.log('Generating HTML receipt for:', paymentData);
+  const receiptTitle =
+    paymentData.receiptTitle || (
+      paymentData.paymentType === 'Full Payment'
+        ? 'FULL PAYMENT RECEIPT'
+        : paymentData.installments?.length && paymentData.agreementStatus !== 'Completed'
+        ? 'INSTALLMENT PAYMENT RECEIPT'
+        : 'RESERVATION RECEIPT'
+    );
 
   return `
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
 <style>
-  <meta charset="UTF-8">
   @page { size: A5; margin: 0; }
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Arial', 'Helvetica', sans-serif;
-  color: #000;
-  background: #ffffff;
-  line-height: 1.25;
-}
-
-.receipt-container {
-  width: 148mm;
-  height: 210mm;
-  padding: 6mm;
-  background: white;
-  border: 0.8px solid #000; /* thinner border */
-}
-
-.header {
-  border-bottom: 0.8px solid #F9E79F; /* light gold */
-  padding-bottom: 5px;
-  margin-bottom: 6px;
-}
-
-.company-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 4px;
-}
-
-.company-logo {
-  width: 85px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0.5px solid #000; /* thinner */
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.company-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.company-details {
-  flex: 1;
-  padding-left: 8px;
-}
-
-.company-name {
-  font-size: 14px;
-  font-weight: bold;
-  color: #000;
-  margin-bottom: 2px;
-}
-
-.company-info {
-  font-size: 6.5px;
-  color: #333;
-  line-height: 1.3;
-}
-
-.receipt-title-box {
-  background: #F9E79F; /* light gold */
-  border: 0.5px solid #000; /* thinner */
-  text-align: center;
-  padding: 5px;
-  margin: 5px 0;
-}
-
-.receipt-title {
-  font-size: 12px;
-  font-weight: bold;
-  color: #000;
-  letter-spacing: 0.8px;
-}
-
-.receipt-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  border: 0.5px solid #000; /* thinner */
-  margin: 5px 0;
-  font-size: 7px;
-}
-
-.info-cell {
-  padding: 3px 5px;
-  border: 0.3px solid #000; /* thinner */
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.info-label {
-  font-weight: bold;
-  color: #000;
-}
-
-.info-value {
-  color: #000;
-  text-align: right;
-}
-
-.section-title {
-  background: #F9E79F; /* light gold */
-  border: 0.5px solid #000; /* thinner */
-  padding: 3px 5px;
-  font-size: 8px;
-  font-weight: bold;
-  text-transform: uppercase;
-  margin: 5px 0 0 0;
-}
-
-.details-table {
-  width: 100%;
-  border-collapse: collapse;
-  border: 0.4px solid #000; /* thinner */
-  font-size: 7px;
-  margin-bottom: 5px;
-}
-
-.details-table td {
-  padding: 3px 5px;
-  border: 0.3px solid #000; /* thinner */
-}
-
-.details-table td:first-child {
-  font-weight: bold;
-  width: 38%;
-  background: rgba(249, 231, 159, 0.3); /* light gold highlight */
-}
-
-.payment-summary {
-  width: 100%;
-  border-collapse: collapse;
-  border: 0.4px solid #000; /* thinner */
-  font-size: 7px;
-  margin: 5px 0;
-}
-
-.payment-summary td {
-  padding: 3px 5px;
-  border: 0.3px solid #000; /* thinner */
-}
-
-.payment-summary .label-cell {
-  font-weight: bold;
-  background: rgba(249, 231, 159, 0.3); /* light gold */
-  width: 60%;
-}
-
-.payment-summary .value-cell {
-  text-align: right;
-  font-weight: bold;
-}
-
-.payment-summary .highlight-row {
-  background: #F9E79F; /* light gold */
-  font-weight: bold;
-  font-size: 7.5px;
-}
-
-.terms-box {
-  border: 0.4px solid #000; /* thinner */
-  padding: 5px;
-  margin: 5px 0;
-  background: #fffbeb;
-  font-size: 6.5px;
-  line-height: 1.4;
-}
-
-.terms-title {
-  font-weight: bold;
-  font-size: 8px;
-  margin-bottom: 3px;
-  color: #000;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.terms-list {
-  margin-left: 10px;
-}
-
-.terms-list li {
-  margin: 2px 0;
-}
-
-.bank-details-box {
-  border: 0.4px solid #000; /* thinner */
-  background: #f8f9fa;
-  padding: 6px;
-  margin: 6px 0;
-}
-
-.bank-title {
-  font-size: 8px;
-  font-weight: bold;
-  text-align: center;
-  margin-bottom: 4px;
-  padding-bottom: 3px;
-  border-bottom: 0.5px solid #F9E79F; /* light gold */
-}
-
-.bank-info {
-  font-size: 7px;
-  display: flex;
-  justify-content: space-between;
-  margin: 2px 0;
-}
-
-.bank-label {
-  font-weight: bold;
-}
-
-.signature-section {
-  display: flex;
-  justify-content: center;
-  margin: 8px 0;
-}
-
-.signature-box {
-  border: 0.4px solid #888; /* thinner */
-  padding: 8px;
-  width: 200px;
-  text-align: center;
-}
-
-.seal-box {
-  font-size: 9px;
-  font-weight: bold;
-  color: #666;
-  padding: 20px 0;
-}
-
-.footer {
-  border-top: 0.8px solid #F9E79F; /* light gold */
-  padding-top: 4px;
-  margin-top: 5px;
-}
-
-.footer-info {
-  background: #f8f9fa;
-  border: 0.4px solid #000; /* thinner */
-  padding: 4px 5px;
-  font-size: 6px;
-  text-align: center;
-  line-height: 1.4;
-  margin-bottom: 3px;
-}
-
-.disclaimer {
-  font-size: 5.5px;
-  color: #666;
-  text-align: center;
-  font-style: italic;
-  padding: 2px;
-  border: 0.4px solid #ddd;
-}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: #F9FAFB; line-height:1.4; color:#000; }
+  .receipt-container { width: 148mm; min-height: 210mm; padding: 12.7mm; background: #fff; border-radius:12px; box-shadow:0 3px 8px rgba(0,0,0,0.1); }
+  .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .company-logo { width:85px; height:60px; display:flex; justify-content:center; align-items:center; overflow:hidden; border:0.5px solid #000; flex-shrink:0; }
+  .company-logo img { width:100%; height:100%; object-fit:contain; }
+  .company-details { flex:1; padding-left:8px; }
+  .company-name { font-size:14px; font-weight:bold; margin-bottom:2px; }
+  .company-info { font-size:8px; color:#555; line-height:1.3; }
+  .receipt-title-box { background:#D4AF37; text-align:center; padding:6px; margin:6px 0; border-radius:6px; }
+  .receipt-title { font-size:12px; font-weight:bold; color:#000; letter-spacing:0.8px; }
+  .section { margin-bottom:10px; }
+  .section-title { font-size:9px; font-weight:bold; color:#000; border-bottom:2px solid #D4AF37; padding-bottom:2px; margin-bottom:4px; }
+  .section-grid { display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:8px; }
+  .info-box { display:flex; justify-content:space-between; padding:4px; background:#F3F4F6; border-radius:4px; }
+  .highlight { background:#D4AF37; color:#000; font-weight:bold; padding:4px; border-radius:4px; margin-top:4px; display:flex; justify-content:space-between; }
+  .notes-box { background:#F3F4F6; padding:6px; border-radius:6px; font-size:8px; margin-top:6px; }
+  .bank-details { background:#2d2d2d; padding:8px; border-radius:6px; margin:10px 0; }
+  .bank-title { font-size:9px; font-weight:bold; color:#D4AF37; text-align:center; margin-bottom:4px; border-bottom:1px solid #D4AF37; padding-bottom:2px; }
+  .bank-row { display:flex; justify-content:space-between; font-size:8px; color:#e0e0e0; margin:2px 0; }
+  .bank-label { font-weight:bold; color:#F9E79F; }
+  .terms-box { background:#F3F4F6; padding:6px; border-radius:6px; margin-top:6px; border-left:3px solid #D4AF37; }
+  .terms-title { font-size:8px; font-weight:bold; margin-bottom:4px; }
+  .terms-list { font-size:8px; color:#555; padding-left:12px; }
+  .terms-list li { margin:2px 0; }
+  .footer { font-size:6px; color:#555; text-align:center; margin-top:8px; line-height:1.3; border-top:1px solid #D4AF37; padding-top:6px; }
 </style>
 </head>
 <body>
-  <div class="receipt-container">
-    <div class="header">
-      <div class="company-header">
-        <div class="company-logo">
-          <img src="${logo}" alt="Company Logo" onerror="this.style.display='none'" />
-        </div>
-        <div class="company-details">
-          <div class="company-name">SEVENSEAS RESIDENCE (PVT) LTD</div>
-          <div class="company-info">
-            <div>No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe</div>
-            <div>Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk</div>
-            <div>Web: www.sevenseasland.lk</div>
-          </div>
-        </div>
-      </div>
+<div class="receipt-container">
+  <div class="header">
+    <div class="company-logo">
+      <img src="${logo}" alt="Logo" onerror="this.style.display='none'" />
     </div>
-
-    <div class="receipt-title-box">
-      <div class="receipt-title">INSTALLMENT PAYMENT RECEIPT</div>
-    </div>
-
-    <div class="receipt-info-grid">
-      <div class="info-cell">
-        <span class="info-label">Receipt No</span>
-        <span class="info-value">: ${paymentData.receiptNumber}</span>
-      </div>
-      <div class="info-cell">
-        <span class="info-label">Date</span>
-        <span class="info-value">: ${formatDate(paymentData.paymentDate)}</span>
-      </div>
-      <div class="info-cell" style="grid-column: 1 / -1;">
-        <span class="info-label">Date & Time</span>
-        <span class="info-value">: ${formatDate(paymentData.paymentDate)} ${formatTime(paymentData.paymentDate)}</span>
-      </div>
-    </div>
-
-    <div class="section-title">Customer Details</div>
-    <table class="details-table">
-      <tr><td>Customer Name</td><td>${paymentData.buyerName}</td></tr>
-      <tr><td>NIC / Passport No</td><td>${paymentData.buyerNIC}</td></tr>
-      <tr><td>Mobile Number</td><td>${paymentData.buyerMobile}</td></tr>
-      <tr><td>Email</td><td>${paymentData.buyerEmail || 'N/A'}</td></tr>
-      <tr><td>Address</td><td>${paymentData.buyerAddress || 'N/A'}</td></tr>
-    </table>
-
-    <div class="section-title">Property Details</div>
-    <table class="details-table">
-      <tr><td>Project Name</td><td>${paymentData.siteName}</td></tr>
-      <tr><td>Lot No</td><td>${paymentData.lotNumbers.join(', ')}</td></tr>
-      <tr><td>Land Extent</td><td>${paymentData.landExtent || 'N/A'}</td></tr>
-      <tr><td>Plan No</td><td>${paymentData.planNo || 'N/A'}</td></tr>
-    </table>
-
-    <div class="section-title">Installment Payment Details</div>
-    <table class="payment-summary">
-      ${paymentData.installmentNumber ? `<tr><td class="label-cell">Installment Number</td><td class="value-cell">Installment ${paymentData.installmentNumber}</td></tr>` : ''}
-      <tr><td class="label-cell">Payment Method</td><td class="value-cell">${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</td></tr>
-      <tr><td class="label-cell">Paid Amount (LKR)</td><td class="value-cell">${formatCurrency(paymentData.paymentAmount)}</td></tr>
-      <tr><td class="label-cell">Total Property Value (LKR)</td><td class="value-cell">${formatCurrency(paymentData.propertyValue || 0)}</td></tr>
-      <tr><td class="label-cell">Non-Refundable Amount (LKR)</td><td class="value-cell">${formatCurrency(paymentData.nonRefundableFee || 0)}</td></tr>
-      <tr class="highlight-row"><td class="label-cell">Balance Payable (LKR)</td><td class="value-cell">${formatCurrency(paymentData.balancePayable || 0)}</td></tr>
-      <tr><td class="label-cell">Next Due Date</td><td class="value-cell">${paymentData.nextDueDate}</td></tr>
-    </table>
-
-    <div class="section-title">Issued By (Salesperson Details)</div>
-    <table class="details-table">
-      <tr><td>Issued By</td><td>${paymentData.salesPerson || 'N/A'}</td></tr>
-      <tr><td>Salesperson ID</td><td>${paymentData.issuedBy || paymentData.salesPerson || 'N/A'}</td></tr>
-      <tr><td>Location</td><td>${paymentData.location || paymentData.siteName}</td></tr>
-    </table>
-
-    <div class="bank-details-box">
-      <div class="bank-title">Digital Bank Account Details</div>
-      <div class="bank-info"><span class="bank-label">Bank Account Number :</span><span>107000526044</span></div>
-      <div class="bank-info"><span class="bank-label">Bank/ Branch Name :</span><span>DFCC Bank/ Gampaha</span></div>
-      <div class="bank-info"><span class="bank-label">Beneficiary Name :</span><span>Sevenseas Real Estate (Pvt) Ltd</span></div>
-    </div>
-
-    ${paymentData.notes ? `
-    <div class="terms-box">
-      <div class="terms-title">Additional Notes</div>
-      <div style="margin-top: 3px;">${paymentData.notes}</div>
-    </div>` : ''}
-
-    <div class="terms-box">
-      <div class="terms-title">Terms & Conditions</div>
-      <ol class="terms-list">
-        <li>This receipt acknowledges the installment payment for the above property.</li>
-        <li>All payments must be made to the official company bank account.</li>
-        <li>Please keep this receipt for future reference.</li>
-      </ol>
-    </div>
-
-    <div class="signature-section">
-      <div class="signature-box">
-        <div class="seal-box">COMPANY<br>SEAL</div>
-      </div>
-    </div>
-
-    <div class="footer">
-      <div class="footer-info">
-        <strong>Issued by Sevenseas Residence (PVT) Ltd</strong> | www.sevenseasland.lk<br>
+    <div class="company-details">
+      <div class="company-name">SEVENSEAS RESIDENCE (PVT) LTD</div>
+      <div class="company-info">
         No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe<br>
-        Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk
-      </div>
-      <div class="disclaimer">
-        Receipt ID: ${paymentData.receiptNumber} | Generated: ${formatDate(new Date())} ${formatTime(new Date())}
+        Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk<br>
+        Web: www.sevenseasland.lk
       </div>
     </div>
   </div>
+
+  <div class="receipt-title-box">
+    <div class="receipt-title">${receiptTitle}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Receipt Info</div>
+    <div class="section-grid">
+      <div class="info-box"><span>Receipt No</span><span>${paymentData.receiptNumber}</span></div>
+      <div class="info-box"><span>Date</span><span>${formatDate(paymentData.paymentDate)}</span></div>
+      <div class="info-box" style="grid-column: 1 / -1;"><span>Date & Time</span><span>${formatDate(paymentData.paymentDate)} ${formatTime(paymentData.paymentDate)}</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Customer Details</div>
+    <div class="section-grid">
+      <div class="info-box"><span>Customer Name</span><span>${paymentData.buyerName}</span></div>
+      <div class="info-box"><span>NIC / Passport</span><span>${paymentData.buyerNIC}</span></div>
+      <div class="info-box"><span>Mobile</span><span>${paymentData.buyerMobile}</span></div>
+      ${paymentData.buyerEmail ? `<div class="info-box"><span>Email</span><span>${paymentData.buyerEmail}</span></div>` : ''}
+      ${paymentData.buyerAddress ? `<div class="info-box" style="grid-column: 1 / -1;"><span>Address</span><span>${paymentData.buyerAddress}</span></div>` : ''}
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Property Details</div>
+    <div class="section-grid">
+      <div class="info-box"><span>Project Name</span><span>${paymentData.siteName}</span></div>
+      <div class="info-box"><span>Lot No</span><span>${paymentData.lotNumbers.join(', ')}</span></div>
+      ${paymentData.landExtent ? `<div class="info-box"><span>Land Extent</span><span>${paymentData.landExtent}</span></div>` : ''}
+      ${paymentData.planNo ? `<div class="info-box"><span>Plan No</span><span>${paymentData.planNo}</span></div>` : ''}
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Payment Details</div>
+    <div class="section-grid">
+      ${paymentData.installmentNumber ? `<div class="info-box"><span>Installment Number</span><span>Installment ${paymentData.installmentNumber}</span></div>` : ''}
+      <div class="info-box"><span>Payment Method</span><span>${paymentData.paymentMethod.replace('_',' ').toUpperCase()}</span></div>
+      ${paymentData.chequeNo ? `<div class="info-box"><span>Cheque No</span><span>${paymentData.chequeNo}</span></div>` : ''}
+      ${paymentData.bankReference ? `<div class="info-box"><span>Bank Reference</span><span>${paymentData.bankReference}</span></div>` : ''}
+      <div class="info-box"><span>Paid Amount</span><span>${formatCurrency(paymentData.paymentAmount)}</span></div>
+      <div class="info-box"><span>Total Property Value</span><span>${formatCurrency(paymentData.propertyValue || 0)}</span></div>
+      <div class="info-box"><span>Non-Refundable Amount</span><span>${formatCurrency(paymentData.nonRefundableFee || 0)}</span></div>
+      <div class="highlight"><span>Balance Payable</span><span>${formatCurrency(paymentData.balancePayable || 0)}</span></div>
+      <div class="info-box"><span>Next Due Date</span><span>${paymentData.nextDueDate ? formatDate(paymentData.nextDueDate) : 'N/A'}</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Issued By (Salesperson Details)</div>
+    <div class="section-grid">
+      <div class="info-box"><span>Issued By</span><span>${paymentData.salesPerson || 'N/A'}</span></div>
+      <div class="info-box"><span>Salesperson ID</span><span>${paymentData.issuedBy || paymentData.salesPerson || 'N/A'}</span></div>
+      <div class="info-box"><span>Location</span><span>${paymentData.location || paymentData.siteName}</span></div>
+    </div>
+  </div>
+
+  <div class="bank-details">
+    <div class="bank-title">Digital Bank Account Details</div>
+    <div class="bank-row"><span class="bank-label">Bank Account Number</span><span>107000526044</span></div>
+    <div class="bank-row"><span class="bank-label">Bank/ Branch Name</span><span>DFCC Bank/ Gampaha</span></div>
+    <div class="bank-row"><span class="bank-label">Beneficiary Name</span><span>Sevenseas Real Estate (Pvt) Ltd</span></div>
+  </div>
+
+  ${paymentData.notes ? `<div class="notes-box"><strong>Notes:</strong> ${paymentData.notes}</div>` : ''}
+
+  <div class="terms-box">
+    <div class="terms-title">Terms & Conditions</div>
+    <ul class="terms-list">
+      <li>This receipt acknowledges the installment payment for the above property.</li>
+      <li>All payments must be made to the official company bank account.</li>
+      <li>Please keep this receipt for future reference.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    Sevenseas Residence (PVT) Ltd • No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe • Hotline: +94 117 65 56 66 • Email: info@sevenseasland.lk<br>
+    Receipt ID: ${paymentData.receiptNumber} | Generated: ${formatDate(new Date())} ${formatTime(new Date())}
+  </div>
+</div>
 </body>
-</html>`;
+</html>
+  `;
 };
 
-// Generate receipt canvas with async logo loading
-export const generateReceiptCanvas = async (paymentData: any): Promise<HTMLCanvasElement> => {
+// Polyfill for roundRect if not supported
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x: number, y: number, w: number, h: number, r: number) {
+    if (r === undefined) r = 0;
+    this.beginPath();
+    this.moveTo(x + r, y);
+    this.lineTo(x + w - r, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r);
+    this.lineTo(x + w, y + h - r);
+    this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    this.lineTo(x + r, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r);
+    this.lineTo(x, y + r);
+    this.quadraticCurveTo(x, y, x + r, y);
+    this.closePath();
+  };
+}
+
+export const generateReceiptCanvasFixed = async (paymentData: any): Promise<HTMLCanvasElement> => {
   const canvas = document.createElement('canvas');
-  canvas.width = 874;
-  canvas.height = 1240;
   const ctx = canvas.getContext('2d')!;
+  if (!ctx) throw new Error('Failed to get 2D context');
+
+  const pageWidth = 874;
+  const margin = 40;
+  const contentWidth = pageWidth - margin * 2;
+  const rowHeight = 24;
+  const sectionGap = 20;
 
   const formatCurrency = (amount: number) =>
-    amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const formatDate = (date: Date) =>
+    `LKR ${amount?.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}`;
+  const formatDate = (date: Date | string) =>
     new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  const formatTime = (date: Date) =>
+  const formatTime = (date: Date | string) =>
     new Date(date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true });
 
+  const receiptTitle =
+    paymentData.receiptTitle || (
+      paymentData.paymentType === 'Full Payment'
+        ? 'FULL PAYMENT RECEIPT'
+        : paymentData.installments?.length && paymentData.agreementStatus !== 'Completed'
+        ? 'INSTALLMENT PAYMENT RECEIPT'
+        : 'RESERVATION RECEIPT'
+    );
+
+  // Estimate dynamic height
+  let yEstimate = margin + 150; // header + title
+  if (paymentData.notes) yEstimate += Math.ceil(paymentData.notes.length / 40) * 14 + 30;
+  if (paymentData.buyerAddress) yEstimate += Math.ceil(paymentData.buyerAddress.length / 40) * 14 + 10;
+  const footerHeight = 60;
+  canvas.width = pageWidth;
+  canvas.height = yEstimate + footerHeight;
+
   // Background
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#F9FAFB';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Outer border
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1.2; 
-  ctx.strokeRect(20, 20, 834, 1200);
+  // Card background
+  ctx.fillStyle = '#fff';
+  ctx.roundRect(margin, margin, contentWidth, canvas.height - 2 * margin, 12);
+  ctx.fill();
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
-  let y = 40;
+  let y = margin + 20;
 
-  // Logo
+  // Draw logo
   const logoImg = new Image();
   logoImg.crossOrigin = 'anonymous';
   logoImg.src = logo;
-
   try {
     await new Promise((resolve, reject) => {
       logoImg.onload = resolve;
       logoImg.onerror = reject;
       setTimeout(reject, 3000);
     });
-    ctx.drawImage(logoImg, 45, y, 85, 60);
+    ctx.drawImage(logoImg, margin + 10, y, 85, 60);
   } catch {
     ctx.fillStyle = '#1e40af';
-    ctx.fillRect(45, y, 85, 60);
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 0.8;
-    ctx.strokeRect(45, y, 85, 60);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 26px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('SS', 87, y + 38);
+    ctx.fillRect(margin + 10, y, 85, 60);
   }
 
-  // Company Info
+  // Company text
   ctx.fillStyle = '#000';
   ctx.textAlign = 'left';
   ctx.font = 'bold 15px Arial';
-  ctx.fillText('SEVENSEAS RESIDENCE (PVT) LTD', 140, y + 18);
+  ctx.fillText('SEVENSEAS RESIDENCE (PVT) LTD', margin + 110, y + 18);
   ctx.font = '9px Arial';
-  ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', 140, y + 35);
-  ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk | Web: www.sevenseasland.lk', 140, y + 50);
+  ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', margin + 110, y + 35);
+  ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk | Web: www.sevenseasland.lk', margin + 110, y + 50);
+  y += 80;
 
-  y += 70;
-
-  // Separator line
+  // Receipt title box
+  const titleHeight = 35;
+  ctx.fillStyle = '#D4AF37';
+  ctx.roundRect(margin + 5, y, contentWidth - 10, titleHeight, 6);
+  ctx.fill();
   ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(50, y);
-  ctx.lineTo(824, y);
-  ctx.stroke();
-
-  y += 25;
-
-  // Receipt Title
-  ctx.fillStyle = '#f9e79f';
-  ctx.fillRect(45, y, 784, 30);
-  ctx.lineWidth = 0.8;
-  ctx.strokeRect(45, y, 784, 30);
+  ctx.strokeRect(margin + 5, y, contentWidth - 10, titleHeight);
   ctx.fillStyle = '#000';
   ctx.font = 'bold 15px Arial';
   ctx.textAlign = 'center';
-  ctx.fillText('INSTALLMENT PAYMENT RECEIPT', 437, y + 20);
-  y += 45;
+  ctx.fillText(receiptTitle, pageWidth / 2, y + titleHeight / 2 + 5);
+  y += titleHeight + 15;
 
-  // Info Cell Helper
-  const drawInfoCell = (x: number, y: number, w: number, h: number, label: string, value: string) => {
-    ctx.lineWidth = 0.6;
-    ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 9px Arial';
-    ctx.textAlign = 'left';
-    ctx.fillText(label, x + 6, y + 14);
-    ctx.font = '9px Arial';
-    ctx.textAlign = 'right';
-    ctx.fillText(value, x + w - 6, y + 14);
-  };
-
-  drawInfoCell(45, y, 392, 22, 'Receipt No', paymentData.receiptNumber);
-  drawInfoCell(437, y, 392, 22, 'Date', formatDate(paymentData.paymentDate));
-  y += 22;
-  drawInfoCell(45, y, 784, 22, 'Date & Time', `${formatDate(paymentData.paymentDate)} ${formatTime(paymentData.paymentDate)}`);
-  y += 35;
-
-  // Section Title Helper
-  const drawSectionTitle = (title: string) => {
-    ctx.fillStyle = '#f9e79f';
-    ctx.fillRect(45, y, 784, 20);
-    ctx.lineWidth = 0.6;
-    ctx.strokeRect(45, y, 784, 20);
+  // Draw section titles
+  const drawSection = (title: string) => {
+    ctx.fillStyle = '#D4AF37';
+    ctx.roundRect(margin + 5, y, contentWidth - 10, rowHeight, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(margin + 5, y, contentWidth - 10, rowHeight);
     ctx.fillStyle = '#000';
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText(title, 55, y + 14);
-    y += 22;
+    ctx.fillText(title, margin + 15, y + 16);
+    y += rowHeight + 6;
   };
 
-  // Row Helper
-  const drawRow = (label: string, value: string) => {
-    ctx.fillStyle = '#f9e79f';
-    ctx.fillRect(45, y, 300, 20);
-    ctx.lineWidth = 0.5;
-    ctx.strokeRect(45, y, 300, 20);
-    ctx.strokeRect(345, y, 484, 20);
+  const drawInfo = (label: string, value?: string, highlight = false) => {
+    ctx.fillStyle = highlight ? '#D4AF37' : '#F3F4F6';
+    ctx.roundRect(margin + 5, y, contentWidth - 10, rowHeight, 4);
+    ctx.fill();
+    ctx.strokeStyle = highlight ? '#000' : '#D1D5DB';
+    ctx.strokeRect(margin + 5, y, contentWidth - 10, rowHeight);
     ctx.fillStyle = '#000';
     ctx.font = '8.5px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText(label, 55, y + 13);
-    ctx.fillText(value || 'N/A', 355, y + 13);
-    y += 20;
+    ctx.fillText(label, margin + 15, y + 16);
+    ctx.textAlign = 'right';
+    ctx.fillText(value || 'N/A', pageWidth - margin - 15, y + 16);
+    y += rowHeight;
   };
 
-  // Customer Details
-  drawSectionTitle('CUSTOMER DETAILS');
-  drawRow('Customer Name', paymentData.buyerName);
-  drawRow('NIC / Passport No', paymentData.buyerNIC);
-  drawRow('Mobile Number', paymentData.buyerMobile);
-  drawRow('Email', paymentData.buyerEmail);
-  drawRow('Address', paymentData.buyerAddress);
-  y += 10;
+  // Helper for wrapped text
+  const drawWrapped = (label: string, text: string) => {
+    const maxWidth = contentWidth - 30;
+    ctx.font = '8px Arial';
+    ctx.fillStyle = '#000';
+    let words = text.split(' ');
+    let line = '';
+    let firstLine = true;
+    for (let i = 0; i < words.length; i++) {
+      let testLine = line + words[i] + ' ';
+      if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+        if (firstLine) {
+          ctx.fillText(`${label}: ${line}`, margin + 15, y + 16);
+          firstLine = false;
+        } else {
+          ctx.fillText(line, margin + 15, y + 16);
+        }
+        line = words[i] + ' ';
+        y += 14;
+      } else {
+        line = testLine;
+      }
+    }
+    if (firstLine) ctx.fillText(`${label}: ${line}`, margin + 15, y + 16);
+    else ctx.fillText(line, margin + 15, y + 16);
+    y += 14;
+  };
 
-  // Property Details
-  drawSectionTitle('PROPERTY DETAILS');
-  drawRow('Project Name', paymentData.siteName);
-  drawRow('Lot No', paymentData.lotNumbers.join(', '));
-  drawRow('Land Extent', paymentData.landExtent);
-  drawRow('Plan No', paymentData.planNo);
-  y += 10;
+  // Receipt Info
+  drawSection('RECEIPT INFO');
+  drawInfo('Receipt No', paymentData.receiptNumber);
+  drawInfo('Date', formatDate(paymentData.paymentDate));
+  drawInfo('Date & Time', `${formatDate(paymentData.paymentDate)} ${formatTime(paymentData.paymentDate)}`);
 
-  // Payment Details
-  drawSectionTitle('INSTALLMENT PAYMENT DETAILS');
-  if (paymentData.installmentNumber) drawRow('Installment Number', `Installment ${paymentData.installmentNumber}`);
-  drawRow('Payment Method', paymentData.paymentMethod.replace('_', ' ').toUpperCase());
-  drawRow('Paid Amount (LKR)', formatCurrency(paymentData.paymentAmount));
-  drawRow('Total Property Value (LKR)', formatCurrency(paymentData.propertyValue || 0));
-  drawRow('Non-Refundable Amount (LKR)', formatCurrency(paymentData.nonRefundableFee || 0));
-  drawRow('Balance Payable (LKR)', formatCurrency(paymentData.balancePayable || 0));
-  drawRow('Next Due Date', paymentData.nextDueDate);
-  y += 10;
+  // Customer
+  drawSection('CUSTOMER DETAILS');
+  drawInfo('Customer Name', paymentData.buyerName);
+  drawInfo('NIC / Passport', paymentData.buyerNIC);
+  drawInfo('Mobile', paymentData.buyerMobile);
+  if (paymentData.buyerEmail) drawInfo('Email', paymentData.buyerEmail);
+  if (paymentData.buyerAddress) drawWrapped('Address', paymentData.buyerAddress);
+
+  // Property
+  drawSection('PROPERTY DETAILS');
+  drawInfo('Project Name', paymentData.siteName);
+  drawInfo('Lot No', paymentData.lotNumbers.join(', '));
+  if (paymentData.landExtent) drawInfo('Land Extent', paymentData.landExtent);
+  if (paymentData.planNo) drawInfo('Plan No', paymentData.planNo);
+
+  // Payment
+  drawSection('PAYMENT DETAILS');
+  if (paymentData.installmentNumber) drawInfo('Installment Number', `Installment ${paymentData.installmentNumber}`);
+  drawInfo('Payment Method', paymentData.paymentMethod.replace('_', ' ').toUpperCase());
+  if (paymentData.chequeNo) drawInfo('Cheque No', paymentData.chequeNo);
+  if (paymentData.bankReference) drawInfo('Bank Reference', paymentData.bankReference);
+  drawInfo('Paid Amount', formatCurrency(paymentData.paymentAmount));
+  drawInfo('Total Property Value', formatCurrency(paymentData.propertyValue || 0));
+  drawInfo('Non-Refundable Amount', formatCurrency(paymentData.nonRefundableFee || 0));
+  drawInfo('Balance Payable', formatCurrency(paymentData.balancePayable || 0), true);
+  drawInfo('Next Due Date', paymentData.nextDueDate ? formatDate(paymentData.nextDueDate) : 'N/A');
 
   // Issued By
-  drawSectionTitle('ISSUED BY (SALESPERSON DETAILS)');
-  drawRow('Issued By', paymentData.salesPerson);
-  drawRow('Salesperson ID', paymentData.issuedBy || paymentData.salesPerson);
-  drawRow('Location', paymentData.location || paymentData.siteName);
-  y += 10;
+  drawSection('ISSUED BY (SALESPERSON DETAILS)');
+  drawInfo('Issued By', paymentData.salesPerson || 'N/A');
+  drawInfo('Salesperson ID', paymentData.issuedBy || paymentData.salesPerson || 'N/A');
+  drawInfo('Location', paymentData.location || paymentData.siteName);
 
-  // Bank Details
-  ctx.fillStyle = '#f9e79f';
-  ctx.fillRect(45, y, 784, 75);
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(45, y, 784, 75);
-  ctx.fillStyle = '#000';
-  ctx.font = 'bold 10px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('Digital Bank Account Details', 437, y + 15);
-  ctx.font = '9px Arial';
-  ctx.textAlign = 'left';
-  ctx.fillText('Bank Account Number : 107000526044', 60, y + 32);
-  ctx.fillText('Bank / Branch Name : DFCC Bank / Gampaha', 60, y + 48);
-  ctx.fillText('Beneficiary Name : Sevenseas Real Estate (Pvt) Ltd', 60, y + 64);
-  y += 85;
-
-  // Additional Notes
+  // Notes
   if (paymentData.notes) {
-    ctx.fillStyle = '#f9e79f';
-    ctx.fillRect(45, y, 784, 50);
-    ctx.lineWidth = 0.6;
-    ctx.strokeRect(45, y, 784, 50);
-    ctx.fillStyle = '#000';
-    ctx.font = '8.5px Arial';
-    ctx.textAlign = 'left';
-    const notesLines = paymentData.notes.match(/.{1,100}/g) || [];
-    notesLines.forEach(
-      (line: string, index: number) => ctx.fillText(line, 60, y + 20 + index * 12)
-    );
-    y += 60;
+    drawSection('NOTES');
+    drawWrapped('', paymentData.notes);
   }
 
-  // Terms & Conditions
-  const terms = [
-    'This receipt acknowledges the installment payment for the above property.',
-    'All payments must be made to the official company bank account.',
-    'Please keep this receipt for future reference.',
-  ];
-  ctx.fillStyle = '#f9e79f';
-  ctx.fillRect(45, y, 784, 70);
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(45, y, 784, 70);
-  ctx.fillStyle = '#000';
-  ctx.font = '8px Arial';
-  ctx.textAlign = 'left';
-  terms.forEach((t, i) => ctx.fillText(`${i + 1}. ${t}`, 60, y + 20 + i * 15));
-  y += 150;
-
-  // Company Seal
-  const sealWidth = 230;
-  const sealX = (canvas.width - sealWidth) / 2;
-  ctx.strokeStyle = '#888';
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(sealX, y, sealWidth, 60);
-  ctx.font = '8.5px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#000';
-  ctx.fillText('COMPANY SEAL', sealX + sealWidth / 2, y + 35);
-
-  y = 1140;
-
-  // Footer
-  ctx.fillStyle = '#f9e79f';
-  ctx.fillRect(45, y, 784, 55);
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(45, y, 784, 55);
-  ctx.fillStyle = '#000';
-  ctx.font = '8px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('Issued by Sevenseas Residence (PVT) Ltd | www.sevenseasland.lk', 437, y + 15);
-  ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', 437, y + 30);
-  ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk', 437, y + 45);
-
-  y += 60;
+  // Footer line
   ctx.font = '7px Arial';
-  ctx.fillStyle = '#666';
+  ctx.strokeStyle = '#D4AF37';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(margin, y);
+  ctx.lineTo(pageWidth - margin, y);
+  ctx.stroke();
+  y += 10;
+
+  ctx.fillStyle = '#555';
+  ctx.textAlign = 'center';
   ctx.fillText(
-    `Receipt ID: ${paymentData.receiptNumber} | Generated: ${formatDate(new Date())} ${formatTime(new Date())}`,
-    437,
-    y + 10
+    `Sevenseas Residence (PVT) Ltd • Receipt ID: ${paymentData.receiptNumber} • Generated: ${formatDate(new Date())} ${formatTime(new Date())}`,
+    pageWidth / 2,
+    y
   );
 
   return canvas;
 };
 
 
+// -------------------- Download PDF --------------------
 export const downloadInstallmentReceiptCanvas = async (
   paymentData: any,
   filename: string = 'installment-receipt'
 ) => {
   try {
-    const canvas = await generateReceiptCanvas(paymentData);
+    const canvas = await generateReceiptCanvasFixed(paymentData);
     const imageData = canvas.toDataURL('image/png', 0.95);
 
     const pdf = new jsPDF({
@@ -709,7 +407,9 @@ export const downloadInstallmentReceiptCanvas = async (
       format: 'a5',
     });
 
-    pdf.addImage(imageData, 'PNG', 0, 0, 148, 210);
+    const a5Width = 148;
+    const heightMm = (canvas.height / canvas.width) * a5Width;
+    pdf.addImage(imageData, 'PNG', 0, 0, a5Width, heightMm);
     pdf.save(`${filename}.pdf`);
   } catch (error) {
     console.error('PDF generation error:', error);
