@@ -14,6 +14,7 @@ export interface Payment {
   updatedAt?: string
   createdBy?: string
   installmentValue?: number
+  reference?: string
 }
 
 export interface CreatePaymentRequest {
@@ -27,4 +28,5 @@ export interface CreatePaymentRequest {
   file?: File // Updated to match backend field name
   referenceNumber?: string | null
   status?: "pending" | "approved" | "rejected"
+  reference?: string
 }
