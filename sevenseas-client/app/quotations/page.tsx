@@ -12,6 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { format } from 'date-fns'
 import { useState } from 'react'
 
+import { Download } from 'lucide-react'
+import { handleDownloadQuotation } from './handleDownload'
+
 const QuotationPage = () => {
   const { agreements, isLoading } = useAgreements()
 
@@ -78,7 +81,12 @@ const QuotationPage = () => {
                           <p className="text-sm">Site: {typeof a.siteId === 'string' ? a.siteId : a.siteId?.name || 'N/A'}</p>
                           <p className="text-sm font-medium">LKR {a.totalPayment?.toLocaleString?.() || '0'}</p>
                           <div className="mt-3">
-                            <Button size="sm" onClick={() => setOpenAgreement(a)}>View Details</Button>
+                              <div className="flex items-center gap-2">
+                                <Button size="sm" onClick={() => setOpenAgreement(a)}>View Details</Button>
+                                <Button size="sm" variant="outline" onClick={() => handleDownloadQuotation(a)}>
+                                  Download Quotation
+                                </Button>
+                              </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -105,7 +113,12 @@ const QuotationPage = () => {
                           <p className="text-sm">Site: {typeof a.siteId === 'string' ? a.siteId : a.siteId?.name || 'N/A'}</p>
                           <p className="text-sm font-medium">LKR {a.totalPayment?.toLocaleString?.() || '0'}</p>
                           <div className="mt-3">
-                            <Button size="sm" onClick={() => setOpenAgreement(a)}>View Details</Button>
+                            <div className="flex items-center gap-2">
+                              <Button size="sm" onClick={() => setOpenAgreement(a)}>View Details</Button>
+                              <Button size="sm" variant="outline" onClick={() => handleDownloadQuotation(a)}>
+                                Download Quotation
+                              </Button>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -163,7 +176,13 @@ const QuotationPage = () => {
               )}
 
               <DialogFooter>
-                <Button onClick={() => setOpenAgreement(null)}>Close</Button>
+                <div className="flex gap-2">
+                  <Button onClick={() => setOpenAgreement(null)}>Close</Button>
+                  <Button variant="outline" onClick={() => openAgreement && handleDownloadQuotation(openAgreement)}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Download Quotation
+                  </Button>
+                </div>
               </DialogFooter>
             </DialogContent>
           </Dialog>
