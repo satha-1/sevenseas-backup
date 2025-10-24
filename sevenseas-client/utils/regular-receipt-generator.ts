@@ -35,6 +35,10 @@ export interface PaymentData {
   arrears?: number;
   reference?: string;
   installmentNumber?: number;
+  mobile?: string;
+  propertyTotalValue?: number;
+  totalDiscountAmount?: number;
+  agreementId?: string;
 }
 
 const formatCurrency = (amount?: number | null): string =>
@@ -104,21 +108,32 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
   
   if (receiptTitle === 'FULL PAYMENT RECEIPT') {
     paymentRows = `
+    <tr>
+        <td>Sales Agreement No</td>
+        <td>${paymentData.agreementId || 'N/A'}</td>
+      </tr>
       <tr>
-        <td>Total Contract Value</td>
+        <td>Installment No</td>
+        <td>${paymentData.installmentNumber || 'N/A'}</td>
+      </tr>
+      <tr>
+        <td>Total Amount</td>
         <td>${formatCurrency(paymentData.totalContractValue)}</td>
       </tr>
       <tr>
-        <td>Total Received</td>
+        <td>Total Amount Paid</td>
         <td>${formatCurrency(paymentData.totalReceived)}</td>
+      </tr>
+      <tr>
+        <td>Paid Amount</td>
+        <td>${formatCurrency(paymentData.amountPaid)}</td>
       </tr>
       <tr>
         <td>Outstanding</td>
         <td>${formatCurrency(paymentData.outstanding)}</td>
       </tr>
       <tr>
-        <td>Eligibility Status</td>
-        <td>${paymentData.eligibilityStatus || 'Pending'}</td>
+      <td><strong>Fully Paid</strong></td>
       </tr>
     `;
   } else if (receiptTitle === 'RESERVATION RECEIPT') {
@@ -130,6 +145,14 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
       </tr>` : ''}
       <tr>
         <td>Total Property Value (LKR)</td>
+        <td>${formatCurrency(paymentData.propertyTotalValue)}</td>
+      </tr>
+      <tr>
+        <td>Total Discount (LKR)</td>
+        <td>${formatCurrency(paymentData.totalDiscountAmount)}</td>
+      </tr>
+      <tr>
+        <td>Grand Total (LKR)</td>
         <td>${formatCurrency(paymentData.totalContractValue)}</td>
       </tr>
       <tr>
@@ -143,20 +166,32 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
     `;
   } else if (receiptTitle === 'INSTALLMENT PAYMENT RECEIPT') {
     paymentRows = `
+    <tr>
+        <td>Sales Agreement No</td>
+        <td>${paymentData.agreementId || 'N/A'}</td>
+      </tr>
       <tr>
         <td>Installment No</td>
         <td>${paymentData.installmentNumber || 'N/A'}</td>
       </tr>
       <tr>
-        <td>Due Amount</td>
-        <td>${formatCurrency(paymentData.dueAmount)}</td>
+        <td>Total Amount</td>
+        <td>${formatCurrency(paymentData.totalContractValue)}</td>
       </tr>
       <tr>
-        <td>Amount Paid</td>
+        <td>Total Amount Paid</td>
+        <td>${formatCurrency(paymentData.totalReceived)}</td>
+      </tr>
+      <tr>
+        <td>Paid Amount</td>
         <td>${formatCurrency(paymentData.amountPaid)}</td>
       </tr>
       <tr>
-        <td>Arrears</td>
+        <td>Balanced Amount</td>
+        <td>${formatCurrency(paymentData.balancePayable)}</td>
+      </tr>
+      <tr>
+        <td>Due/Overpaid</td>
         <td>${formatCurrency(paymentData.arrears)}</td>
       </tr>
     `;
@@ -345,7 +380,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         }
 
         .payment-table td {
-          padding: 12px 16px;
+          padding: 8px 8px;
           border-bottom: 1px solid #d0d0d0;
           font-size: 10px;
           background: transparent;
@@ -501,14 +536,12 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
               <div class="column-content">
                 <div class="field-label">Customer Name:</div>
                 <div class="field-value">${paymentData.buyerName}</div>
-                ${paymentData.buyerAddress ? `
                 <div class="field-label">Address:</div>
                 <div class="field-value">${paymentData.buyerAddress}</div>
-                ` : ''}
-                ${paymentData.buyerNIC ? `
                 <div class="field-label">NIC/Passport:</div>
                 <div class="field-value">${paymentData.buyerNIC}</div>
-                ` : ''}
+                <div class="field-label">Contact No:</div>
+                <div class="field-value">${paymentData.mobile}</div>
               </div>
             </div>
           </div>

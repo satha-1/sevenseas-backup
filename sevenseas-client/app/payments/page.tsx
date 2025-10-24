@@ -63,6 +63,8 @@ import { generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
 type PaymentStatus = "pending" | "approved" | "rejected"
+type ReceiptType = 'RESERVATION RECEIPT' | 'INSTALLMENT PAYMENT RECEIPT' | 'FULL PAYMENT RECEIPT';
+
 
 interface Customer {
   _id: string;
@@ -847,33 +849,62 @@ const sortedFiltered = [...filtered].sort((a, b) => {
   
   const generateReceiptFromPayment = async (payment: Payment, agreement: Agreement) => {
     // --- Normalize Payment Type ---
-    const normalizePaymentType = (type: Payment['paymentType']): AgreementType => {
-      switch (type) {
+    const normalizePaymentType = (type: Payment['paymentType'] | string): AgreementType => {
+      if (!type) return 'regular';
+      
+      switch (type.toLowerCase()) {
         case 'advance':
+        case 'advancedpayment':
           return 'advancedpayment';
         case 'downpayment':
           return 'downpayment';
         case 'installment':
+        case 'regular':
           return 'regular';
+        case 'overduepayment':
+          return 'overduepayment';
         default:
           return 'regular';
       }
-    };
+    };    
   
     const normalizedType = normalizePaymentType(payment.paymentType);
   
     // --- Related Installment ---
     const selectedInstallment = agreement.installments.find(inst => inst.id === payment.installmentId);
   
-    // --- Totals per type ---
-    const totalPaidByType = (type: AgreementType) =>
-      agreement.installments
-        .filter(inst => inst.type === type && inst.paid)
-        .reduce((sum, inst) => sum + inst.amount, 0);
-  
-    const paidAdvance = totalPaidByType('advancedpayment');
-    const paidDownpayment = totalPaidByType('downpayment');
-    const paidInstallments = totalPaidByType('regular') + totalPaidByType('overduepayment');
+    // --- Calculate totals *up to this selected installment index* ---
+const selectedIndex = selectedInstallment
+? agreement.installments.indexOf(selectedInstallment)
+: -1;
+
+const paidAdvance = agreement.installments
+.filter(inst => inst.type === 'advancedpayment' && inst.paid)
+.reduce((sum, inst) => sum + inst.amount, 0);
+
+const paidDownpayment = agreement.installments
+.filter(inst => inst.type === 'downpayment' && inst.paid)
+.reduce((sum, inst) => sum + inst.amount, 0);
+
+// Include only installments up to the selected one
+const paidInstallments = agreement.installments
+.filter((inst, idx) => 
+  (inst.type === 'regular' || inst.type === 'overduepayment') &&
+  idx <= selectedIndex
+)
+.reduce((sum, inst) => sum + inst.amount, 0);
+
+const totalDiscountAmount = agreement.discountAmount || 0;
+
+// Total up to this installment
+const totalReceived = paidAdvance + paidDownpayment + paidInstallments+payment.paymentAmount;
+const outstanding = agreement.totalPayment - totalReceived;
+const eligibilityStatus = outstanding <= 0 ? 'Eligible' : 'Pending';
+const propertyTotalValue = agreement.totalBeforeDiscount;
+
+// Check if this is the *last* installment
+const isLastInstallment = selectedIndex === agreement.installments.length - 1;
+const isFinalPayment = isLastInstallment && outstanding == 0;
   
     const remainingAdvance = agreement.advancedPayment - paidAdvance;
     const remainingDownpayment = agreement.downPayment - paidDownpayment;
@@ -883,25 +914,43 @@ const sortedFiltered = [...filtered].sort((a, b) => {
     const isDownFullyPaid = remainingDownpayment <= 0;
     const isAgreementFullyPaid = remainingInstallment <= 0;
   
-    // --- Generate Receipt Number ---
-    const now = new Date();
-    const yyyymm = `${now.getFullYear()}${(now.getMonth() + 1).toString().padStart(2, '0')}`;
-    const randomSeq = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
-    let receiptPrefix = 'APR';
-    if (isAgreementFullyPaid || agreement.status === 'Completed') receiptPrefix = 'FPR';
-    else if (normalizedType === 'regular') receiptPrefix = 'IPR';
-    const receiptNumber = `${receiptPrefix}-${yyyymm}-${randomSeq}`;
+    // --- Generate Receipt Prefix & Title ---
+let receiptPrefix: 'APR' | 'IPR' | 'FPR' = 'APR';
+let receiptTitle: ReceiptType = 'RESERVATION RECEIPT'; // make sure ReceiptType includes these strings
+
+if (normalizedType === 'advancedpayment' || normalizedType === 'downpayment') {
+  receiptPrefix = 'APR';
+  receiptTitle = 'RESERVATION RECEIPT';
+} else if (normalizedType === 'regular') {
+  // Determine if this installment is the final one
+  const isLastInstallment =
+    selectedInstallment &&
+    selectedInstallment.id === agreement.installments[agreement.installments.length - 1].id;
+
+  // Check if this payment clears the outstanding balance
+  const isFinalPayment = isLastInstallment && outstanding <= 0;
+
+  if (isFinalPayment) {
+    receiptPrefix = 'FPR'; // 🔹 Final Payment Receipt
+    receiptTitle = 'FULL PAYMENT RECEIPT';
+  } else {
+    receiptPrefix = 'IPR'; // 🔹 Installment Payment Receipt
+    receiptTitle = 'INSTALLMENT PAYMENT RECEIPT';
+  }
+}
+
+// --- Generate Receipt Number ---
+const now = new Date();
+const yyyymm = `${now.getFullYear()}${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+const randomSeq = Math.floor(Math.random() * 99999).toString().padStart(5, '0');
+const receiptNumber = `${receiptPrefix}-${yyyymm}-${randomSeq}`;
+
   
     // --- Reservation Valid Till (for APR only) ---
     const reservationValidTill =
       normalizedType === 'advancedpayment' || normalizedType === 'downpayment'
         ? new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
         : undefined;
-  
-    // --- Totals & eligibility (for FPR) ---
-    const totalReceived = paidAdvance + paidDownpayment + paidInstallments;
-    const outstanding = agreement.totalPayment - totalReceived;
-    const eligibilityStatus = outstanding <= 0 ? 'Eligible' : 'Pending';
   
     // --- Installment Financials (for IPR) ---
     const dueAmount = selectedInstallment?.amount || 0;
@@ -914,15 +963,10 @@ const sortedFiltered = [...filtered].sort((a, b) => {
       issueDate: new Date(payment.date), // Renamed from paymentDate
       paymentAmount: payment.paymentAmount,
       paymentMethod: payment.paymentMethod,
-      receiptTitle:
-        isAgreementFullyPaid || agreement.status === 'Completed'
-          ? 'FULL PAYMENT RECEIPT'
-          : agreement.installments && agreement.installments.length > 0 && !isAgreementFullyPaid
-          ? 'INSTALLMENT PAYMENT RECEIPT'
-          : 'RESERVATION RECEIPT',
-      buyerName: agreement.buyerId.fullName,
-      buyerNIC: agreement.buyerId.nic,
-      buyerAddress: agreement.buyerId.address,
+      receiptTitle: receiptTitle as ReceiptType,
+      buyerName: agreement.buyerId.fullName || '',
+      buyerNIC: agreement.buyerId.nic || '',
+      buyerAddress: agreement.buyerId.address || '',
       siteName: typeof agreement.siteId === 'string' ? agreement.siteId : agreement.siteId.name,
       lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
       landExtent: agreement.lotIds.reduce((sum, lot) => sum + (lot.size || 0), 0),
@@ -941,48 +985,47 @@ const sortedFiltered = [...filtered].sort((a, b) => {
       arrears,
       reference: payment.reference || payment.referenceNumber || '',
       installmentNumber: selectedInstallment ? agreement.installments.indexOf(selectedInstallment) + 1 : undefined,
+      agreementStatus: agreement.status,
+      paymentType: normalizedType,
+      absolutePaymentType: payment.paymentType,
+      mobile: agreement.buyerId.mobile || '',
+      totalDiscountAmount,
+      propertyTotalValue,
+      agreementId: agreement.id,
     } as const;
   
-    try {
-      if (agreement.status === 'Cancelled') {
-        toast.error('This agreement is cancelled. No receipts can be generated.');
-        return;
-      }
-  
-      // --- Choose correct A5 PDF generator ---
-      if (agreement.status === 'Completed' || isAgreementFullyPaid) {
-        // 🔹 Full Payment → Final Receipt (FPR)
-        await downloadRegularReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
-        return;
-      }
-  
-      if (agreement.status === 'Signed') {
-        // 🔹 Installment Payment → IPR
-        console.log('Generating installment receipt for:', receiptData);
-        await downloadInstallmentReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
-        return;
-      }
-  
-      if (agreement.status === 'Reserved' || agreement.status === 'Pending') {
-        // 🔹 Reservation / Advance → APR
-        await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
-  
-        // Optional: generate Final once advance/downpayment fully paid
-        if (
-          (normalizedType === 'advancedpayment' && isAdvanceFullyPaid) ||
-          (normalizedType === 'downpayment' && isDownFullyPaid)
-        ) {
-          await downloadRegularReceiptCanvas(receiptData, `fullreceipt-${receiptData.receiptNumber}`);
-          toast.success('Full advance/downpayment completed. Final receipt generated.');
-        }
-        return;
-      }
-  
-      toast.error('Unknown agreement status. Unable to determine receipt type.');
-    } catch (error) {
-      console.error('Receipt generation error:', error);
-      toast.error('Failed to download receipt. Please try again.');
-    }
+   // --- Generate Receipts ---
+try {
+  // Unified receipt logic
+  if (isFinalPayment) {
+    // 🔹 Final Payment → Generate both Final & Installment Receipts
+    console.log('Generating FINAL receipt for:', receiptData);
+    await downloadRegularReceiptCanvas(receiptData, `final-${receiptData.receiptNumber}`);
+    toast.success('Final installment completed. final receipts generated.');
+    return;
+  }
+
+  if (payment.paymentType === 'installment' || payment.paymentType === 'regular') {
+    // 🔹 Regular Installment Payment
+    console.log('Generating INSTALLMENT receipt for:', receiptData);
+    await downloadInstallmentReceiptCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
+    return;
+  }
+
+  if (payment.paymentType === 'downpayment' || payment.paymentType === 'advance' || payment.paymentType === 'advancedpayment') {
+    // 🔹 Reservation / Advance Payment
+    console.log('Generating RESERVATION receipt for:', receiptData);
+    await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`);
+    return;
+  }
+
+  // 🔸 Fallback case
+  toast.error('Unknown payment type. Unable to determine receipt type.');
+
+} catch (error) {
+  console.error('Receipt generation error:', error);
+  toast.error('Failed to download receipt. Please try again.');
+}
   };
 
   const handleSubmitPayment = async () => {
