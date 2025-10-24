@@ -174,6 +174,11 @@ export default function MyCommissionsPage() {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [showWithdrawalDialog, setShowWithdrawalDialog] = useState(false)
   const [isSubmittingWithdrawal, setIsSubmittingWithdrawal] = useState(false)
+
+  // Pagination
+  const itemsPerPage = 8
+  const [commissionsPage, setCommissionsPage] = useState(1)
+  const [withdrawalsPage, setWithdrawalsPage] = useState(1)
   
   // Withdrawal form state
   const [withdrawalForm, setWithdrawalForm] = useState<WithdrawalRequest>({
@@ -579,51 +584,85 @@ export default function MyCommissionsPage() {
                     </p>
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Site</TableHead>
-                        <TableHead>Lots</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {commissions.map((commission) => (
-                        <TableRow key={commission._id}>
-                          <TableCell className="font-medium">
-                            {formatDate(commission.createdAt)}
-                          </TableCell>
-                          <TableCell>
+                  (() => {
+                    // Sort commissions with latest updated/created first
+                    const sortedCommissions = [...commissions].sort((a, b) => {
+                      const aTime = new Date((a as any).updatedAt || a.createdAt).getTime()
+                      const bTime = new Date((b as any).updatedAt || b.createdAt).getTime()
+                      return bTime - aTime
+                    })
+
+                    const totalCommissions = sortedCommissions.length
+                    const commissionsStart = (commissionsPage - 1) * itemsPerPage
+                    const commissionsEnd = commissionsStart + itemsPerPage
+                    const paginatedCommissions = sortedCommissions.slice(commissionsStart, commissionsEnd)
+
+                    return (
+                      <>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Date</TableHead>
+                              <TableHead>Site</TableHead>
+                              <TableHead>Lots</TableHead>
+                              <TableHead className="text-right">Amount</TableHead>
+                              <TableHead>Status</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {paginatedCommissions.map((commission) => (
+                              <TableRow key={commission._id}>
+                                <TableCell className="font-medium">
+                                  {formatDate((commission as any).updatedAt || commission.createdAt)}
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex items-center gap-2">
+                                    <Building className="h-4 w-4 text-muted-foreground" />
+                                    <span>{commission.siteName}</span>
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex flex-wrap gap-1">
+                                    {commission.lotNames.map((lotName, index) => (
+                                      <Badge key={index} variant="secondary" className="text-xs">
+                                        <MapPin className="h-3 w-3 mr-1" />
+                                        {lotName}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-right font-bold text-green-600">
+                                  {formatCurrency(commission.amount)}
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="default" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                    <CheckCircle className="h-3 w-3 mr-1" />
+                                    Paid
+                                  </Badge>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+
+                        {totalCommissions > itemsPerPage && (
+                          <div className="mt-4 flex items-center justify-between">
+                            <p className="text-sm text-muted-foreground">
+                              Showing {commissionsStart + 1} to {Math.min(commissionsEnd, totalCommissions)} of {totalCommissions} commissions
+                            </p>
                             <div className="flex items-center gap-2">
-                              <Building className="h-4 w-4 text-muted-foreground" />
-                              <span>{commission.siteName}</span>
+                              <Button variant="outline" size="sm" onClick={() => setCommissionsPage(Math.max(1, commissionsPage - 1))} disabled={commissionsPage === 1}>
+                                Previous
+                              </Button>
+                              <Button variant="outline" size="sm" onClick={() => setCommissionsPage(Math.min(Math.ceil(totalCommissions / itemsPerPage), commissionsPage + 1))} disabled={commissionsPage >= Math.ceil(totalCommissions / itemsPerPage)}>
+                                Next
+                              </Button>
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                              {commission.lotNames.map((lotName, index) => (
-                                <Badge key={index} variant="secondary" className="text-xs">
-                                  <MapPin className="h-3 w-3 mr-1" />
-                                  {lotName}
-                                </Badge>
-                              ))}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-bold text-green-600">
-                            {formatCurrency(commission.amount)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="default" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                              Paid
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()
                 )}
               </CardContent>
             </Card>
@@ -646,67 +685,101 @@ export default function MyCommissionsPage() {
                     </p>
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date Requested</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Message</TableHead>
-                        <TableHead>Processed By</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {withdrawalRecords.map((withdrawal) => {
-                        const statusBadge = getWithdrawalStatusBadge(withdrawal.status)
-                        return (
-                          <TableRow key={withdrawal._id}>
-                            <TableCell className="font-medium">
-                              {formatDate(withdrawal.createdAt)}
-                            </TableCell>
-                            <TableCell className="text-right font-bold text-blue-600">
-                              {formatCurrency(withdrawal.amount)}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={statusBadge.variant} className={statusBadge.className}>
-                                {statusBadge.icon}
-                                {statusBadge.text}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="max-w-xs">
-                                {withdrawal.message ? (
-                                  <span className="text-sm">{withdrawal.message}</span>
-                                ) : (
-                                  <span className="text-sm text-muted-foreground">No message</span>
-                                )}
-                                {withdrawal.rejectionReason && (
-                                  <div className="mt-1 p-2 bg-red-50 dark:bg-red-950/50 rounded text-xs text-red-700 dark:text-red-300">
-                                    <strong>Rejection Reason:</strong> {withdrawal.rejectionReason}
-                                  </div>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              {withdrawal.processedBy ? (
-                                <div className="text-sm">
-                                  <div className="font-medium">{withdrawal.processedBy.name}</div>
-                                  <div className="text-muted-foreground">{withdrawal.processedBy.email}</div>
-                                  {withdrawal.processedAt && (
-                                    <div className="text-xs text-muted-foreground mt-1">
-                                      {formatDate(withdrawal.processedAt)}
+                  (() => {
+                    // Sort withdrawals by updatedAt (fallback to createdAt) desc so latest updated appear first
+                    const sortedWithdrawals = [...withdrawalRecords].sort((a, b) => {
+                      const aTime = new Date(a.updatedAt || a.createdAt).getTime()
+                      const bTime = new Date(b.updatedAt || b.createdAt).getTime()
+                      return bTime - aTime
+                    })
+
+                    const totalWithdrawals = sortedWithdrawals.length
+                    const withdrawalsStart = (withdrawalsPage - 1) * itemsPerPage
+                    const withdrawalsEnd = withdrawalsStart + itemsPerPage
+                    const paginatedWithdrawals = sortedWithdrawals.slice(withdrawalsStart, withdrawalsEnd)
+
+                    return (
+                      <>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Date Requested</TableHead>
+                              <TableHead className="text-right">Amount</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Message</TableHead>
+                              <TableHead>Processed By</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {paginatedWithdrawals.map((withdrawal) => {
+                              const statusBadge = getWithdrawalStatusBadge(withdrawal.status)
+                              return (
+                                <TableRow key={withdrawal._id}>
+                                  <TableCell className="font-medium">
+                                    {formatDate(withdrawal.createdAt)}
+                                  </TableCell>
+                                  <TableCell className="text-right font-bold text-blue-600">
+                                    {formatCurrency(withdrawal.amount)}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge variant={statusBadge.variant} className={statusBadge.className}>
+                                      {statusBadge.icon}
+                                      {statusBadge.text}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="max-w-xs">
+                                      {withdrawal.message ? (
+                                        <span className="text-sm">{withdrawal.message}</span>
+                                      ) : (
+                                        <span className="text-sm text-muted-foreground">No message</span>
+                                      )}
+                                      {withdrawal.rejectionReason && (
+                                        <div className="mt-1 p-2 bg-red-50 dark:bg-red-950/50 rounded text-xs text-red-700 dark:text-red-300">
+                                          <strong>Rejection Reason:</strong> {withdrawal.rejectionReason}
+                                        </div>
+                                      )}
                                     </div>
-                                  )}
-                                </div>
-                              ) : (
-                                <span className="text-sm text-muted-foreground">Not processed</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
+                                  </TableCell>
+                                  <TableCell>
+                                    {withdrawal.processedBy ? (
+                                      <div className="text-sm">
+                                        <div className="font-medium">{withdrawal.processedBy.name}</div>
+                                        <div className="text-muted-foreground">{withdrawal.processedBy.email}</div>
+                                        {withdrawal.processedAt && (
+                                          <div className="text-xs text-muted-foreground mt-1">
+                                            {formatDate(withdrawal.processedAt)}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">Not processed</span>
+                                    )}
+                                  </TableCell>
+                                </TableRow>
+                              )
+                            })}
+                          </TableBody>
+                        </Table>
+
+                        {totalWithdrawals > itemsPerPage && (
+                          <div className="mt-4 flex items-center justify-between">
+                            <p className="text-sm text-muted-foreground">
+                              Showing {withdrawalsStart + 1} to {Math.min(withdrawalsEnd, totalWithdrawals)} of {totalWithdrawals} withdrawal requests
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Button variant="outline" size="sm" onClick={() => setWithdrawalsPage(Math.max(1, withdrawalsPage - 1))} disabled={withdrawalsPage === 1}>
+                                Previous
+                              </Button>
+                              <Button variant="outline" size="sm" onClick={() => setWithdrawalsPage(Math.min(Math.ceil(totalWithdrawals / itemsPerPage), withdrawalsPage + 1))} disabled={withdrawalsPage >= Math.ceil(totalWithdrawals / itemsPerPage)}>
+                                Next
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()
                 )}
               </CardContent>
             </Card>
