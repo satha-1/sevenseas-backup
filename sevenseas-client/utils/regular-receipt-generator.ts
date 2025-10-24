@@ -108,7 +108,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
   
   if (receiptTitle === 'FULL PAYMENT RECEIPT') {
     paymentRows = `
-    <tr>
+      <tr>
         <td>Sales Agreement No</td>
         <td>${paymentData.agreementId || 'N/A'}</td>
       </tr>
@@ -133,7 +133,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         <td>${formatCurrency(paymentData.outstanding)}</td>
       </tr>
       <tr>
-      <td><strong>Fully Paid</strong></td>
+        <td colspan="2"><strong>Fully Paid</strong></td>
       </tr>
     `;
   } else if (receiptTitle === 'RESERVATION RECEIPT') {
@@ -166,7 +166,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
     `;
   } else if (receiptTitle === 'INSTALLMENT PAYMENT RECEIPT') {
     paymentRows = `
-    <tr>
+      <tr>
         <td>Sales Agreement No</td>
         <td>${paymentData.agreementId || 'N/A'}</td>
       </tr>
@@ -197,9 +197,44 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
     `;
   }
 
-  const paymentMethodSection = (receiptTitle === 'RESERVATION RECEIPT' || receiptTitle === 'INSTALLMENT PAYMENT RECEIPT') && paymentData.paymentMethod ? `
-    <div class="payment-method">
-      Payment Method : <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>
+  const paymentMethodSection = receiptTitle === 'RESERVATION RECEIPT' && paymentData.paymentMethod ? `
+    <div class="reservation-signature-section">
+      <div class="reservation-left">
+        <div class="payment-method-box">
+          Payment Method: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>
+        </div>
+        <div class="prepared-by">Prepared By: ________________</div>
+        <div class="approved-by">Approved By: ________________</div>
+      </div>
+      <div class="reservation-right">
+        <div class="seal-box">
+          <span>Company Seal</span>
+        </div>
+      </div>
+    </div>
+  ` : receiptTitle === 'FULL PAYMENT RECEIPT' ? `
+    <div class="signature-section">
+      <div class="signature-left">
+        <div class="seal-box">
+          <span>Company Seal</span>
+        </div>
+      </div>
+      <div class="signature-right">
+        <div class="signature-lines">
+          <div class="prepared-by">Prepared By: ________________</div>
+          <div class="approved-by">Approved By: ________________</div>
+        </div>
+      </div>
+    </div>
+  ` : receiptTitle === 'INSTALLMENT PAYMENT RECEIPT' ? `
+    <div class="installment-signature">
+      <div class="installment-payment-method">
+        ${paymentData.paymentMethod ? `Payment Method: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>` : ''}
+      </div>
+      <div class="installment-sig-lines">
+        <div class="prepared-by">Prepared By: ________________</div>
+        <div class="approved-by">Approved By: ________________</div>
+      </div>
     </div>
   ` : '';
 
@@ -216,7 +251,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Reservation Payment Receipt</title>
+      <title>Payment Receipt</title>
       <style>
         * {
           margin: 0;
@@ -301,7 +336,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .content-area {
           position: relative;
-          margin-top: 100px;
+          margin-top: 90px;
           padding: 0 30px;
           z-index: 10;
         }
@@ -309,7 +344,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         .two-column {
           display: flex;
           gap: 10px;
-          margin-bottom: 15px;
+          margin-bottom: 10px;
         }
 
         .column {
@@ -332,58 +367,97 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           margin-bottom: 0;
           display: flex;
           align-items: center;
+          line-height: 1;
         }
         
         .column-content {
-          padding: 10px 12px;
+          padding: 8px 12px;
         }
 
         .field-label {
           font-size: 8px;
           color: #333;
-          margin-bottom: 2px;
+          margin-bottom: 1px;
           font-weight: 400;
+          line-height: 1;
         }
 
         .field-value {
-          font-size: 10px;
+          font-size: 9px;
           color: #000;
           font-weight: 700;
-          margin-bottom: 10px;
-          line-height: 1.3;
+          margin-bottom: 6px;
+          line-height: 1.1;
         }
 
         .payment-section {
           background: linear-gradient(135deg, #d4a843 0%, #f4d56d 100%);
           color: white;
-          padding: 8px 16px;
-          border-radius: 12px 12px 0 0;
-          font-size: 13px;
+          padding: 6px 12px;
+          border-radius: 6px 6px 0 0;
+          font-size: 12px;
+          font-weight: 600;
+          margin-bottom: 0;
+          display: flex;
+          align-items: center;
+          line-height: 1;
+        }600;
+          margin-bottom: 0;
+          display: flex;
+          align-items: center;
+        }
+        
+        .column-content {
+          padding: 8px 12px;
+        }
+
+        .field-label {
+          font-size: 8px;
+          color: #333;
+          margin-bottom: 1px;
+          font-weight: 400;
+        }
+
+        .field-value {
+          font-size: 9px;
+          color: #000;
           font-weight: 700;
+          margin-bottom: 6px;
+          line-height: 1.2;
+        }
+
+        .payment-section {
+          background: linear-gradient(135deg, #d4a843 0%, #f4d56d 100%);
+          color: white;
+          padding: 6px 12px;
+          border-radius: 6px 6px 0 0;
+          font-size: 12px;
+          font-weight: 600;
           margin-bottom: 0;
           display: flex;
           align-items: center;
         }
 
         .payment-table-wrapper {
-          border: 1px solid #d0d0d0;
-          border-radius: 12px;
+          border: 1px solid #c0c0c0;
+          border-radius: 8px;
           overflow: hidden;
-          margin-bottom: 15px;
+          margin-bottom: 10px;
+          background: white;
         }
 
         .payment-table {
           width: 100%;
           border-collapse: collapse;
-          background: transparent;
+          background: white;
           margin: 0;
         }
 
         .payment-table td {
-          padding: 8px 8px;
-          border-bottom: 1px solid #d0d0d0;
-          font-size: 10px;
-          background: transparent;
+          padding: 6px 10px;
+          border-bottom: 1px solid #c0c0c0;
+          font-size: 9px;
+          background: white;
         }
 
         .payment-table tr:last-child td {
@@ -391,16 +465,16 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         }
 
         .payment-table td:first-child {
-          color: #555;
-          font-weight: 400;
+          color: #000;
+          font-weight: 600;
           width: 60%;
-          border-right: 1px solid #d0d0d0;
+          border-right: 1px solid #c0c0c0;
         }
 
         .payment-table td:last-child {
           text-align: right;
           color: #000;
-          font-weight: 700;
+          font-weight: 400;
           border-right: none;
         }
 
@@ -408,7 +482,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           background: #e8e8e8;
           padding: 10px 16px;
           text-align: center;
-          margin: 15px 0;
+          margin: 10px 0;
           border-radius: 0;
           font-size: 10px;
           font-weight: 400;
@@ -419,11 +493,134 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           font-weight: 700;
         }
 
+        .installment-signature {
+          margin: 10px 0;
+        }
+
+        .installment-payment-method {
+          background: #f5f5f5;
+          padding: 6px 10px;
+          border: 1px solid #d0d0d0;
+          border-radius: 4px;
+          font-size: 9px;
+          text-align: center;
+          margin-bottom: 10px;
+        }
+
+        .installment-payment-method strong {
+          font-weight: 700;
+        }
+
+        .installment-sig-lines {
+          display: flex;
+          justify-content: space-between;
+          gap: 20px;
+        }
+
+        .installment-sig-lines .prepared-by,
+        .installment-sig-lines .approved-by {
+          flex: 1;
+          text-align: center;
+        }
+
+        .installment-clause {
+          background: #f9f9f9;
+          border: 1px solid #d0d0d0;
+          border-radius: 4px;
+          padding: 8px 12px;
+          margin: 10px 0;
+          font-size: 7px;
+          color: #333;
+          text-align: center;
+          line-height: 1.4;
+        }
+
+        .signature-section {
+          display: flex;
+          gap: 10px;
+          margin: 10px 0;
+        }
+
+        .signature-left,
+        .signature-right {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .reservation-signature-section {
+          display: flex;
+          gap: 10px;
+          margin: 8px 0;
+        }
+
+        .reservation-left,
+        .reservation-right {
+          flex: 1;
+        }
+
+        .reservation-left {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .reservation-left .prepared-by,
+        .reservation-left .approved-by {
+          font-size: 7px;
+          color: #333;
+          padding: 0;
+          margin: 0;
+        }
+
+        .signature-lines {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-around;
+          height: 100%;
+        }
+
+        .payment-method-box {
+          background: linear-gradient(135deg, #d4a843 0%, #f4d56d 100%);
+          color: white;
+          padding: 5px 8px;
+          border-radius: 3px;
+          font-size: 8px;
+          text-align: center;
+        }
+
+        .payment-method-box strong {
+          font-weight: 700;
+        }
+
+        .seal-box {
+          border: 1.5px dashed #999;
+          padding: 20px 10px;
+          border-radius: 4px;
+          text-align: center;
+          font-size: 8px;
+          color: #999;
+          font-style: italic;
+          flex-grow: 1;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .prepared-by,
+        .approved-by {
+          font-size: 8px;
+          color: #333;
+          padding: 0 5px;
+          margin-top: auto;
+        }
+
         .dates-section {
           text-align: center;
-          margin: 15px 0;
-          font-size: 10px;
-          line-height: 1.8;
+          margin: 8px 0;
+          font-size: 9px;
+          line-height: 1.6;
           font-weight: 400;
         }
 
@@ -436,16 +633,61 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           width: 100%;
           height: 1px;
           background: #c0c0c0;
-          margin: 15px 0;
+          margin: 6px 0;
         }
 
         .notes {
-          font-size: 7.5px;
-          line-height: 1;
+          font-size: 5px;
+          line-height: 1.2;
           color: #444;
-          text-align: center;
+          text-align: left;
           padding: 0 8px;
-          margin-bottom: 20px;
+          margin-bottom: 5px;
+          font-weight: 400;
+        }
+
+        .notes-list {
+          margin: 0;
+          padding-left: 8px;
+        }
+
+        .notes-list li {
+          margin-bottom: 1px;
+        }
+
+        .bank-details {
+          background: #f8f8f8;
+          border: 1px solid #c0c0c0;
+          border-radius: 3px;
+          padding: 4px 8px;
+          margin-bottom: 6px;
+        }
+
+        .bank-details-title {
+          font-size: 6.5px;
+          font-weight: 700;
+          color: #000;
+          margin-bottom: 2px;
+          text-align: center;
+        }
+
+        .bank-details-content {
+          font-size: 5.5px;
+          color: #333;
+          line-height: 1.2;
+        }
+
+        .bank-row {
+          display: flex;
+          margin-bottom: 1px;
+        }
+
+        .bank-label {
+          font-weight: 600;
+          min-width: 55px;
+        }
+
+        .bank-value {
           font-weight: 400;
         }
 
@@ -471,10 +713,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         }
 
         .footer-right {
-          background: rgba(255,255,255,0.2);
           top: 10px;
           padding: 8px 10px;
-          border-radius: 12px;
           font-size: 7px;
           color: white;
         }
@@ -536,12 +776,18 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
               <div class="column-content">
                 <div class="field-label">Customer Name:</div>
                 <div class="field-value">${paymentData.buyerName}</div>
+                ${paymentData.buyerAddress ? `
                 <div class="field-label">Address:</div>
                 <div class="field-value">${paymentData.buyerAddress}</div>
+                ` : ''}
+                ${paymentData.buyerNIC ? `
                 <div class="field-label">NIC/Passport:</div>
                 <div class="field-value">${paymentData.buyerNIC}</div>
+                ` : ''}
+                ${paymentData.mobile ? `
                 <div class="field-label">Contact No:</div>
                 <div class="field-value">${paymentData.mobile}</div>
+                ` : ''}
               </div>
             </div>
           </div>
@@ -556,15 +802,51 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           ${paymentMethodSection}
           ${datesSection}
 
-          <div class="divider"></div>
-
-          <div class="notes">
-            This receipt acknowledges the reservation payment for the above property.<br>
-            The reservation is valid for 14 days or the date mentioned under "Reservation Valid Till."<br>
-            Failure to complete the full payment within this period may result in cancellation.<br>
-            All payments must be made to the official company bank account.<br>
-            Please keep this receipt for future reference.
+          ${receiptTitle === 'INSTALLMENT PAYMENT RECEIPT' ? `
+          <div class="installment-clause">
+            This receipt acknowledges the installment payment received for the above property.
+            The payment has been recorded against the agreement.
+            Please retain this receipt for your records.
           </div>
+          ` : ''}
+
+          ${receiptTitle === 'RESERVATION RECEIPT' ? `
+          <div class="divider"></div>
+          
+          <div class="notes">
+            <ul class="notes-list">
+              <li>This receipt acknowledges the reservation payment for the above property.</li>
+              <li>The reservation is valid for 14 days or the date mentioned under "Reservation Valid Till."</li>
+              <li>Failure to complete the full payment within this period may result in cancellation.</li>
+              <li>All payments must be made to the official company bank account.</li>
+              <li>Please keep this receipt for future reference.</li>
+            </ul>
+          </div>
+          ` : `<div class="divider"></div>`}
+
+          ${receiptTitle !== 'FULL PAYMENT RECEIPT' ? `
+          <div class="bank-details">
+            <div class="bank-details-title">Bank Account Details</div>
+            <div class="bank-details-content">
+              <div class="bank-row">
+                <span class="bank-label">Bank Name:</span>
+                <span class="bank-value">Commercial Bank of Ceylon PLC</span>
+              </div>
+              <div class="bank-row">
+                <span class="bank-label">Account Name:</span>
+                <span class="bank-value">Sevenseas Residence (Pvt) Ltd</span>
+              </div>
+              <div class="bank-row">
+                <span class="bank-label">Account Number:</span>
+                <span class="bank-value">1234567890</span>
+              </div>
+              <div class="bank-row">
+                <span class="bank-label">Branch:</span>
+                <span class="bank-value">Nugegoda</span>
+              </div>
+            </div>
+          </div>
+          ` : ''}
         </div>
 
         <div class="footer">
