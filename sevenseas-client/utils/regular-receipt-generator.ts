@@ -367,7 +367,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           margin-bottom: 0;
           display: flex;
           align-items: center;
-          line-height: 1;
+          justify-content: flex-start;
+          line-height: 1.3;
         }
         
         .column-content {
@@ -377,9 +378,9 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         .field-label {
           font-size: 8px;
           color: #333;
-          margin-bottom: 1px;
+          margin-bottom: 3px;
           font-weight: 400;
-          line-height: 1;
+          line-height: 1.4;
         }
 
         .field-value {
@@ -387,7 +388,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           color: #000;
           font-weight: 700;
           margin-bottom: 6px;
-          line-height: 1.1;
+          line-height: 1.4;
         }
 
         .payment-section {
@@ -400,42 +401,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           margin-bottom: 0;
           display: flex;
           align-items: center;
-          line-height: 1;
-        }600;
-          margin-bottom: 0;
-          display: flex;
-          align-items: center;
-        }
-        
-        .column-content {
-          padding: 8px 12px;
-        }
-
-        .field-label {
-          font-size: 8px;
-          color: #333;
-          margin-bottom: 1px;
-          font-weight: 400;
-        }
-
-        .field-value {
-          font-size: 9px;
-          color: #000;
-          font-weight: 700;
-          margin-bottom: 6px;
+          justify-content: flex-start;
           line-height: 1.2;
-        }
-
-        .payment-section {
-          background: linear-gradient(135deg, #d4a843 0%, #f4d56d 100%);
-          color: white;
-          padding: 6px 12px;
-          border-radius: 6px 6px 0 0;
-          font-size: 12px;
-          font-weight: 600;
-          margin-bottom: 0;
-          display: flex;
-          align-items: center;
         }
 
         .payment-table-wrapper {
@@ -458,6 +425,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           border-bottom: 1px solid #c0c0c0;
           font-size: 9px;
           background: white;
+          vertical-align: middle;
+          line-height: 1.4;
         }
 
         .payment-table tr:last-child td {
@@ -546,7 +515,10 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           flex: 1;
           display: flex;
           flex-direction: column;
-        }
+          justify-content: flex-start;
+          margin-top: 0;
+          padding-top: 0;
+        }        
 
         .reservation-signature-section {
           display: flex;
@@ -629,19 +601,12 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           font-weight: 700;
         }
 
-        .divider {
-          width: 100%;
-          height: 1px;
-          background: #c0c0c0;
-          margin: 6px 0;
-        }
-
         .notes {
           font-size: 5px;
           line-height: 1.2;
           color: #444;
           text-align: left;
-          padding: 0 8px;
+          padding: 0 0px;
           margin-bottom: 5px;
           font-weight: 400;
         }
@@ -659,7 +624,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           background: #f8f8f8;
           border: 1px solid #c0c0c0;
           border-radius: 3px;
-          padding: 4px 8px;
+          padding: 4px 2px;
           margin-bottom: 6px;
         }
 
@@ -811,7 +776,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           ` : ''}
 
           ${receiptTitle === 'RESERVATION RECEIPT' ? `
-          <div class="divider"></div>
+          
           
           <div class="notes">
             <ul class="notes-list">
@@ -822,7 +787,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
               <li>Please keep this receipt for future reference.</li>
             </ul>
           </div>
-          ` : `<div class="divider"></div>`}
+          ` : ``}
 
           ${receiptTitle !== 'FULL PAYMENT RECEIPT' ? `
           <div class="bank-details">
