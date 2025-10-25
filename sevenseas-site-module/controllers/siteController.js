@@ -304,9 +304,32 @@ exports.getSitecosts = asyncHandler(async (req, res, next) => {
 // @desc    Get executive dashboard data (site + lot metrics only)
 // @route   GET /api/sites/reports/executive-dashboard
 // @access  Private
+// @desc    Get executive dashboard data (site + lot metrics only)
+// @route   GET /api/sites/reports/executive-dashboard
+// @access  Private
 exports.getExecutiveDashboard = asyncHandler(async (req, res, next) => {
-  // 1. Aggregate lots per site
+  const { range = 'ytd' } = req.query; // default to YTD if no range provided
+  const now = new Date();
+  let startDate;
+
+  // Determine start date based on range
+  switch (range.toLowerCase()) {
+    case 'mtd': // Month to date
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      break;
+    case 'qtd': // Quarter to date
+      const quarter = Math.floor(now.getMonth() / 3);
+      startDate = new Date(now.getFullYear(), quarter * 3, 1);
+      break;
+    case 'ytd': // Year to date
+    default:
+      startDate = new Date(now.getFullYear(), 0, 1);
+      break;
+  }
+
+  // 1Aggregate lots updated/created since startDate
   const lotAggregation = await Lot.aggregate([
+    { $match: { createdAt: { $gte: startDate } } },
     {
       $group: {
         _id: '$siteId',
@@ -318,7 +341,7 @@ exports.getExecutiveDashboard = asyncHandler(async (req, res, next) => {
     }
   ]);
 
-  // 2. Prepare project status summary
+  //  Prepare project status summary
   const projectStatus = {
     active: lotAggregation.reduce((sum, l) => sum + l.available, 0),
     reserved: lotAggregation.reduce((sum, l) => sum + l.reserved, 0),
@@ -329,7 +352,7 @@ exports.getExecutiveDashboard = asyncHandler(async (req, res, next) => {
       : 0
   };
 
-  // 3. Build project array for frontend
+  //  Build project array for frontend
   const sites = await Site.find().lean();
   const projects = sites.map(site => {
     const lotStats = lotAggregation.find(l => l._id.toString() === site._id.toString());
@@ -341,10 +364,11 @@ exports.getExecutiveDashboard = asyncHandler(async (req, res, next) => {
     };
   });
 
-  // 4. Return only site/lot metrics
+  // Return site/lot metrics with filtered range
   res.status(200).json({
     success: true,
     data: {
+      range, // indicate which range was used
       executive: {
         projectStatus,
         cashFlowStatus: {
@@ -369,3 +393,4 @@ exports.getExecutiveDashboard = asyncHandler(async (req, res, next) => {
     }
   });
 });
+
