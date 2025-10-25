@@ -71,7 +71,7 @@ export const generateReceiptHTML = (paymentData: any) => {
       <div class="company-info">
         No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe<br>
         Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk<br>
-        Web: www.sevenseasland.lk
+        Web: www.sevenseaslands.lk
       </div>
     </div>
   </div>
@@ -252,7 +252,7 @@ export const generateReceiptCanvasFixed = async (paymentData: any): Promise<HTML
   ctx.fillText('SEVENSEAS RESIDENCE (PVT) LTD', margin + 110, y + 18);
   ctx.font = '9px Arial';
   ctx.fillText('No. 387, Ground Floor, Athurugiriya Road, Hokandara, Malabe', margin + 110, y + 35);
-  ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk | Web: www.sevenseasland.lk', margin + 110, y + 50);
+  ctx.fillText('Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk | Web: www.sevenseaslands.lk', margin + 110, y + 50);
   y += 80;
 
   // Receipt title box
