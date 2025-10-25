@@ -58,6 +58,8 @@ import html2pdf from "html2pdf.js";
 import { Download } from "lucide-react";
 import { se } from "date-fns/locale"
 import { generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
@@ -1130,13 +1132,26 @@ try {
     }
   };  
 // Utility: Build the HTML content for the PDF
-const generatePaymentHistoryHTML = (
-  buyer: Customer,
-  site: string | SitePaymentHistory,
-  payments: Payment[],
-  agreement: Agreement,
-  logoBase64: string 
-): string => {
+
+const logo = '/New-Logo.png';
+const backgroundImage = '/backgroundQA.png';
+
+// Generate HTML for each page
+const generatePaymentHistoryPageHTML = (
+  pageNumber: number,
+  totalPages: number,
+  buyer: any,
+  site: any,
+  agreement: any,
+  payments: any[],
+  pageType: 'first' | 'additional'
+) => {
+  const formatCurrency = (amount: number) =>
+    `LKR ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const formatDate = (date: Date | string) =>
+    new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
   // Helper to get site name
   const getSiteName = (siteData: any): string => {
     if (!siteData) return 'N/A';
@@ -1150,447 +1165,589 @@ const generatePaymentHistoryHTML = (
     return siteData.address || siteData.city || 'N/A';
   };
 
-  // Helper to get land extent
-  const getLandExtent = (siteData: any): string => {
-    if (!siteData || typeof siteData === 'string') return 'N/A';
-    return siteData.landExtent ? `${siteData.landExtent}` : 'N/A';
-  };
-
-  return `
-  <!DOCTYPE html>
-  <html lang="en">
-  <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sevenseas Real Estate - Payment History</title>
-  <style>
-  @page { size: A4; margin: 20mm 12mm 15mm 12mm; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { 
-    font-family: Arial, sans-serif; 
-    background-color: #FFFFFF; 
-    color: #343434; 
-    padding: 10mm 12mm; 
-    font-size: 12px; 
-    line-height: 1.3; 
-  }
-  .container { 
-    max-width: 900px; 
-    margin: 0 auto; 
-    padding: 15px; 
-    background-color: #FFFFFF; 
-    box-shadow: 0 2px 8px rgba(52,52,52,0.1); 
-  }
-  .header { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    border-bottom: 2px solid #E6B31E; 
-    padding-bottom: 10px; 
-    margin-bottom: 20px; 
-  }
-  .logo-container { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 88px; height: 60px; object-fit: contain; }
-  .company-name h1 { margin: 0; font-size: 22px; font-weight: bold; }
-  .company-name p { margin: 0; font-size: 13px; color: #E6B31E; }
-  .header-badge { 
-    background-color: #343434; 
-    color: #FCFAF1; 
-    padding: 8px 14px; 
-    border-radius: 5px; 
-    border: 1px solid #E6B31E; 
-    text-align: center; 
-    font-size: 12px; 
-  }
-  .header-badge p { margin: 0; font-weight: bold; }
-  .header-badge em { 
-    font-style: normal; 
-    font-size: 11px; 
-    display: block; 
-    margin-top: 2px; 
-    opacity: 0.9; 
-  }
-  .title { 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center; 
-    background-color: #343434; 
-    color: #FCFAF1; 
-    padding: 15px; 
-    margin: 20px 0; 
-    font-weight: bold; 
-    font-size: 18px; 
-    border-radius: 3px; 
-    border: 2px solid #E6B31E;
-    min-height: 50px;
-    line-height: 1.2;
-  }
-  .section-title {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    background-color: #E6B31E;
-    color: #343434;
-    padding: 12px 10px;
-    margin: 15px 0 10px 0;
-    font-weight: bold;
-    border-radius: 3px;
-    min-height: 40px;
-    line-height: 1.2;
-    font-size: 14px;
-  }
-  .section-container {
-    page-break-inside: avoid;
-    break-inside: avoid;
-    margin-bottom: 20px;
-  }
-  .two-column { 
-    display: flex; 
-    gap: 12px; 
-    margin-bottom: 15px; 
-    page-break-inside: avoid; 
-    break-inside: avoid; 
-  }
-  .two-column > table { flex: 1; }
-  table { 
-    width: 100%; 
-    border-collapse: collapse; 
-    margin-bottom: 15px; 
-    background-color: #FCFAF1; 
-    font-size: 13px;
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-  table, th, td { border: 1px solid #CACACA; }
-  th { 
-    background-color: #343434; 
-    color: #FCFAF1; 
-    font-weight: bold; 
-    text-align: center; 
-    padding: 8px; 
-    font-size: 12px; 
-  }
-  td { 
-    padding: 8px; 
-    font-size: 12px; 
-    vertical-align: middle; 
-  }
-  td.num { 
-    text-align: right; 
-    font-family: "Consolas", monospace; 
-  }
-  td.center { 
-    text-align: center; 
-  }
-  .info-table td:first-child {
-    font-weight: bold;
-    background-color: #F5F5F5;
-    width: 40%;
-  }
-  .footer { 
-    margin-top: 25px; 
-    font-size: 12px; 
-  }
-  .contact-bar { 
-    background-color: #343434; 
-    color: #FCFAF1; 
-    padding: 10px; 
-    text-align: center; 
-    border-radius: 5px; 
-    margin: 15px 0; 
-    font-size: 12px; 
-    border: 2px solid #E6B31E; 
-    line-height: 1.4; 
-  }
-  .disclaimer { 
-    font-size: 12px; 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    margin-top: 5px; 
-    color: #343434; 
-  }
-  .page-break { 
-    page-break-before: always; 
-    break-before: page; 
-    margin-top: 20px; 
-  }
-  .important-note {
-    font-size: 12px; 
-    font-style: italic; 
-    margin: 10px 0;
-    color: #343434;
-    padding: 8px;
-    background-color: rgba(230, 179, 30, 0.1);
-    border-left: 3px solid #E6B31E;
-  }
-  @media print { 
-    body { background-color: #FCFAF1; } 
-    .page-break { page-break-before: always; }
-    table { page-break-inside: avoid; }
-    .section-title { page-break-after: avoid; }
-    .two-column { page-break-inside: avoid; }
-    .section-container { page-break-inside: avoid; }
-  }
-  body::before { content: ''; display: block; height: 0; visibility: hidden; }
-  .container { position: relative; } /* Ensures relative positioning for absolute elements if any */
-  @media print {
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } /* Forces colors in print */
-    .container { box-shadow: none !important; } /* Remove shadows for clean PDF */
-  }
-  </style>
-  </head>
-  <body>
-  <div class="container">
-  
-    <!-- Header -->
-    <div class="header">
-      <div class="logo-container">
-        <img src="${logoBase64}" alt="Sevenseas Logo" class="logo" />
-        <div class="company-name">
-          <h1>sevenseas</h1>
-          <p>Residence (Pvt) Ltd</p>
+  const headerHTML = `
+    <div class="page-header">
+      <img src="${logo}" alt="Sevenseas Logo" class="logo">
+      
+      <div class="report-header">
+        <div class="report-date">${formatDate(new Date())}</div>
+        <div class="report-title">PAYMENT HISTORY</div>
+        <div class="project-name">${getSiteName(site)}</div>
+      </div>
+      
+      <div class="company-header">
+        <div class="company-name">SEVENSEAS RESIDENCE (PVT) LTD</div>
+        <div class="company-info">
+          No. 387, Ground Floor, Athurugiriya Road,<br>
+          Hokandara, Malabe<br>
+          Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk<br>
+          Web: www.sevenseaslands.lk
         </div>
       </div>
-      <div class="header-badge">
-        <p>Payment History Report</p>
-        <em>Date: ${new Date().toLocaleDateString('en-GB')}</em>
-      </div>
     </div>
-  
-    <!-- Title -->
-    <div class="title">Payment History Report</div>
-  
-    <!-- Customer Details -->
-    <div class="section-container">
-      <div class="section-title">Customer Details</div>
-      <table class="info-table">
-        <tbody>
-          <tr>
-            <td><strong>Customer Name</strong></td>
-            <td>${buyer?.fullName || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td><strong>Customer ID</strong></td>
-            <td>${buyer?._id ? `#${buyer._id.toString().slice(-8).toUpperCase()}` : 'N/A'}</td>
-          </tr>
-          <tr>
-            <td><strong>Contact Number</strong></td>
-            <td>${buyer?.mobile || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td><strong>Email Address</strong></td>
-            <td>${buyer?.email || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td><strong>NIC Number</strong></td>
-            <td>${buyer?.nic || 'N/A'}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  
-    <!-- Site Details -->
-    <div class="section-container">
-      <div class="section-title">Site Details</div>
-      <div class="two-column">
-        <table class="info-table">
-          <tbody>
-            <tr>
-              <td><strong>Site Name</strong></td>
-              <td>${getSiteName(site)}</td>
-            </tr>
-            <tr>
-              <td><strong>Location</strong></td>
-              <td>${getSiteLocation(site)}</td>
-            </tr>
-            <tr>
-              <td><strong>Land Extent</strong></td>
-              <td>${getLandExtent(site)} Perches</td>
-            </tr>
-          </tbody>
-        </table>
-        <table class="info-table">
-          <tbody>
-            <tr>
-              <td><strong>Agreement ID</strong></td>
-              <td>${agreement?.id ? `#${agreement.id.toString().slice(-8).toUpperCase()}` : 'N/A'}</td>
-            </tr>
-            <tr>
-              <td><strong>Agreement Date</strong></td>
-              <td>${agreement?.createdAt ? new Date(agreement.createdAt).toLocaleDateString('en-GB') : 'N/A'}</td>
-            </tr>
-            <tr>
-              <td><strong>Total Amount</strong></td>
-              <td class="num">${agreement?.totalPayment ? `LKR ${agreement.totalPayment.toLocaleString('en-LK', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : 'N/A'}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  
-    <!-- Payment History Table -->
-    <div class="section-container">
-      <div class="section-title">Payment History</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 40px;">#</th>
-            <th>Date</th>
-            <th>Installment</th>
-            <th>Amount (LKR)</th>
-            <th>Method</th>
-            <th>Type</th>
-            <th>Status</th>
-            <th>Reference</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${payments.map((p, index) => `
-            <tr>
-              <td class="center" style="font-weight: bold; background-color: #F5F5F5;">${index + 1}</td>
-              <td>${new Date(p.date).toLocaleDateString('en-GB')}</td>
-              <td class="center">${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
-              <td class="num">${p.paymentAmount.toLocaleString('en-LK', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-              <td>${p.paymentMethod.replace(/_/g, ' ')}</td>
-              <td>${p.paymentType}</td>
-              <td class="center">${p.status || 'Pending'}</td>
-              <td>${p.reference || '-'}</td>
-            </tr>`).join('')}
-          <tr style="background-color: #CACACA; font-weight: bold;">
-            <td colspan="3" style="text-align: right; padding-right: 10px;">Total Paid:</td>
-            <td class="num">LKR ${payments.reduce((sum, p) => sum + p.paymentAmount, 0).toLocaleString('en-LK', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-            <td colspan="4"></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  
-    <!-- Footer -->
+  `;
+
+  const footerHTML = `
     <div class="footer">
-      <div class="important-note">
-        <p>Note: This report is prepared for internal use only and should be kept confidential.</p>
+      <div class="footer-content">
+        <span>Sevenseas Residence (Pvt) Ltd</span>
+        <span>•</span>
+        <span>Hotline: +94 117 65 56 66</span>
+        <span>•</span>
+        <span>info@sevenseasland.lk</span>
       </div>
-      <div class="contact-bar">
-        <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
-        <strong>BRANCH OFFICE:</strong> No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
-        <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
-        <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
-      </div>
-      <div class="disclaimer">
-        <div>This is a computer-generated report for internal purposes only</div>
-        <div>Report ID: PH-${Date.now().toString(36).toUpperCase()}</div>
+      <div class="footer-right">
+        Page ${pageNumber} of ${totalPages}
       </div>
     </div>
+  `;
+
+  let contentHTML = '';
+
+  if (pageType === 'first') {
+    // Calculate totals
+    const totalPaid = payments.reduce((sum, p) => sum + p.paymentAmount, 0);
+    const totalAmount = agreement?.totalPayment || 0;
+    const balance = totalAmount - totalPaid;
+
+    // Split payments for pagination (show first 10 on page 1)
+    const firstPagePayments = payments.slice(0, 10);
+
+    contentHTML = `
+      <div class="divider"></div>
+
+      <div class="two-column">
+        <div class="column">
+          <div class="section-header">Customer Information</div>
+          <div class="column-content">
+            <div class="field-label">Customer Name:</div>
+            <div class="field-value">${buyer?.fullName || 'N/A'}</div>
+            <div class="field-label">Customer ID:</div>
+            <div class="field-value">${buyer?._id ? `#${buyer._id.toString().slice(-8).toUpperCase()}` : 'N/A'}</div>
+            <div class="field-label">NIC/Passport:</div>
+            <div class="field-value">${buyer?.nic || 'N/A'}</div>
+            <div class="field-label">Contact Number:</div>
+            <div class="field-value">${buyer?.mobile || 'N/A'}</div>
+            <div class="field-label">Email Address:</div>
+            <div class="field-value">${buyer?.email || 'N/A'}</div>
+          </div>
+        </div>
+
+        <div class="column">
+          <div class="section-header">Project Information</div>
+          <div class="column-content">
+            <div class="field-label">Project Name:</div>
+            <div class="field-value">${getSiteName(site)}</div>
+            <div class="field-label">Location:</div>
+            <div class="field-value">${getSiteLocation(site)}</div>
+            <div class="field-label">Agreement ID:</div>
+            <div class="field-value">${agreement?.id ? `#${agreement.id.toString().slice(-8).toUpperCase()}` : 'N/A'}</div>
+            <div class="field-label">Agreement Date:</div>
+            <div class="field-value">${agreement?.createdAt ? formatDate(agreement.createdAt) : 'N/A'}</div>
+            <div class="field-label">Total Agreement Value:</div>
+            <div class="field-value">${formatCurrency(totalAmount)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="payment-summary">
+        <div class="section-header">Payment Summary</div>
+        <table class="summary-table">
+          <tr>
+            <td>Total Agreement Value</td>
+            <td>${formatCurrency(totalAmount)}</td>
+          </tr>
+          <tr>
+            <td>Total Paid to Date</td>
+            <td>${formatCurrency(totalPaid)}</td>
+          </tr>
+          <tr class="highlight-row">
+            <td>Outstanding Balance</td>
+            <td>${formatCurrency(balance)}</td>
+          </tr>
+          <tr>
+            <td>Number of Payments Made</td>
+            <td>${payments.length}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="section">
+        <div class="section-header">Payment Transaction History</div>
+        <div class="column-box">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 40px;">#</th>
+                <th>Date</th>
+                <th>Installment</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Reference</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${firstPagePayments.map((p, index) => `
+                <tr>
+                  <td style="text-align: center; font-weight: 600; background-color: #f5f5f5;">${index + 1}</td>
+                  <td>${formatDate(p.date)}</td>
+                  <td style="text-align: center;">${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
+                  <td style="text-align: right;">${formatCurrency(p.paymentAmount)}</td>
+                  <td>${p.paymentMethod.replace(/_/g, ' ')}</td>
+                  <td>${p.paymentType}</td>
+                  <td style="text-align: center;">${p.status || 'Pending'}</td>
+                  <td>${p.reference || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else {
+    // Additional pages - continue payment list
+    const startIndex = 10 + (pageNumber - 2) * 15; // 10 on first page, 15 on subsequent pages
+    const pagePayments = payments.slice(startIndex, startIndex + 15);
+    const totalPaid = payments.reduce((sum, p) => sum + p.paymentAmount, 0);
+
+    contentHTML = `
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-header">Payment Transaction History (Continued)</div>
+        <div class="column-box">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 40px;">#</th>
+                <th>Date</th>
+                <th>Installment</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Reference</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pagePayments.map((p, index) => `
+                <tr>
+                  <td style="text-align: center; font-weight: 600; background-color: #f5f5f5;">${startIndex + index + 1}</td>
+                  <td>${formatDate(p.date)}</td>
+                  <td style="text-align: center;">${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
+                  <td style="text-align: right;">${formatCurrency(p.paymentAmount)}</td>
+                  <td>${p.paymentMethod.replace(/_/g, ' ')}</td>
+                  <td>${p.paymentType}</td>
+                  <td style="text-align: center;">${p.status || 'Pending'}</td>
+                  <td>${p.reference || '-'}</td>
+                </tr>
+              `).join('')}
+              ${pageNumber === totalPages ? `
+                <tr class="total-row">
+                  <td colspan="3" style="text-align: right; font-weight: 700;">Total Paid:</td>
+                  <td style="text-align: right; font-weight: 700;">${formatCurrency(totalPaid)}</td>
+                  <td colspan="4"></td>
+                </tr>
+              ` : ''}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      ${pageNumber === totalPages ? `
+        <div class="notes-box">
+          <div class="notes-title">Important Notes:</div>
+          <div>• This report is prepared for internal use only and should be kept confidential.</div>
+          <div>• All payments are subject to verification and reconciliation.</div>
+          <div>• For any discrepancies, please contact our accounts department immediately.</div>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { 
+    font-family: 'Poppins', Arial, sans-serif; 
+    background: white; 
+    line-height: 1.4; 
+    color: #000; 
+  }
   
+  .page {
+    width: 210mm;
+    height: 297mm;
+    margin: 0 auto;
+    background-image: url('${backgroundImage}');
+    background-size: 102% 102%; 
+    background-position: center;
+    background-repeat: no-repeat;
+    position: relative;
+    padding: 20mm 10mm 60mm 10mm;
+  }
+
+  .page-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 150px;
+    z-index: 5;
+  }
+
+  .logo {
+    position: absolute;
+    top: 10px;
+    left: 70px;
+    width: 120px;
+  }
+
+  .company-header {
+    position: absolute;
+    top: 100px;
+    left: 70px;
+    z-index: 10;
+  }
+
+  .company-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #000;
+  }
+
+  .company-info {
+    font-size: 7px;
+    color: #333;
+    line-height: 1.4;
+  }
+
+  .report-header {
+    position: absolute;
+    top: 75px;
+    right: 70px;
+    text-align: right;
+    z-index: 10;
+  }
+
+  .report-number {
+    font-size: 9px;
+    color: #555;
+  }
+
+  .report-date {
+    padding-top : 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+  }
+
+  .report-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: black;
+  }
+
+  .project-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #000;
+  }
+
+  .content-area {
+    position: relative;
+    margin-top: 100px;
+    padding: 0 30px;
+    z-index: 10;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: #c0c0c0;
+    margin: 8px 0;
+  }
+
+  .two-column {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .column {
+    flex: 1;
+    background: white;
+    border: 1px solid #c0c0c0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .section {
+    margin-bottom: 10px;
+  }
+
+  .section-header {
+    background: #d4a843;
+    color: white;
+    padding-top: 6px;
+    padding-bottom: 16px;
+    padding-left: 12px;
+    border-radius: 6px 6px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .column-content {
+    padding: 8px 12px;
+  }
+
+  .field-label {
+    font-size: 8px;
+    color: #333;
+    margin-bottom: 3px;
+    font-weight: 400;
+  }
+
+  .field-value {
+    font-size: 9px;
+    color: #000;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .column-box {
+    background: white;
+    border: 1px solid #c0c0c0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .payment-summary {
+    background: white;
+    border: 1px solid #c0c0c0;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+  }
+
+  th {
+    background: #d4a843;
+    color: white;
+    padding-top: 6px;
+    padding-bottom: 16px;
+    padding-left: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    border-bottom: 1px solid #c0c0c0;
+    border-right: 1px solid #ffffff;
+  }
+
+  th:last-child {
+    border-right: none;
+  }
+
+  td {
+    padding-top: 6px;
+    padding-bottom: 16px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-bottom: 1px solid #c0c0c0;
+    border-right: 1px solid #e0e0e0;
+    font-size: 10px;
+    color: #333;
+    font-weight: 400;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  td:last-child {
+    border-right: none;
+  }
+
+  .summary-table td:first-child {
+    font-weight: 600;
+    color: #000;
+    width: 60%;
+    border-right: 1px solid #c0c0c0;
+  }
+
+  .summary-table td:last-child {
+    text-align: right;
+    color: #000;
+    font-weight: 400;
+  }
+
+  .highlight-row {
+    background: #fff3cd;
+  }
+
+  .highlight-row td {
+    font-weight: 700 !important;
+  }
+
+  .total-row {
+    background: #fff3cd;
+  }
+
+  .total-row td {
+    font-weight: 700;
+  }
+
+  .notes-box {
+    background: #f9fafb;
+    border: 1px solid #c0c0c0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 8px;
+    color: #333;
+    line-height: 1.6;
+    margin-top: 15px;
+  }
+
+  .notes-title {
+    font-weight: 600;
+    color: #000;
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+
+  .notes-box div {
+    margin-bottom: 3px;
+  }
+
+  .footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 50px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 30px;
+    z-index: 1000;
+  }
+
+  .footer-content {
+    display: flex;
+    gap: 8px;
+    color: white;
+    font-size: 7.5px;
+  }
+
+  .footer-right {
+    padding: 8px 10px;
+    font-size: 7px;
+    color: white;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  ${headerHTML}
+  <div class="content-area">
+    ${contentHTML}
   </div>
-  </body>
-  </html>
+  ${footerHTML}
+</div>
+</body>
+</html>
   `;
 };
 
 const downloadPaymentHistoryPDF = async () => {
   if (!selectedAgreementHistory) return;
 
-  // Load and convert logo to base64 (with error handling)
-  const logo = new window.Image();
-  logo.src = '/New-Logo.png';
+  toast("Preparing payment history PDF...");
+
   try {
-    await new Promise((resolve, reject) => {
-      logo.onload = resolve;
-      logo.onerror = () => reject(new Error('Logo failed to load'));
+    const paymentsForAgreement = payments.filter(
+      (p) =>
+        p.agreementId === selectedAgreementHistory.id ||
+        p.installmentId === selectedAgreementHistory.id
+    );
+
+    const buyer = selectedAgreementHistory.buyerId;
+    const site = selectedAgreementHistory.siteId;
+
+    // Calculate number of pages needed
+    // Page 1: 10 payments, subsequent pages: 15 payments each
+    const totalPayments = paymentsForAgreement.length;
+    const totalPages = totalPayments <= 10 ? 1 : Math.ceil((totalPayments - 10) / 15) + 1;
+
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
     });
-  } catch (error) {
-    console.warn('Logo load failed, proceeding without:', error);
-    // Fallback: Use a placeholder or skip base64
-  }
 
-  const canvasLogo = document.createElement('canvas');
-  canvasLogo.width = logo.width || 88; // Fallback dimensions
-  canvasLogo.height = logo.height || 60;
-  const ctx = canvasLogo.getContext('2d');
-  if (ctx && logo.complete) {
-    ctx.drawImage(logo, 0, 0);
-  }
-  const logoBase64 = canvasLogo.toDataURL('image/png');
+    const a4Width = 210;
+    const a4Height = 297;
 
-  const paymentsForAgreement = payments.filter(
-    (p) =>
-      p.agreementId === selectedAgreementHistory.id ||
-      p.installmentId === selectedAgreementHistory.id
-  );
+    // Generate all pages
+    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+      const pageType = pageNum === 1 ? 'first' : 'additional';
+      
+      const container = document.createElement('div');
+      container.style.position = 'absolute';
+      container.style.left = '-9999px';
+      container.style.width = '210mm';
+      container.innerHTML = generatePaymentHistoryPageHTML(
+        pageNum,
+        totalPages,
+        buyer,
+        site,
+        selectedAgreementHistory,
+        paymentsForAgreement,
+        pageType
+      );
+      document.body.appendChild(container);
 
-  const buyer = selectedAgreementHistory.buyerId;
-  const site = selectedAgreementHistory.siteId;
+      await new Promise(resolve => setTimeout(resolve, 500));
 
-  const htmlContent = generatePaymentHistoryHTML(
-    buyer,
-    site,
-    paymentsForAgreement,
-    selectedAgreementHistory,
-    logoBase64
-  );
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      } as any);
 
-  // Create and style the temporary element
-  const element = document.createElement('div');
-  element.innerHTML = htmlContent;
-  element.style.position = 'absolute'; // Changed from 'fixed' to avoid viewport clipping
-  element.style.top = '-9999px'; // Off-screen instead of opacity 0
-  element.style.left = '0';
-  element.style.width = '210mm'; // A4 width
-  element.style.visibility = 'hidden'; // Invisible but rendered (better than opacity 0)
-  element.style.pointerEvents = 'none';
-  element.style.backgroundColor = '#FCFAF1'; // Force background to match HTML
-  document.body.appendChild(element);
+      document.body.removeChild(container);
 
-  // Longer adaptive delay: Wait for images/tables to load
-  await new Promise((resolve) => {
-    // Poll for rendering completeness (heuristic: check if tables have computed height)
-    const checkRendered = () => {
-      const table = element.querySelector('table');
-      if (table && table.offsetHeight > 0) {
-        resolve(true);
-      } else {
-        setTimeout(checkRendered, 100);
+      const imageData = canvas.toDataURL('image/png', 0.95);
+      
+      if (pageNum > 1) {
+        pdf.addPage();
       }
-    };
-    setTimeout(checkRendered, 500); // Initial 500ms, then poll every 100ms up to ~2s
-  });
+      
+      pdf.addImage(imageData, 'PNG', 0, 0, a4Width, a4Height);
+    }
 
-  const opt: any = { // Temporarily use 'any' to bypass strict typing if needed, or import Html2PdfOptions
-    margin: [10, 10, 10, 10] as [number, number, number, number], // Explicit tuple type assertion
-    filename: `payment-history-${selectedAgreementHistory.id.slice(-8).toUpperCase()}.pdf`,
-    image: { type: 'jpeg' as const, quality: 0.98 },
-    html2canvas: { 
-      scale: 2, 
-      useCORS: true,
-      allowTaint: true, // Allow cross-origin if needed
-      backgroundColor: '#FCFAF1', // Force non-white background
-      width: 595, // A4 pixels at 72dpi (helps with scaling)
-      height: 842
-    },
-    jsPDF: { 
-      unit: 'mm', 
-      format: 'a4', 
-      orientation: 'portrait' as const,
-      compress: true
-    },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] as const } // Better page breaks with const assertion
-  };
+    const filename = `Payment_History_${selectedAgreementHistory.id.slice(-8).toUpperCase()}_${buyer?.fullName?.replace(/[^a-zA-Z0-9]/g,"_") || "Unknown"}.pdf`;
+    pdf.save(filename);
 
-  try {
-    await html2pdf().set(opt).from(element).save();
     toast.success('Payment history downloaded successfully');
   } catch (error) {
     console.error('PDF generation error:', error);
-    toast.error('Failed to generate PDF. Check console for details.');
-  } finally {
-    // Clean up
-    if (document.body.contains(element)) {
-      document.body.removeChild(element);
-    }
+    toast.error('Failed to generate PDF. Please try again.');
   }
 };
 
