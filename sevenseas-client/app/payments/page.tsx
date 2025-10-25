@@ -1107,6 +1107,7 @@ try {
    
 
       const response = await createPayment(formData)
+
       if(response.data.paymentMethod==="cash"){ 
 
           await updatePayment(response.data._id, { status: "approved" })
@@ -1115,34 +1116,20 @@ try {
       
       
 
-      // Generate receipt data for download
-      const receiptData = {
-        receiptNumber: generateReceiptNumber(),
-        paymentAmount: Number.parseFloat(paymentAmount),
-        paymentMethod: paymentMethod,
-        paymentType: paymentType,
-        paymentDate: paymentDate,
-        buyerName: selectedAgreement.buyerId.fullName,
-        buyerMobile: selectedAgreement.buyerId.mobile,
-        buyerNIC: selectedAgreement.buyerId.nic,
-        siteName: getSiteName(selectedAgreement.siteId),
-        lotNumbers: selectedAgreement.lotIds.map(lot => lot.lotNumber),
-        installmentNumber: selectedInstallment ? selectedAgreement.installments.indexOf(selectedInstallment) + 1 : undefined,
-        notes: specialNotes,
-      }
+      
   
-      await createPayment(formData);
+  
   
       // If cash, mark installment as paid immediately
-      if (paymentStatus === "approved" && selectedInstallment) {
-        const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment);
-        if (installmentIndex >= 0) {
-          const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
-            idx === installmentIndex ? { ...inst, paid: true } : inst
-          );
-          await updateAgreement(selectedAgreement.id, { installments: updatedInstallments });
-        }
-      }
+      // if (paymentStatus === "approved" && selectedInstallment) {
+      //   const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment);
+      //   if (installmentIndex >= 0) {
+      //     const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
+      //       idx === installmentIndex ? { ...inst, paid: true } : inst
+      //     );
+      //     await updateAgreement(selectedAgreement.id, { installments: updatedInstallments });
+      //   }
+      // }
   
       toast.success("Payment recorded successfully");
   
