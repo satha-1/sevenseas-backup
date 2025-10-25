@@ -17,7 +17,9 @@ const prepareQuotationData = (agreement: any) => {
   const totalPayment = agreement?.totalPayment || 0
   const downPayment = agreement?.downPayment || 0
   const preparedBy = typeof agreement.createdBy === 'string' ? agreement.createdBy : agreement.createdBy?.name || ''
-
+  const averagePricePerPerch = agreement.averagePricePerPerch || 0;
+  const discountAmount = agreement.discountAmount || 0;
+  
   return {
     quotationNumber,
     issueDate,
@@ -29,16 +31,49 @@ const prepareQuotationData = (agreement: any) => {
     downPayment,
     preparedBy,
     notes: agreement?.notes || '',
+    averagePricePerPerch,
+    discountAmount,
+    agreement,
   }
 }
 
 // Generate HTML for a single page
-const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isFirstPage: boolean) => {
-  const formatCurrency = (amount: number) =>
-    `LKR ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pageType: 'first' | 'payment-plan' | 'last', paymentPlanRows?: string) => {
+  const formatCurrency = (amount: number) => `LKR ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const formatDate = (date: Date | string) =>
-    new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const formatDate = (date: Date | string) => new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  const totalPerches = data.lots.reduce((sum: number, lot: any) => {
+    const perches = Number(lot.perches || lot.size || 0);
+    return sum + perches;
+  }, 0);
+
+  const landValueRowsContent = `
+    ${data.lots.map((lot: any) => {
+      const perches = Number(lot.perches || lot.size || 0);
+      const pricePerPerch = Number(lot.pricePerPerch || lot.listingPrice / (perches || 1) || 0);
+      const landValue = perches * pricePerPerch;
+      return `<tr>
+        <td>${lot.lotNumber || 'N/A'}</td>
+        <td>${perches.toFixed(1)}</td>
+        <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      </tr>`;
+    }).join('')}
+    ${data.discountAmount > 0 ? `
+    <tr>
+      <td>Discount (${data.agreement?.discountPercentage || 0}%)</td>
+      <td></td><td></td>
+      <td>- LKR ${data.discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    </tr>
+    ` : ''}
+    <tr class="total-row">
+      <td>Total Lands Value</td>
+      <td>${totalPerches.toFixed(1)}</td>
+      <td>LKR ${data.averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>LKR ${(totalPerches * data.averagePricePerPerch - data.discountAmount).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    </tr>
+  `;
 
   const headerHTML = `
     <div class="page-header">
@@ -79,7 +114,7 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
 
   let contentHTML = '';
 
-  if (isFirstPage) {
+  if (pageType === 'first') {
     contentHTML = `
       <div class="divider"></div>
 
@@ -127,27 +162,18 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
 
       ${data.lots && data.lots.length > 0 ? `
       <div class="section">
-        <div class="section-header">Lot Details</div>
+        <div class="section-header-table">Land Value Breakdown</div>
         <div class="column-box">
           <table>
             <thead>
               <tr>
                 <th>Lot Number</th>
-                <th>Size</th>
-                <th>Type</th>
-                <th>Price</th>
+                <th>Perches</th>
+                <th>Price per Perch</th>
+                <th>Land Value</th>
               </tr>
             </thead>
-            <tbody>
-              ${data.lots.map((l: any) => `
-                <tr>
-                  <td>Lot ${l.lotNumber || l.id || 'N/A'}</td>
-                  <td>${l.size ? `${l.size} ${l.sizeUnit || 'sqft'}` : 'N/A'}</td>
-                  <td>${l.type || 'N/A'}</td>
-                  <td>${formatCurrency(l.listingPrice || l.amount || 0)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
+            <tbody>${landValueRowsContent}</tbody>
           </table>
         </div>
       </div>
@@ -160,10 +186,10 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
             <td>Total Land Value</td>
             <td>${formatCurrency(data.totalPayment || 0)}</td>
           </tr>
-          ${data.discount ? `
+          ${data.discountAmount > 0 ? `
           <tr>
             <td>Discount Amount</td>
-            <td>- ${formatCurrency(data.discount || 0)}</td>
+            <td>- ${formatCurrency(data.discountAmount || 0)}</td>
           </tr>
           ` : ''}
           <tr>
@@ -181,9 +207,9 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
         </table>
       </div>
 
-      ${data.installments && data.installments.length > 0 ? `
+      ${paymentPlanRows ? `
       <div class="section">
-        <div class="section-header">Payment Plan Details</div>
+        <div class="section-header-table">Payment Plan Details</div>
         <div class="column-box">
           <table>
             <thead>
@@ -194,16 +220,7 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
                 <th>Due Date</th>
               </tr>
             </thead>
-            <tbody>
-              ${data.installments.map((inst: any, idx: number) => `
-                <tr>
-                  <td>${inst.type || 'Installment'}</td>
-                  <td>Installment ${idx + 1}</td>
-                  <td>${formatCurrency(inst.amount || 0)}</td>
-                  <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
+            <tbody>${paymentPlanRows}</tbody>
           </table>
         </div>
       </div>
@@ -216,23 +233,41 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
       </div>
       ` : ''}
     `;
-  } else {
+  } else if (pageType === 'payment-plan') {
     contentHTML = `
       <div class="divider"></div>
 
-      <div class="bank-details">
-  <div class="section-header">Bank Account Details</div>
-  <div class="bank-content">
-    <div class="bank-info">
-      <strong>Bank Name:</strong> Commercial Bank of Ceylon PLC<br>
-      <strong>Branch:</strong> Nugegoda<br>
-      <strong>Account Name:</strong> Sevenseas Residence (Pvt) Ltd<br>
-      <strong>Account Number:</strong> 1234567890<br><br>
+      <div class="section">
+        <div class="section-header-table">Payment Plan Details (Continued)</div>
+        <div class="column-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Installment #</th>
+                <th>Amount</th>
+                <th>Due Date</th>
+              </tr>
+            </thead>
+            <tbody>${paymentPlanRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="divider"></div>
 
-      <em>Please use the quotation number as the payment reference when making bank transfers.</em>
-    </div>
-  </div>
-</div>
+      <div class="bank-details">
+        <div class="section-header">Bank Account Details</div>
+        <div class="bank-content">
+          <div class="bank-info">
+            <strong>Bank Name:</strong> Commercial Bank of Ceylon PLC<br>
+            <strong>Branch:</strong> Nugegoda<br>
+            <strong>Account Name:</strong> Sevenseas Residence (Pvt) Ltd<br>
+            <strong>Account Number:</strong> 1234567890<br><br>
+
+            <em>Please use the quotation number as the payment reference when making bank transfers.</em>
+          </div>
+        </div>
+      </div>
 
       <div class="signature-section">
         <div class="signature-box">
@@ -375,16 +410,29 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
   .section-header {
     background: #d4a843;
     color: white;
-    padding-top: 4px;
+    padding-top: 6px;
     padding-bottom: 16px;
     padding-left: 12px;
-    border-radius: 6px 6px 0 0;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
     display: flex;
     align-items: center;
     line-height: 1.3;
     margin-bottom: 0;
+  }
+
+  .section-header-table {
+    color: black;
+    padding-top: 6px;
+    padding-bottom: 16px;
+    padding-left: 12px;
+    border: 1px solid #d4a843;
+    border-radius: 6px 6px 6px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 6px;
   }
 
   .column-content {
@@ -431,7 +479,7 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
   th {
     background: #d4a843;
     color: white;
-    padding-top: 4px;
+    padding-top: 6px;
     padding-bottom: 16px;
     padding-left: 10px;
     font-size: 11px;
@@ -447,7 +495,7 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
   }
 
   td {
-    padding-top: 4px;
+    padding-top: 6px;
     padding-bottom: 12px;
     padding-left: 10px;
     padding-right: 10px;
@@ -466,6 +514,11 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
 
   td:last-child {
     border-right: none;
+  }
+
+  .total-row {
+    font-weight: 700;
+    background: #fff3cd;
   }
 
   .summary-table td:first-child {
@@ -498,42 +551,6 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
     margin-bottom: 4px;
     font-size: 9px;
   }
-
-  .terms-section {
-    background: white;
-    border: 1px solid #c0c0c0;
-    border-radius: 8px;
-    overflow: hidden;
-    margin-bottom: 10px;
-  }
-
-  .terms-content {
-    padding: 10px 12px;
-  }
-
-  .terms-list {
-    list-style: decimal;
-    padding-left: 18px;      /* use padding instead of margin for proper bullet alignment */
-    margin: 0;               /* remove margin to prevent layout shifts */
-    font-size: 8px;
-    color: #333;
-    line-height: 1.6;
-    counter-reset: item;     /* ensures clean numbering */
-  }
-  
-  .terms-list li {
-    position: relative;
-    padding-left: 4px;       /* small gap between number and text */
-    margin-bottom: 4px;
-    padding-top: 4px;
-  }
-  
-  /* Optional: for pixel-perfect alignment and consistent spacing of numbers */
-  .terms-list li::marker {
-    font-weight: 600;
-    font-size: 8px;
-    color: #000;
-  }  
 
   .bank-details {
     background: white;
@@ -638,6 +655,68 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, isF
 export const handleDownloadQuotation = async (agreement: any) => {
   try {
     const data = prepareQuotationData(agreement)
+    const formatCurrency = (amount: number) => `LKR ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const formatDate = (date: Date | string) => new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    // Calculate Land Value Breakdown rows
+    const lotRows = data.lots.length;
+    const discountRow = data.discountAmount > 0 ? 1 : 0;
+    const totalRow = 1; // Always has a total row
+    const landValueRowCount = lotRows + discountRow + totalRow;
+
+    // Generate payment plan rows
+    const allPaymentPlanRows = data.installments.map((inst: any, idx: number) => `
+      <tr>
+        <td>${inst.type || 'Installment'}</td>
+        <td>Installment ${idx + 1}</td>
+        <td>${formatCurrency(inst.amount || 0)}</td>
+        <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
+      </tr>
+    `).join('');
+
+    const installmentCount = data.installments.length;
+    
+    // Calculate if we need page break based on combined rows
+    const totalRowsOnFirstPage = landValueRowCount + installmentCount;
+    const needsPageBreak = totalRowsOnFirstPage > 11;
+
+    let pages: Array<{type: 'first' | 'payment-plan' | 'last', paymentPlanRows?: string}> = [];
+
+    if (!needsPageBreak) {
+      // All fits on first page
+      pages = [
+        { type: 'first', paymentPlanRows: allPaymentPlanRows }
+      ];
+    } else {
+      // Calculate how many installment rows can fit on first page
+      const availableRowsForInstallments = 11 - landValueRowCount;
+      const firstPageInstallmentCount = Math.max(0, availableRowsForInstallments);
+
+      const firstPageRows = data.installments.slice(0, firstPageInstallmentCount).map((inst: any, idx: number) => `
+        <tr>
+          <td>${inst.type || 'Installment'}</td>
+          <td>Installment ${idx + 1}</td>
+          <td>${formatCurrency(inst.amount || 0)}</td>
+          <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
+        </tr>
+      `).join('');
+
+      const remainingRows = data.installments.slice(firstPageInstallmentCount).map((inst: any, idx: number) => `
+        <tr>
+          <td>${inst.type || 'Installment'}</td>
+          <td>Installment ${idx + firstPageInstallmentCount + 1}</td>
+          <td>${formatCurrency(inst.amount || 0)}</td>
+          <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
+        </tr>
+      `).join('');
+
+      pages = [
+        { type: 'first', paymentPlanRows: firstPageRows },
+        { type: 'payment-plan', paymentPlanRows: remainingRows }
+      ];
+    }
+
+    const totalPages = pages.length;
 
     const pdf = new jsPDF({
       orientation: 'portrait',
@@ -648,51 +727,31 @@ export const handleDownloadQuotation = async (agreement: any) => {
     const a4Width = 210
     const a4Height = 297
 
-    // Generate and add Page 1
-    const container1 = document.createElement('div')
-    container1.style.position = 'absolute'
-    container1.style.left = '-9999px'
-    container1.style.width = '210mm'
-    container1.innerHTML = generatePageHTML(1, 2, data, true)
-    document.body.appendChild(container1)
+    for (let i = 0; i < pages.length; i++) {
+      if (i > 0) pdf.addPage();
 
-    await new Promise(resolve => setTimeout(resolve, 500))
+      const page = pages[i];
+      const container = document.createElement('div')
+      container.style.position = 'absolute'
+      container.style.left = '-9999px'
+      container.style.width = '210mm'
+      container.innerHTML = generatePageHTML(i + 1, totalPages, data, page.type, page.paymentPlanRows)
+      document.body.appendChild(container)
 
-    const canvas1 = await html2canvas(container1, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-    } as any)
+      await new Promise(resolve => setTimeout(resolve, 500))
 
-    document.body.removeChild(container1)
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      } as any)
 
-    const imageData1 = canvas1.toDataURL('image/png', 0.95)
-    pdf.addImage(imageData1, 'PNG', 0, 0, a4Width, a4Height)
+      document.body.removeChild(container)
 
-    // Generate and add Page 2
-    pdf.addPage()
-
-    const container2 = document.createElement('div')
-    container2.style.position = 'absolute'
-    container2.style.left = '-9999px'
-    container2.style.width = '210mm'
-    container2.innerHTML = generatePageHTML(2, 2, data, false)
-    document.body.appendChild(container2)
-
-    await new Promise(resolve => setTimeout(resolve, 500))
-
-    const canvas2 = await html2canvas(container2, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-    } as any)
-
-    document.body.removeChild(container2)
-
-    const imageData2 = canvas2.toDataURL('image/png', 0.95)
-    pdf.addImage(imageData2, 'PNG', 0, 0, a4Width, a4Height)
+      const imageData = canvas.toDataURL('image/png', 0.95)
+      pdf.addImage(imageData, 'PNG', 0, 0, a4Width, a4Height)
+    }
 
     pdf.save(`quotation-${data.quotationNumber}.pdf`)
 

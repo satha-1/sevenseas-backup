@@ -216,29 +216,81 @@ exports.bulkDeleteLots = asyncHandler(async (req, res, next) => {
   });
 });
 
+// @desc    Get lot dashboard statistics (with optional date range filter)
+// @route   GET /api/lots/reports/dashboard?range=mtd|qtd|ytd
+// @access  Private or Public (depending on auth setup)
 exports.getLotDashboard = asyncHandler(async (req, res, next) => {
-  // Aggregate lots by status
-  const lotStats = await Lot.aggregate([
-    {
-      $group: {
-        _id: '$status',
-        count: { $sum: 1 }
-      }
-    }
-  ]);
+  try {
+    const { range } = req.query;
+    const now = new Date();
+    let startDate;
 
-  const totalLots = lotStats.reduce((sum, item) => sum + item.count, 0);
-  const availableLots = lotStats.find(l => l._id === 'Available')?.count || 0;
-  const reservedLots = lotStats.find(l => l._id === 'Reserved')?.count || 0;
-  const soldLots = lotStats.find(l => l._id === 'Sold')?.count || 0;
-
-  res.status(200).json({
-    success: true,
-    data: {
-      totalLots,
-      availableLots,
-      reservedLots,
-      soldLots,
+    // --- Determine the start date based on the selected range ---
+    switch (range) {
+      case "mtd":
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+      case "qtd":
+        const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
+        startDate = new Date(now.getFullYear(), quarterStartMonth, 1);
+        break;
+      case "ytd":
+      default:
+        startDate = new Date(now.getFullYear(), 0, 1);
+        break;
     }
-  });
+
+    // --- Optional: Filter only lots created or updated within range ---
+    const dateFilter = { $gte: startDate, $lte: now };
+
+    // --- Aggregate lots by status ---
+    const lotStats = await Lot.aggregate([
+      {
+        $match: {
+          createdAt: dateFilter, // you can also change this to `updatedAt` if preferred
+        },
+      },
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const totalLots = lotStats.reduce((sum, item) => sum + item.count, 0);
+    const availableLots = lotStats.find((l) => l._id === "Available")?.count || 0;
+    const reservedLots = lotStats.find((l) => l._id === "Reserved")?.count || 0;
+    const soldLots = lotStats.find((l) => l._id === "Sold")?.count || 0;
+
+    // --- Compute additional ratios for visualization ---
+    const soldPercentage = totalLots > 0 ? ((soldLots / totalLots) * 100).toFixed(2) : 0;
+    const reservedPercentage = totalLots > 0 ? ((reservedLots / totalLots) * 100).toFixed(2) : 0;
+    const availablePercentage = totalLots > 0 ? ((availableLots / totalLots) * 100).toFixed(2) : 0;
+
+    // --- Response payload ---
+    res.status(200).json({
+      success: true,
+      data: {
+        range: range || "ytd",
+        dateRange: { start: startDate, end: now },
+        totalLots,
+        availableLots,
+        reservedLots,
+        soldLots,
+        percentages: {
+          available: availablePercentage,
+          reserved: reservedPercentage,
+          sold: soldPercentage,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Error generating lot dashboard:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to generate lot dashboard report",
+      error: error.message,
+    });
+  }
 });

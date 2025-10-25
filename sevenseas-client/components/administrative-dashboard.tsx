@@ -68,19 +68,22 @@ export function AdministrativeDashboard() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   const paymentUrl = process.env.NEXT_PUBLIC_PAYMENT_URL
 
+  const [range, setRange] = useState<'mtd' | 'qtd' | 'ytd'>('ytd')
+
   useEffect(() => {
     async function fetchDashboardData() {
+      setLoading(true)
       try {
         const [financeRes, siteRes, lotRes] = await Promise.all([
-          axios.get(`${paymentUrl}/payments/reports/financial-dashboard`),
-          axios.get(`${siteUrl}/sites/reports/executive-dashboard`),
-          axios.get(`${siteUrl}/lots/reports/dashboard`)
+          axios.get(`${paymentUrl}/payments/reports/financial-dashboard`, { params: { range } }),
+          axios.get(`${siteUrl}/sites/reports/executive-dashboard`, { params: { range } }),
+          axios.get(`${siteUrl}/lots/reports/dashboard`, { params: { range } })
         ])
-
+  
         const finance = financeRes.data?.data?.financial || {}
         const site = siteRes.data?.data || {}
         const lot = lotRes.data?.data || {}
-
+  
         setData({
           financial: finance,
           executive: site.executive || {},
@@ -96,9 +99,9 @@ export function AdministrativeDashboard() {
         setLoading(false)
       }
     }
-
+  
     fetchDashboardData()
-  }, [])
+  }, [range])  
 
   if (loading || !data) {
     return (
@@ -116,16 +119,16 @@ export function AdministrativeDashboard() {
           <h2 className="text-3xl font-bold tracking-tight">Administrative Dashboard</h2>
           <p className="text-muted-foreground">Overall business performance and metrics</p>
         </div>
-        <Select defaultValue="ytd">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select Period" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="mtd">Month to Date</SelectItem>
-            <SelectItem value="qtd">Quarter to Date</SelectItem>
-            <SelectItem value="ytd">Year to Date</SelectItem>
-          </SelectContent>
-        </Select>
+        <Select value={range} onValueChange={(val: 'mtd' | 'qtd' | 'ytd') => setRange(val)}>
+  <SelectTrigger className="w-[180px]">
+    <SelectValue placeholder="Select Period" />
+  </SelectTrigger>
+  <SelectContent>
+    <SelectItem value="mtd">Month to Date</SelectItem>
+    <SelectItem value="qtd">Quarter to Date</SelectItem>
+    <SelectItem value="ytd">Year to Date</SelectItem>
+  </SelectContent>
+</Select>
       </div>
 
       {/* Financial Metrics */}

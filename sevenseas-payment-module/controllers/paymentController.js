@@ -504,48 +504,77 @@ exports.getPaymentById = async (req, res) => {
 
 exports.getFinancialDashboardReport = async (req, res) => {
   try {
-    // --- STEP 1: Fetch data from DB ---
-    const payments = await Payment.find({ status: 'approved' });
+    const { range } = req.query; // 👈 Accepts ?range=mtd|qtd|ytd
+    const now = new Date();
+    let startDate;
+
+    // --- STEP 1: Determine start date based on range ---
+    switch (range) {
+      case "mtd": {
+        // Month to Date → 1st day of current month
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+      }
+      case "qtd": {
+        // Quarter to Date → first month of the current quarter
+        const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
+        startDate = new Date(now.getFullYear(), quarterStartMonth, 1);
+        break;
+      }
+      case "ytd":
+      default: {
+        // Year to Date → January 1st of this year
+        startDate = new Date(now.getFullYear(), 0, 1);
+        break;
+      }
+    }
+
+    // --- STEP 2: Query database ---
+    const payments = await Payment.find({
+      status: "approved",
+      date: { $gte: startDate, $lte: now },
+    });
+
     const agreements = await Agreement.find();
     const lots = await Lot.find();
 
-    // --- STEP 2: Compute high-level metrics ---
+    // --- STEP 3: Compute high-level metrics ---
 
     const totalInflow = payments.reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
 
     const landOwnerPayments = payments
-      .filter(p => p.paymentType === 'landowner' || p.paymentType === 'contractor')
+      .filter(p => p.paymentType === "landowner" || p.paymentType === "contractor")
       .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
 
     const developmentExpenses = payments
-      .filter(p => p.paymentType === 'development' || p.paymentType === 'expense')
+      .filter(p => p.paymentType === "development" || p.paymentType === "expense")
       .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
 
     const totalOutflow = landOwnerPayments + developmentExpenses;
-
-    const projectedInflow = agreements
-      .filter(a => a.status !== 'Completed')
-      .reduce((sum, a) => sum + (a.remainingAmount || 0), 0);
-
     const netCashFlow = totalInflow - totalOutflow;
 
-    // Land owner payment metrics
+    // Agreement-based metrics
+    const projectedInflow = agreements
+      .filter(a => a.status !== "Completed")
+      .reduce((sum, a) => sum + (a.remainingAmount || 0), 0);
+
+    // Landowner metrics
     const totalLandOwnerPayable = 185000000;
     const paidLandOwner = landOwnerPayments;
     const remainingLandOwner = totalLandOwnerPayable - paidLandOwner;
 
-    // Development expenses metrics
+    // Development metrics
     const totalReserved = 95000000;
     const paidDev = developmentExpenses;
     const remainingDev = totalReserved - paidDev;
 
     // Income breakdown
     const soldLandsIncome = agreements
-      .filter(a => a.status === 'Completed')
+      .filter(a => a.status === "Completed")
       .reduce((sum, a) => sum + (a.totalAmount || 0), 0);
 
     const easyPaymentsIncome = payments
-      .filter(p => p.paymentType === 'regular')
+      .filter(p => p.paymentType === "regular")
       .reduce((sum, p) => sum + (p.paymentAmount || 0), 0);
 
     const receivedIncome = soldLandsIncome + easyPaymentsIncome;
@@ -566,10 +595,9 @@ exports.getFinancialDashboardReport = async (req, res) => {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     };
 
-    // Group payments by month
     const monthlyData = {};
 
-    payments.forEach(p => {
+    payments.forEach((p) => {
       if (!p.date) return;
       const monthKey = formatMonth(p.date);
       if (!monthlyData[monthKey]) {
@@ -577,18 +605,17 @@ exports.getFinancialDashboardReport = async (req, res) => {
       }
 
       const amt = p.paymentAmount || 0;
-
-      if (['landowner', 'contractor', 'development', 'expense'].includes(p.paymentType)) {
+      if (["landowner", "contractor", "development", "expense"].includes(p.paymentType)) {
         monthlyData[monthKey].outflow += amt;
       } else {
         monthlyData[monthKey].inflow += amt;
       }
     });
 
-    // Build monthly trend array sorted by month
+// Build monthly trend array sorted by month
     const monthlyTrend = Object.keys(monthlyData)
       .sort()
-      .map(month => ({
+      .map((month) => ({
         month,
         inflow: monthlyData[month].inflow,
         outflow: monthlyData[month].outflow,
@@ -598,10 +625,15 @@ exports.getFinancialDashboardReport = async (req, res) => {
     // --- STEP 4: Build structured analytics report ---
     const report = {
       financial: {
+        range: range || "ytd",
+        dateRange: {
+          start: startDate,
+          end: now,
+        },
         landOwnerPayments: {
           totalAmount: totalLandOwnerPayable,
           paidAmount: paidLandOwner,
-          remainingAmount: remainingLandOwner
+          remainingAmount: remainingLandOwner,
         },
         developmentExpenses: {
           totalReserved,
@@ -611,8 +643,8 @@ exports.getFinancialDashboardReport = async (req, res) => {
             infrastructure: paidDev * 0.45,
             utilities: paidDev * 0.25,
             landscaping: paidDev * 0.15,
-            administration: paidDev * 0.10
-          }
+            administration: paidDev * 0.10,
+          },
         },
         projectIncome: {
           receivedIncome,
@@ -621,34 +653,33 @@ exports.getFinancialDashboardReport = async (req, res) => {
           easyPaymentsIncome,
           projectedInstallmentIncome: projectedInflow,
           easyPaymentsToReceive,
-          remainingLandsIncome
+          remainingLandsIncome,
         },
         discounts: {
           reserved: discountsReserved,
           used: discountsUsed,
-          remaining: discountsRemaining
+          remaining: discountsRemaining,
         },
         cashFlow: {
           inflow: totalInflow,
           outflow: totalOutflow,
           netCashFlow,
-          projectedInflow
+          projectedInflow,
         },
-        monthlyTrend // 👈 New section for charts
-      }
+        monthlyTrend,
+      },
     };
 
-    // --- STEP 5: Respond ---
+    // --- STEP 6: Respond ---
     res.status(200).json({
       message: "Financial dashboard analytics generated successfully",
-      data: report
+      data: report,
     });
-
   } catch (err) {
     console.error("Error generating financial dashboard:", err);
     res.status(500).json({
       message: "Failed to generate financial dashboard report",
-      error: err.message
+      error: err.message,
     });
   }
 };

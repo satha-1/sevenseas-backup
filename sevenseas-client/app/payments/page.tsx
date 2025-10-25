@@ -56,8 +56,7 @@ import { RoleGuard } from "@/components/role-guard"
 import {  } from "@/utils/regular-receipt-generator"
 import html2pdf from "html2pdf.js";
 import { Download } from "lucide-react";
-import { se } from "date-fns/locale"
-import { generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
+import { se } from "date-fns/locale";
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -1290,7 +1289,7 @@ const generatePaymentHistoryPageHTML = (
       </div>
 
       <div class="section">
-        <div class="section-header">Payment Transaction History</div>
+        <div class="section-header-table">Payment Transaction History</div>
         <div class="column-box">
           <table>
             <thead>
@@ -1333,7 +1332,7 @@ const generatePaymentHistoryPageHTML = (
       <div class="divider"></div>
 
       <div class="section">
-        <div class="section-header">Payment Transaction History (Continued)</div>
+        <div class="section-header-table">Payment Transaction History (Continued)</div>
         <div class="column-box">
           <table>
             <thead>
@@ -1516,10 +1515,23 @@ const generatePaymentHistoryPageHTML = (
     padding-top: 6px;
     padding-bottom: 16px;
     padding-left: 12px;
-    border-radius: 6px 6px 0 0;
+    border-radius: 6px 6px 6px 6px;
     font-size: 12px;
     font-weight: 600;
     line-height: 1.3;
+  }
+
+  .section-header-table {
+    color: black;
+    padding-top: 6px;
+    padding-bottom: 16px;
+    padding-left: 12px;
+    border: 1px solid #d4a843;
+    border-radius: 6px 6px 6px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 6px;
   }
 
   .column-content {

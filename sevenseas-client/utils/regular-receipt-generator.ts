@@ -4,6 +4,7 @@ import jsPDF from 'jspdf';
 // Constants
 const logo = '/New-Logo.png';
 const backgroundImage = '/background.png';
+const stampImage = '/stamp.png';
 
 // Receipt types
 type ReceiptType = 'FULL PAYMENT RECEIPT' | 'INSTALLMENT PAYMENT RECEIPT' | 'RESERVATION RECEIPT';
@@ -230,13 +231,18 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
       </div>
     </div>
   ` : receiptTitle === 'INSTALLMENT PAYMENT RECEIPT' ? `
-    <div class="installment-signature">
-      <div class="installment-payment-method">
-        ${paymentData.paymentMethod ? `Payment Method: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>` : ''}
-      </div>
-      <div class="installment-sig-lines">
+     <div class="reservation-signature-section">
+      <div class="reservation-left">
+        <div class="payment-method-box">
+          Payment Method ${paymentData.paymentMethod ? `: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>` : ''}
+        </div>
         <div class="prepared-by">Prepared By: ________________</div>
         <div class="approved-by">Approved By: ________________</div>
+      </div>
+      <div class="reservation-right">
+        <div class="seal-box">
+          <img src="${stampImage}" alt="Company Stamp" class="stamp">
+        </div>
       </div>
     </div>
   ` : '';
@@ -291,6 +297,13 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           top: 20px;
           left: 30px;
           width: 120px;
+        }
+
+        .stamp {
+          position: absolute;
+          padding-top: 20px;
+          padding-left: 50px;
+          width: 150px;
         }
 
         .header-divider {
@@ -591,7 +604,6 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         }
 
         .seal-box {
-          border: 1.5px dashed #999;
           padding: 20px 10px;
           border-radius: 4px;
           text-align: center;
@@ -630,8 +642,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .notes-bank-container {
           position: absolute;
-          bottom: 60px;
-          left: 30px;
+          bottom: 50px;
+          left: 20px;
           right: 30px;
           display: flex;
           gap: 8px;
