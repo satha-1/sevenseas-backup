@@ -624,6 +624,36 @@ export default function PaymentsPage() {
   const [rejectedCurrentPage, setRejectedCurrentPage] = useState(1)
   const paymentsPerPage = 8
 
+  // Agreement filters for the tabs ("all" = no filter)
+  const [pendingAgreementFilter, setPendingAgreementFilter] = useState<string>("all")
+  const [approvedAgreementFilter, setApprovedAgreementFilter] = useState<string>("all")
+  const [rejectedAgreementFilter, setRejectedAgreementFilter] = useState<string>("all")
+
+  const agreementLabel = (a: Agreement) => `${a.buyerId.fullName} — #${String(a.id).slice(-6)}`
+  // Agreements that have at least one payment for each status
+  const pendingAgreementOptions = useMemo(() => {
+    if (!agreements || !payments) return []
+    return agreements.filter((a) =>
+      (payments || []).some(
+        (p) => (p.agreementId === a.id || p.installmentId === a.id) && ((p.status || "pending") === "pending")
+      )
+    )
+  }, [agreements, payments])
+
+  const approvedAgreementOptions = useMemo(() => {
+    if (!agreements || !payments) return []
+    return agreements.filter((a) =>
+      (payments || []).some((p) => (p.agreementId === a.id || p.installmentId === a.id) && p.status === "approved")
+    )
+  }, [agreements, payments])
+
+  const rejectedAgreementOptions = useMemo(() => {
+    if (!agreements || !payments) return []
+    return agreements.filter((a) =>
+      (payments || []).some((p) => (p.agreementId === a.id || p.installmentId === a.id) && p.status === "rejected")
+    )
+  }, [agreements, payments])
+
   // Selected agreement for the Payment History tab
   const [selectedAgreementHistory, setSelectedAgreementHistory] = useState<Agreement | null>(null)
   const [historyCurrentPage, setHistoryCurrentPage] = useState(1)
@@ -2191,16 +2221,35 @@ const downloadPaymentHistoryPDF = async () => {
               <TabsContent value="pending-requests" className="space-y-6">
                 <Card>
                   <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="text-xl font-semibold">Pending Payment Requests</CardTitle>
-                        <p className="text-sm text-muted-foreground mt-1">Review and approve pending payment requests</p>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <CardTitle className="text-xl font-semibold">Pending Payment Requests</CardTitle>
+                          <p className="text-sm text-muted-foreground mt-1">Review and approve pending payment requests</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Select value={pendingAgreementFilter} onValueChange={setPendingAgreementFilter}>
+                            <SelectTrigger className="h-9 text-xs w-[220px]">
+                              <Filter className="h-3 w-3 mr-1" />
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All Agreements</SelectItem>
+                                {pendingAgreementOptions.length > 0 ? (
+                                  pendingAgreementOptions.map((a) => (
+                                    <SelectItem key={a.id} value={a.id}>{agreementLabel(a)}</SelectItem>
+                                  ))
+                                ) : (
+                                  <SelectItem value="none" disabled>No agreements with pending payments</SelectItem>
+                                )}
+                            </SelectContent>
+                          </Select>
+
+                          <Button variant="outline" onClick={refreshPayments}>
+                            <Clock className="h-4 w-4 mr-2" />
+                            Refresh
+                          </Button>
+                        </div>
                       </div>
-                      <Button variant="outline" onClick={refreshPayments}>
-                        <Clock className="h-4 w-4 mr-2" />
-                        Refresh
-                      </Button>
-                    </div>
                   </CardHeader>
                   <CardContent className="p-6">
                     {isLoadingPayments ? (
@@ -2211,7 +2260,10 @@ const downloadPaymentHistoryPDF = async () => {
                         </div>
                       </div>
                     ) : (() => {
-                      const pendingPayments = payments.filter(p => (p.status || "pending") === "pending")
+                      const pendingPayments = payments.filter(p => 
+                        (p.status || "pending") === "pending" &&
+                        (pendingAgreementFilter === "all" || p.agreementId === pendingAgreementFilter || p.installmentId === pendingAgreementFilter)
+                      )
                       const totalPages = Math.ceil(pendingPayments.length / paymentsPerPage)
                       const startIndex = (pendingCurrentPage - 1) * paymentsPerPage
                       const endIndex = startIndex + paymentsPerPage
@@ -2268,10 +2320,29 @@ const downloadPaymentHistoryPDF = async () => {
                         <CardTitle className="text-xl font-semibold">Approved Payments</CardTitle>
                         <p className="text-sm text-muted-foreground mt-1">View all approved and processed payments</p>
                       </div>
-                      <Button variant="outline" onClick={refreshPayments}>
-                        <CheckCircle2 className="h-4 w-4 mr-2" />
-                        Refresh
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Select value={approvedAgreementFilter} onValueChange={setApprovedAgreementFilter}>
+                          <SelectTrigger className="h-9 text-xs w-[220px]">
+                            <Filter className="h-3 w-3 mr-1" />
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Agreements</SelectItem>
+                            {approvedAgreementOptions.length > 0 ? (
+                              approvedAgreementOptions.map((a) => (
+                                <SelectItem key={a.id} value={a.id}>{agreementLabel(a)}</SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="none" disabled>No agreements with approved payments</SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+
+                        <Button variant="outline" onClick={refreshPayments}>
+                          <CheckCircle2 className="h-4 w-4 mr-2" />
+                          Refresh
+                        </Button>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6">
@@ -2283,11 +2354,22 @@ const downloadPaymentHistoryPDF = async () => {
                         </div>
                       </div>
                     ) : (() => {
-                      const approvedPayments = payments.filter(p => p.status === "approved")
-                      const totalPages = Math.ceil(approvedPayments.length / paymentsPerPage)
+                      const approvedPayments = payments.filter(p => 
+                        p.status === "approved" &&
+                        (approvedAgreementFilter === "all" || p.agreementId === approvedAgreementFilter || p.installmentId === approvedAgreementFilter)
+                      )
+
+                      // Sort approved payments by last updated (updatedAt) desc — fallback to payment.date
+                      const sortedApproved = [...approvedPayments].sort((a, b) => {
+                        const aTime = new Date(a.updatedAt || a.date || 0).getTime()
+                        const bTime = new Date(b.updatedAt || b.date || 0).getTime()
+                        return bTime - aTime
+                      })
+
+                      const totalPages = Math.ceil(sortedApproved.length / paymentsPerPage)
                       const startIndex = (approvedCurrentPage - 1) * paymentsPerPage
                       const endIndex = startIndex + paymentsPerPage
-                      const paginatedPayments = approvedPayments.slice(startIndex, endIndex)
+                      const paginatedPayments = sortedApproved.slice(startIndex, endIndex)
 
                       return paginatedPayments.length > 0 ? (
                         <>
@@ -2344,10 +2426,29 @@ const downloadPaymentHistoryPDF = async () => {
                         <CardTitle className="text-xl font-semibold">Rejected Payments</CardTitle>
                         <p className="text-sm text-muted-foreground mt-1">View all rejected payment requests</p>
                       </div>
-                      <Button variant="outline" onClick={refreshPayments}>
-                        <AlertCircle className="h-4 w-4 mr-2" />
-                        Refresh
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Select value={rejectedAgreementFilter} onValueChange={setRejectedAgreementFilter}>
+                          <SelectTrigger className="h-9 text-xs w-[220px]">
+                            <Filter className="h-3 w-3 mr-1" />
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Agreements</SelectItem>
+                            {rejectedAgreementOptions.length > 0 ? (
+                              rejectedAgreementOptions.map((a) => (
+                                <SelectItem key={a.id} value={a.id}>{agreementLabel(a)}</SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="none" disabled>No agreements with rejected payments</SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+
+                        <Button variant="outline" onClick={refreshPayments}>
+                          <AlertCircle className="h-4 w-4 mr-2" />
+                          Refresh
+                        </Button>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6">
@@ -2359,11 +2460,22 @@ const downloadPaymentHistoryPDF = async () => {
                         </div>
                       </div>
                     ) : (() => {
-                      const rejectedPayments = payments.filter(p => p.status === "rejected")
-                      const totalPages = Math.ceil(rejectedPayments.length / paymentsPerPage)
+                      const rejectedPayments = payments.filter(p => 
+                        p.status === "rejected" &&
+                        (rejectedAgreementFilter === "all" || p.agreementId === rejectedAgreementFilter || p.installmentId === rejectedAgreementFilter)
+                      )
+
+                      // Sort rejected payments by last updated (updatedAt) desc — fallback to payment.date
+                      const sortedRejected = [...rejectedPayments].sort((a, b) => {
+                        const aTime = new Date(a.updatedAt || a.date || 0).getTime()
+                        const bTime = new Date(b.updatedAt || b.date || 0).getTime()
+                        return bTime - aTime
+                      })
+
+                      const totalPages = Math.ceil(sortedRejected.length / paymentsPerPage)
                       const startIndex = (rejectedCurrentPage - 1) * paymentsPerPage
                       const endIndex = startIndex + paymentsPerPage
-                      const paginatedPayments = rejectedPayments.slice(startIndex, endIndex)
+                      const paginatedPayments = sortedRejected.slice(startIndex, endIndex)
 
                       return paginatedPayments.length > 0 ? (
                         <>

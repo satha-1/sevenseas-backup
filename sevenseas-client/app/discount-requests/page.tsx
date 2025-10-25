@@ -29,6 +29,8 @@ export default function DiscountRequestsPage() {
     const [maxDiscount, setMaxDiscount] = useState('')
     const [rejectReason, setRejectReason] = useState('')
     const [updating, setUpdating] = useState<string | null>(null)
+    const [selectedAgreement, setSelectedAgreement] = useState<any | null>(null)
+    const [selectedAgreementLoading, setSelectedAgreementLoading] = useState(false)
     const [activeTab, setActiveTab] = useState('pending')
     const [currentPage, setCurrentPage] = useState(1)
     const [searchQuery, setSearchQuery] = useState('')
@@ -100,6 +102,125 @@ export default function DiscountRequestsPage() {
         }
     }
 
+    // Approve confirmation flow
+    const [approvingRequest, setApprovingRequest] = useState<DiscountRequest | null>(null)
+    const [showApproveConfirmDialog, setShowApproveConfirmDialog] = useState(false)
+    const [approvingAgreement, setApprovingAgreement] = useState<any | null>(null)
+    const [approvingAgreementLoading, setApprovingAgreementLoading] = useState(false)
+
+    const confirmApprove = async () => {
+        if (!approvingRequest) return
+        const id = approvingRequest._id
+        // call existing handler
+        await handleApprove(id)
+        setShowApproveConfirmDialog(false)
+        setApprovingRequest(null)
+    }
+
+    const renderAgreementDetails = (agreement: any) => {
+        if (!agreement) return <p className="text-sm text-muted-foreground">No agreement data available</p>
+
+        const installments = agreement.installments || agreement.paymentPlan || agreement.installmentSchedule || agreement.installmentsDetails
+
+        const formatMaybeDate = (d: any) => {
+            try {
+                if (!d) return ''
+                const dt = new Date(d)
+                if (isNaN(dt.getTime())) return ''
+                return dt.toLocaleDateString()
+            } catch (e) {
+                return ''
+            }
+        }
+
+        return (
+            <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div className="text-xs text-muted-foreground">Agreement ID</div>
+                        <div className="font-medium truncate">{agreement._id || agreement.id || agreement.agreementNumber || 'N/A'}</div>
+                    </div>
+                    {agreement.totalAmount !== undefined && (
+                        <div>
+                            <div className="text-xs text-muted-foreground">Total Amount</div>
+                            <div className="font-medium">Rs. {(agreement.totalAmount).toLocaleString()}</div>
+                        </div>
+                    )}
+                    {agreement?.agreementId?.siteName && (
+                        <div>
+                            <div className="text-xs text-muted-foreground">Site</div>
+                            <div className="font-medium">{agreement?.agreementId?.siteName}</div>
+                        </div>
+                    )}
+                    {agreement.buyer && (
+                        <div>
+                            <div className="text-xs text-muted-foreground">Buyer</div>
+                            <div className="font-medium">{agreement.buyer.fullName || agreement.buyerName || agreement.buyer?.fullName}</div>
+                        </div>
+                    )}
+                </div>
+
+                {installments && Array.isArray(installments) && (
+                    <div>
+                        <div className="text-xs text-muted-foreground mb-2">Payment Plan</div>
+
+                        {/* Scrollable responsive grid: grows to more columns on larger screens and scrolls when tall */}
+                        <div className="max-h-[40vh] sm:max-h-[50vh] lg:max-h-[60vh] overflow-y-auto pr-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                                {installments.map((it: any, idx: number) => (
+                                    <div key={idx} className="p-3 bg-background/50 border border-gray-100 rounded flex flex-col min-h-[72px]">
+                                        <div className="flex items-center justify-between flex-col text-left">
+                                            <div className="text-sm font-medium break-words whitespace-normal">{it.name || `Installment ${idx + 1}`}</div>
+                                            <div className="text-sm font-semibold">Rs. {(it.amount ?? it.dueAmount ?? it.value ?? 0).toLocaleString()}</div>
+                                        </div>
+                                        <div className="text-xs text-muted-foreground mt-1">
+                                            {it.dueDate ? `Due: ${formatMaybeDate(it.dueDate)}` : (it.dueAt ? `Due: ${formatMaybeDate(it.dueAt)}` : '')}
+                                        </div>
+                                        {it.status && (
+                                            <div className="text-xs mt-2">
+                                                <span className="text-muted-foreground">Status: </span>
+                                                <span className="font-medium">{it.status}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {!installments && (
+                    <div className="text-sm text-muted-foreground">No payment plan details available</div>
+                )}
+            </div>
+        )
+    }
+
+    // Helper to fetch full agreement when only an id or incomplete object is present
+    const fetchAgreementIfNeeded = async (agreementRef: any) => {
+        if (!agreementRef) return null
+
+        // If we already have a full object with installments, return as-is
+        const installments = agreementRef.installments || agreementRef.paymentPlan || agreementRef.installmentSchedule || agreementRef.installmentsDetails
+        if (typeof agreementRef === 'object' && Array.isArray(installments) && installments.length > 0) {
+            return agreementRef
+        }
+
+        // Determine id
+        const id = typeof agreementRef === 'string' ? agreementRef : (agreementRef._id || agreementRef.id || agreementRef.agreementId)
+        if (!id) return null
+
+        try {
+            const resp = await agreement_api.get(`/agreements/${id}`)
+            if (resp?.data?.success) return resp.data.data
+            return resp?.data || null
+        } catch (e) {
+            console.error('Failed to fetch agreement', e)
+            toast.error('Failed to load agreement details')
+            return null
+        }
+    }
+
     const handleReject = async () => {
         if (!selectedRequest) return
 
@@ -132,12 +253,16 @@ export default function DiscountRequestsPage() {
         }
     }
 
-    const handleOpenAgreementForm = async (request: DiscountRequest) => {
 
+
+    // New: open agreement form after ensuring full agreement is loaded
+    const openAgreementForm = async (request: DiscountRequest) => {
         setSelectedRequest(request)
+        setSelectedAgreementLoading(true)
+        const agr = await fetchAgreementIfNeeded((request as any).agreementId)
+        setSelectedAgreement(agr)
+        setSelectedAgreementLoading(false)
         setShowAgreementForm(true)
-
-
     }
 
     const getFilteredRequests = (status: string) => {
@@ -189,6 +314,12 @@ export default function DiscountRequestsPage() {
         }
     }
 
+    const formatAgreementIdentifier = (agreement: any) => {
+        if (!agreement) return 'N/A'
+        if (typeof agreement === 'string') return agreement
+        return agreement._id || agreement.id || agreement.agreementNumber || agreement.agreementId || 'N/A'
+    }
+
     const DiscountRequestCard = ({ request }: { request: DiscountRequest }) => (
         <Card key={request._id} className="w-full">
             <CardHeader className="pb-3">
@@ -200,6 +331,29 @@ export default function DiscountRequestsPage() {
                         <p className="text-sm text-gray-600 mt-1 break-words">
                             Buyer: {request.buyerId.fullName} ({request.buyerId.email})
                         </p>
+                        <p className="text-sm text-gray-600 mt-1 break-words">
+                            Agreement: {formatAgreementIdentifier((request as any).agreementId)}
+                        </p>
+                        {/* If a rejected request has an agreement that was adjusted (status changed to Pending), show a notice and approved extra discount */}
+                        {request.status === 'Rejected' &&  (
+                            <div className="mt-2">
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-green-100 text-green-800">Payment plan adjusted</Badge>
+                                </div>
+                                <div className="text-sm text-gray-700 mt-1">
+                                    Approved Extra Discount: Rs. {((request as any).agreementId?.extraDiscount ?? (request as any).agreementId?.approvedExtraDiscount ?? 0).toLocaleString()}
+                                </div>
+                            </div>
+                        )}
+
+                          {request.status === 'Rejected' &&  (
+                            <div className="mt-2">
+                               
+                                <div className="text-sm text-gray-700 mt-1">
+                                    Total Discount: Rs. {((request as any).agreementId?.totalBeforeDiscount  - (request as any).agreementId?.totalPayment).toLocaleString()}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <div className="flex-shrink-0 sm:ml-4">
                         {getStatusBadge(request.status)}
@@ -231,7 +385,15 @@ export default function DiscountRequestsPage() {
                 >
                         
                             <Button
-                                onClick={() => handleApprove(request._id)}
+                                onClick={async () => {
+                                    setApprovingRequest(request)
+                                    setShowApproveConfirmDialog(true)
+                                    // fetch agreement details if needed
+                                    setApprovingAgreementLoading(true)
+                                    const agr = await fetchAgreementIfNeeded((request as any).agreementId)
+                                    setApprovingAgreement(agr)
+                                    setApprovingAgreementLoading(false)
+                                }}
                                 disabled={updating === request._id}
                                 className="bg-green-600 hover:bg-green-700 flex-1 sm:flex-none"
                                 size="sm"
@@ -251,9 +413,13 @@ export default function DiscountRequestsPage() {
                 >
                                     <Button
                                         variant="destructive"
-                                        onClick={() => {
+                                        onClick={async () => {
                                             setSelectedRequest(request)
                                             setShowRejectDialog(true)
+                                            setSelectedAgreementLoading(true)
+                                            const agr = await fetchAgreementIfNeeded((request as any).agreementId)
+                                            setSelectedAgreement(agr)
+                                            setSelectedAgreementLoading(false)
                                         }}
                                         className="flex-1 sm:flex-none"
                                         size="sm"
@@ -271,12 +437,12 @@ export default function DiscountRequestsPage() {
                     {shouldShowAgreementButton(request) && (
                         <Button
                             variant="outline"
-                            onClick={() => handleOpenAgreementForm(request)}
+                            onClick={() => openAgreementForm(request)}
                             className="flex-1 sm:flex-none"
                             size="sm"
                         >
                             <FileText className="h-4 w-4 mr-2" />
-                            View Agreement
+                            {request.status === 'Rejected' ? 'Adjust Payment Plan' : 'View Agreement'}
                         </Button>
                     )}
                     </RoleGuard>
@@ -479,16 +645,15 @@ export default function DiscountRequestsPage() {
                 >
                     {selectedRequest && !loadingLots && (
                         <AgreementFormEdit
-
-
-
-
-                            onClose={() => setShowAgreementForm(false)}
-
-                            agreement={selectedRequest.agreementId as any}
-
+                            onClose={async () => {
+                                setShowAgreementForm(false)
+                                // clear selection and refresh requests so button visibility/status updates
+                                setSelectedRequest(null)
+                                setSelectedAgreement(null)
+                                await fetchDiscountRequests()
+                            }}
+                            agreement={selectedAgreement || (selectedRequest.agreementId as any)}
                             selectedUser
-
                         />
                     )}
                     </RoleGuard>
@@ -502,13 +667,39 @@ export default function DiscountRequestsPage() {
                     setMaxDiscount('')
                     setRejectReason('')
                     setSelectedRequest(null)
+                    setSelectedAgreement(null)
+                    setSelectedAgreementLoading(false)
                 }
             }}>
-                <DialogContent className="mx-4 max-w-md">
+                <DialogContent className="mx-4 w-full max-w-full sm:max-w-3xl max-h-[60vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>Reject Discount Request</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4">
+                        {/* Show agreement/request details to reviewer before rejecting */}
+                        {selectedRequest ? (
+                            <div className="p-3 border rounded">
+                                <div className="mb-2">
+                                    <div className="text-xs text-muted-foreground">Request ID</div>
+                                    <div className="font-medium">{selectedRequest._id}</div>
+                                </div>
+                                <div className="mb-2">
+                                    <div className="text-xs text-muted-foreground">Requested Amount</div>
+                                    <div className="font-medium">Rs. {selectedRequest.ammount.toLocaleString()}</div>
+                                </div>
+                                <div className="mb-2">
+                                    <div className="text-xs text-muted-foreground">Agreement Details</div>
+                                    <div className="mt-2">
+                                        {selectedAgreementLoading ? (
+                                            <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> <span className="text-sm text-muted-foreground">Loading agreement...</span></div>
+                                        ) : (
+                                            renderAgreementDetails(selectedAgreement || (selectedRequest as any).agreementId)
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
+
                         <div>
                             <Label htmlFor="maxDiscount">Maximum Possible Discount (Optional)</Label>
                             <Input
@@ -550,6 +741,65 @@ export default function DiscountRequestsPage() {
                                 Reject Request
                             </Button>
                         </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Approve Confirmation Dialog */}
+            <Dialog open={showApproveConfirmDialog} onOpenChange={(open) => {
+                setShowApproveConfirmDialog(open)
+                if (!open) {
+                    setApprovingRequest(null)
+                    setApprovingAgreement(null)
+                    setApprovingAgreementLoading(false)
+                }
+            }}>
+                <DialogContent className="mx-4 w-full max-w-full sm:max-w-4xl max-h-[70vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Confirm Approve Discount Request</DialogTitle>
+                    </DialogHeader>
+
+                    <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">You're about to approve this discount request. Please review the agreement details and payment plan below before confirming.</p>
+
+                        {approvingRequest ? (
+                            <div className="p-4 border rounded">
+                                <div className="mb-2">
+                                    <div className="text-xs text-muted-foreground">Request ID</div>
+                                    <div className="font-medium">{approvingRequest._id}</div>
+                                </div>
+
+                                <div className="mb-2">
+                                    <div className="text-xs text-muted-foreground">Requested Amount</div>
+                                    <div className="font-medium">Rs. {approvingRequest.ammount.toLocaleString()}</div>
+                                </div>
+
+                                <div className="mb-2">
+                                    <div className="text-xs text-muted-foreground">Agreement Details</div>
+                                    <div className="mt-2">
+                                        {approvingAgreementLoading ? (
+                                            <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> <span className="text-sm text-muted-foreground">Loading agreement...</span></div>
+                                        ) : (
+                                            renderAgreementDetails(approvingAgreement || (approvingRequest as any).agreementId)
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-sm text-muted-foreground">No request selected</div>
+                        )}
+                    </div>
+
+                    <div className="mt-4 flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => { setShowApproveConfirmDialog(false); setApprovingRequest(null) }}>Cancel</Button>
+                        <Button onClick={confirmApprove} disabled={!approvingRequest || updating === approvingRequest?._id} className="bg-green-600 hover:bg-green-700">
+                            {updating === approvingRequest?._id ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            ) : (
+                                <CheckCircle className="h-4 w-4 mr-2" />
+                            )}
+                            Confirm Approve
+                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>

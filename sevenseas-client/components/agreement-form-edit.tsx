@@ -253,6 +253,13 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
 
     const finalAmount = useMemo(() => remainingAmount - discountAmount - extraDiscount, [remainingAmount, discountAmount, extraDiscount])
 
+    // If agreement.totalPayment is provided, use it as the target total to distribute across installments
+    const targetTotalPayment = useMemo(() => {
+        const tv = agreement?.totalPayment
+        if (typeof tv === 'number' && !isNaN(tv) && tv > 0) return tv
+        return finalAmount
+    }, [agreement?.totalPayment, finalAmount])
+
     const formatCurrency = useCallback(
         (amount: number) =>
             new Intl.NumberFormat("en-US", {
@@ -270,8 +277,9 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
 
     const calculateRemainingAmount = useCallback(() => {
         const customTotal = calculateCustomPaymentTotal()
-        return Math.max(0, finalAmount - customTotal)
-    }, [finalAmount, calculateCustomPaymentTotal])
+        // Use targetTotalPayment (agreement.totalPayment if provided) as the base amount to satisfy
+        return Math.max(0, targetTotalPayment - customTotal)
+    }, [targetTotalPayment, calculateCustomPaymentTotal])
 
     // Installment management
     const generateInstallments = useCallback(() => {
@@ -296,7 +304,8 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
 
             // Add remainder installments
             const customTotal = customPaymentPeriods.reduce((total, period) => total + period.amount * period.months, 0)
-            const remainingAmount = Math.max(0, finalAmount - customTotal)
+            // Use targetTotalPayment (agreement.totalPayment if present) to calculate remainder
+            const remainingAmount = Math.max(0, targetTotalPayment - customTotal)
 
             if (remainingAmount > 0 && remainderMonths > 0) {
                 const monthlyRemainder = remainingAmount / remainderMonths
@@ -315,14 +324,15 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
         }
 
         // Regular payment plan
-        const monthlyAmount = finalAmount / planMonths
+        // For regular plans use targetTotalPayment so the installments add up to agreement.totalPayment when provided
+        const monthlyAmount = targetTotalPayment / planMonths
         return Array.from({ length: planMonths }, (_, i) => ({
             date: addMonths(planStartDate, i),
             amount: monthlyAmount,
             paid: false,
             type: "regular" as const,
         }))
-    }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths, downPayment, totalLandValue, remainingAmount, discountAmount])
+    }, [paymentType, planStartDate, planMonths, finalAmount, customPaymentPeriods, remainderMonths, downPayment, totalLandValue, remainingAmount, discountAmount, targetTotalPayment])
 
     const handleAddCustomPeriod = () => {
         if (newCustomPeriod.amount <= 0 || newCustomPeriod.months <= 0) return
@@ -447,13 +457,13 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
         }
     }
 
-    // Recalculate installments when payment amounts change
+    // Recalculate installments when payment amounts change (use targetTotalPayment as base)
     useEffect(() => {
-        if (finalAmount > 0) {
+        if (targetTotalPayment > 0) {
             const newInstallments = generateInstallments()
             setInstallments(newInstallments)
         }
-    }, [finalAmount, paymentType, planStartDate, planMonths, customPaymentPeriods, remainderMonths, generateInstallments])
+    }, [targetTotalPayment, paymentType, planStartDate, planMonths, customPaymentPeriods, remainderMonths, generateInstallments])
 
 
     const discountsLoading = siteDiscountsLoading || globalDiscountsLoading
@@ -551,7 +561,7 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
                             <Separator className="my-2" />
                             <div className="flex justify-between">
                                 <span className="text-sm font-medium">Remaining Amount:</span>
-                                <span className="font-semibold text-primary">{formatCurrency(finalAmount)}</span>
+                                <span className="font-semibold text-primary">{formatCurrency(agreement?.totalPayment)}</span>
                             </div>
                         </div>
                     </div>
