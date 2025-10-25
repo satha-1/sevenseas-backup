@@ -80,6 +80,11 @@ import { Switch } from "@/components/ui/switch"
 import { RoleGuard } from "@/components/role-guard"
 import { errorMonitor } from "events"
 import TablePagination from "@/components/table-pagination"
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
+
+const logo = '/New-Logo.png';
+const backgroundImage = '/backgroundQA.png';
 
 const StatusBadge = ({ status }: { status: AgreementStatus }) => {
   switch (status) {
@@ -1352,219 +1357,909 @@ export default function AgreementsPage() {
   }
 
 const handleDownload = async (agreementId: string) => {
-  const agreement = agreements?.find(a => a.id === agreementId)
-  if (!agreement) {
-    toast("Could not find the agreement to download.")
-    return
-  }
-
-  toast("Preparing agreement PDF...")
-
-  try {
-    const resp = await fetch("/agreement-template.html")
-    if (!resp.ok) throw new Error(`Failed to load agreement template: ${resp.statusText}`)
-    let htmlTemplate = await resp.text()
-
-    // --- fill placeholders (unchanged from your code) ---
-    const buyer = agreement.buyerId
-    const site = agreement.siteId
-    const lots = agreement.lotIds
-    const installments = agreement.installments
-
-    htmlTemplate = htmlTemplate.replace(/{{ProjectName}}/g, site.name || "N/A")
-    htmlTemplate = htmlTemplate.replace(/{{CustomerName}}/g, buyer.fullName || "N/A")
-    htmlTemplate = htmlTemplate.replace(/{{CustomerAddress}}/g, buyer.address || "N/A")
-    htmlTemplate = htmlTemplate.replace(/{{CustomerNIC}}/g, buyer.nic || "N/A")
-    htmlTemplate = htmlTemplate.replace(/{{CustomerContact}}/g, buyer.mobile || "N/A")
-    htmlTemplate = htmlTemplate.replace(/{{CustomerEmail}}/g, buyer.email || "N/A")
-
-    htmlTemplate = htmlTemplate.replace(/{{DeedNumber}}/g, site.deedNumber || "1637")
-    htmlTemplate = htmlTemplate.replace(/{{DeedLawyer}}/g, site.lawyerName || "W P I P Wicramasooriya")
-    htmlTemplate = htmlTemplate.replace(/{{DeedDate}}/g, site.deedDate ? format(new Date(site.deedDate), "dd MMMM yyyy") : "19 March 2023")
-    htmlTemplate = htmlTemplate.replace(/{{PlanNumber}}/g, site.planNumber || "9728")
-    htmlTemplate = htmlTemplate.replace(/{{PlanSurveyor}}/g, site.surveyorName || "J A W Carvalho")
-    htmlTemplate = htmlTemplate.replace(/{{PlanDate}}/g, site.planDate ? format(new Date(site.planDate), "dd MMMM yyyy") : "24 March 2023")
-
-    // build LAND_VALUE_ROWS_PLACEHOLDER (unchanged)
-    let lotsHtml = ""
-    let totalPerches = 0
-    let totalSumLandValue = 0
-    lots.forEach((lot) => {
-      const perch = Number.parseFloat(lot.size.toString() || "0") / 272.25
-      const pricePerPerch = lot.listingPrice / (perch || 1)
-      const landValue = Number.parseFloat(lot.listingPrice.toString() || (perch * pricePerPerch).toFixed(2))
-      totalPerches += perch
-      totalSumLandValue += landValue
-      lotsHtml += `
-        <tr class="lot-row">
-          <td>Lot ${lot.lotNumber || "N/A"}</td>
-          <td>${perch.toFixed(1)}</td>
-          <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        </tr>`
-    })
-    const averagePricePerPerch = totalPerches > 0 ? totalSumLandValue / totalPerches : 0
-    const discountAmount = agreement.discountAmount
-    const landValueRowsContent = `
-      ${lotsHtml}
-      <tr>
-        <td>Discount(${agreement.discountPercentage}%)</td>
-        <td></td><td></td>
-        <td>- LKR ${discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      </tr>
-      <tr class="total-row">
-        <td>Total Lands Value</td>
-        <td>${totalPerches.toFixed(1)}</td>
-        <td>LKR ${averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        <td>LKR ${(totalPerches * averagePricePerPerch - discountAmount).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      </tr>`
-    htmlTemplate = htmlTemplate.replace("<!--LAND_VALUE_ROWS_PLACEHOLDER-->", landValueRowsContent)
-
-    // build PAYMENT_PLAN_ROWS_PLACEHOLDER (unchanged)
-    let paymentPlanHtml = ""
-    const regularInstallments = installments.filter((i) => i.type?.toLowerCase().includes("regular"))
-    const paymentGroups = regularInstallments.reduce((g, inst) => {
-      const amt = inst.amount
-      g[amt] = g[amt] || []
-      g[amt].push(inst)
-      return g
-    }, {} as Record<number, typeof regularInstallments>)
-    installments.forEach((inst) => {
-      const t = inst.type?.toLowerCase()
-      if (t?.includes("advancedpayment") || t?.includes("downpayment")) {
+    const logo = '/New-Logo.png';
+    const backgroundImage = '/backgroundQA.png';
+    
+    const agreement = agreements?.find(a => a.id === agreementId);
+    if (!agreement) {
+      toast("Could not find the agreement to download.");
+      return;
+    }
+  
+    toast("Preparing agreement PDF...");
+  
+    try {
+      // --- Extract Data ---
+      const buyer = agreement.buyerId;
+      const site = agreement.siteId;
+      const lots = agreement.lotIds;
+      const installments = agreement.installments;
+  
+      // --- LAND VALUE ROWS ---
+      let lotsHtml = "";
+      let totalPerches = 0;
+      let totalSumLandValue = 0;
+  
+      lots.forEach((lot) => {
+        const perch = Number.parseFloat(lot.size.toString() || "0");
+        const pricePerPerch = lot.listingPrice / (perch || 1);
+        const landValue = Number.parseFloat(lot.listingPrice.toString() || (perch * pricePerPerch).toFixed(2));
+        totalPerches += perch;
+        totalSumLandValue += landValue;
+  
+        lotsHtml += `
+          <tr class="lot-row">
+            <td>Lot ${lot.lotNumber || "N/A"}</td>
+            <td>${perch.toFixed(1)}</td>
+            <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>`;
+      });
+  
+      const averagePricePerPerch = totalPerches > 0 ? totalSumLandValue / totalPerches : 0;
+      const discountAmount = agreement.discountAmount;
+  
+      const landValueRowsContent = `
+        ${lotsHtml}
+        <tr>
+          <td>Discount (${agreement.discountPercentage}%)</td>
+          <td></td><td></td>
+          <td>- LKR ${discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>
+        <tr class="total-row">
+          <td>Total Lands Value</td>
+          <td>${totalPerches.toFixed(1)}</td>
+          <td>LKR ${averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td>LKR ${(totalPerches * averagePricePerPerch - discountAmount).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>`;
+  
+      // --- PAYMENT PLAN ROWS ---
+      let paymentPlanHtml = "";
+      const regularInstallments = installments.filter((i) => i.type?.toLowerCase().includes("regular"));
+      const paymentGroups = regularInstallments.reduce((g, inst) => {
+        const amt = inst.amount;
+        g[amt] = g[amt] || [];
+        g[amt].push(inst);
+        return g;
+      }, {} as Record<number, typeof regularInstallments>);
+  
+      installments.forEach((inst) => {
+        const t = inst.type?.toLowerCase();
+        if (t?.includes("advancedpayment") || t?.includes("downpayment")) {
+          paymentPlanHtml += `
+            <tr>
+              <td>${t.includes("advanced") ? "Advance Payment" : "Down Payment"}</td>
+              <td class="date-format">${format(new Date(inst.date), "dd MMMM yyyy")}</td>
+              <td></td><td></td>
+              <td>LKR ${inst.amount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            </tr>`;
+        }
+      });
+  
+      Object.entries(paymentGroups).forEach(([amount, arr]) => {
+        const monthlyAmount = Number(amount);
+        const monthlyCount = arr.length;
+        const totalAmount = monthlyAmount * monthlyCount;
         paymentPlanHtml += `
           <tr>
-            <td>${t.includes("advanced") ? "Advance Payment" : "Down Payment"}</td>
-            <td class="date-format">${format(new Date(inst.date), "dd MMMM yyyy")}</td>
-            <td></td><td></td>
-            <td>LKR ${inst.amount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          </tr>`
-      }
-    })
-    Object.entries(paymentGroups).forEach(([amount, arr]) => {
-      const monthlyAmount = Number(amount)
-      const monthlyCount = arr.length
-      const totalAmount = monthlyAmount * monthlyCount
-      paymentPlanHtml += `
-        <tr>
-          <td>Monthly Payment</td>
-          <td></td>
-          <td>LKR ${monthlyAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td>${monthlyCount}</td>
-          <td>LKR ${totalAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        </tr>`
-    })
-    htmlTemplate = htmlTemplate.replace("<!--PAYMENT_PLAN_ROWS_PLACEHOLDER-->", paymentPlanHtml)
+            <td>Monthly Payment</td>
+            <td></td>
+            <td>LKR ${monthlyAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td>${monthlyCount}</td>
+            <td>LKR ${totalAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>`;
+      });
 
-    htmlTemplate = htmlTemplate.replace(/{{DateOfIssue}}/g, format(new Date(agreement.createdAt || Date.now()), "dd MMMM yyyy"))
-    htmlTemplate = htmlTemplate.replace(/{{QuotationID}}/g, agreement.id ? agreement.id.slice(-6) : "N/A")
+      const preparedBy = typeof agreement.createdBy === 'string' ? agreement.createdBy : agreement.createdBy?.name || '';
+  
+      // --- PAGE 1 CONTENT ---
+      const page1Content = `
+        <style>
+          @page { size: A4; margin: 0; }
+          * { margin:0; padding:0; box-sizing:border-box; }
+          body { 
+            font-family: 'Poppins', Arial, sans-serif; 
+            background: white; 
+            line-height: 1.4; 
+            color: #000; 
+          }
+          
+          .page {
+            width: 210mm;
+            height: 297mm;
+            margin: 0 auto;
+            background-image: url('${backgroundImage}');
+            background-size: 102% 102%; 
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 20mm 10mm 60mm 10mm;
+          }
 
-    // --- Mount a hidden but in-flow container (let layout compute correctly) ---
-    const host = document.createElement("div")
-    host.style.position = "relative"
-    host.style.opacity = "0"            // invisible but measurable
-    host.style.pointerEvents = "none"
-    host.style.width = "800px"
-    host.id = "agreement-pdf-host"
+          .page-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 130px;
+            z-index: 5;
+          }
 
-    // pull only body from template
-    const bodyMatch = htmlTemplate.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
-    const bodyContent = bodyMatch ? bodyMatch[1] : htmlTemplate
+          .logo {
+            position: absolute;
+            top: 10px;
+            left: 70px;
+            width: 150px;
+          }
 
-    const headStyles = Array.from(htmlTemplate.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)).map(m => m[1]).join('\n')
-    // inner wrapper to target for pdf
-    const content = document.createElement("div")
-    content.id = "agreement-content"
-    content.innerHTML = `
-      <style>
-        /* same essential styles you added before */
-        table{width:100%;border-collapse:collapse;margin-bottom:15px;font-size:13px}
-        table,th,td{border:1px solid #999}
-        th,td{padding:10px;text-align:left}
-        .header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #4a7c39;padding-bottom:10px;margin-bottom:15px}
-        .company-name{color:#4a7c39}
-        .title{text-align:center;border:1px solid #333;padding:8px;margin:15px 0;font-weight:700;font-size:16px}
-        .project{background:#b8c4e5;text-align:center;padding:8px;margin:15px 0;font-weight:700;font-size:14px}
-        .section-title{background:#c2e0b2;text-align:center;padding:8px;margin:15px 0;font-weight:700;font-size:14px}
-        .lot-row{background:#e8f4e5}
-        .total-row{font-weight:700}
-        .date-format{font-family:"Times New Roman",Times,serif;letter-spacing:.5px}
-        .page-break-before{page-break-before:always;break-before:page}
-        .avoid-break{page-break-inside:avoid;break-inside:avoid}
-        /* Footer & meta */
-        .footer { margin-top: 20px; font-size: 12px; }
-        .contact-bar {
-          background-color: #4a7c39;
-          color: #fff;
-          padding: 12px;
-          text-align: center;
-          border-radius: 8px;
-          margin: 15px 0;
-          font-size: 12px;
-        }
-        .disclaimer {
-          font-size: 10px;
-          margin-top: 5px;
-          border-top: 1px solid #ccc;
-          padding-top: 5px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        /* If your template used fixed-position footer, force it to be in-flow for html2canvas */
-        .contact-bar, .disclaimer, .footer { position: static !important; }
-      </style>
-      ${bodyContent}
-    `
-    host.appendChild(content)
-    document.body.appendChild(host)
+          .company-header {
+            position: absolute;
+            top: 120px;
+            left: 70px;
+            z-index: 10;
+          }
 
-    // add the page-break before the “Land Reservation / Payment Plan Details” section (same as view flow)
-    const maybeBreak = content.querySelector(".section-title")
-    if (maybeBreak && (maybeBreak as HTMLElement).textContent?.includes("Land Reservation / Payment Plan Details")) {
-      maybeBreak.classList.add("page-break-before")
+          .company-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: #000;
+          }
+
+          .company-info {
+            font-size: 7px;
+            color: #333;
+            line-height: 1.4;
+          }
+
+          .agreement-header {
+            position: absolute;
+            top: 100px;
+            right: 70px;
+            text-align: right;
+            z-index: 10;
+          }
+
+          .agreement-number {
+            font-size: 9px;
+            color: #555;
+          }
+
+          .agreement-date {
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+          }
+
+          .agreement-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: black;
+          }
+
+          .project-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #000;
+          }
+
+          .content-area {
+            position: relative;
+            margin-top: 100px;
+            padding: 10px 30px;
+            z-index: 10;
+          }
+
+          .divider {
+            width: 100%;
+            height: 1px;
+            background: #c0c0c0;
+            margin: 8px 0;
+          }
+
+          .two-column {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+          }
+
+          .column {
+            flex: 1;
+            background: white;
+            border: 1px solid #c0c0c0;
+            border-radius: 8px;
+            overflow: hidden;
+          }
+
+          .section {
+            margin-bottom: 10px;
+          }
+
+          .section-header {
+            background: #d4a843;
+            color: white;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            border-radius: 6px 6px 6px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+          }
+
+          .section-header-table {
+            color: black;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            border: 1px solid #d4a843;
+            border-radius: 6px 6px 6px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 6px;
+          }
+
+          .column-content {
+            padding: 8px 12px;
+          }
+
+          .field-label {
+            font-size: 8px;
+            color: #333;
+            margin-bottom: 3px;
+            font-weight: 400;
+          }
+
+          .field-value {
+            font-size: 9px;
+            color: #000;
+            font-weight: 700;
+            margin-bottom: 6px;
+          }
+
+          .column-box {
+            background: white;
+            border: 1px solid #c0c0c0;
+            border-radius: 8px;
+            overflow: hidden;
+          }
+
+          table {
+            padding-top: 5px;
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+          }
+
+          th {
+            background: #d4a843;
+            color: white;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            padding-right: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: left;
+            border-bottom: 1px solid #c0c0c0;
+            border-right: 1px solid #ffffff;
+          }
+
+          th:last-child {
+            border-right: none;
+          }
+
+          td {
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            padding-right: 12px;
+            border-bottom: 1px solid #c0c0c0;
+            border-right: 1px solid #e0e0e0;
+            font-size: 10px;
+            color: #333;
+            font-weight: 400;
+          }
+
+          tr:last-child td {
+            border-bottom: none;
+          }
+
+          td:last-child {
+            border-right: none;
+          }
+
+          .lot-row {
+            background: #f9f9f9;
+          }
+
+          .total-row {
+            font-weight: 700;
+            background: #fff3cd;
+          }
+
+          .footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            height: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 1000;
+          }
+
+          .footer-content {
+            display: flex;
+            gap: 8px;
+            color: white;
+            font-size: 7.5px;
+          }
+
+          .footer-right {
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            padding-right: 12px;
+            font-size: 7px;
+            color: white;
+          }
+        </style>
+
+        <div class="page">
+          <div class="page-header">
+            <img src="${logo}" alt="Sevenseas Logo" class="logo">
+            
+            <div class="agreement-header">
+              <div class="agreement-number">#${agreement.id ? agreement.id.slice(-6) : "N/A"}</div>
+              <div class="agreement-date">${format(new Date(agreement.createdAt || Date.now()), "dd MMMM yyyy")}</div>
+              <div class="agreement-title">SALES AGREEMENT</div>
+              <div class="project-name">${site.name || "N/A"}</div>
+            </div>
+            
+            <div class="company-header">
+              <div class="company-name">SEVENSEAS RESIDENCE (PVT) LTD</div>
+              <div class="company-info">
+                No. 387, Ground Floor, Athurugiriya Road,<br>
+                Hokandara, Malabe<br>
+                Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk<br>
+                Web: www.sevenseaslands.lk
+              </div>
+            </div>
+          </div>
+
+          <div class="content-area">
+            <div class="divider"></div>
+
+            <div class="two-column">
+              <div class="column">
+                <div class="section-header">Customer Information</div>
+                <div class="column-content">
+                  <div class="field-label">Full Name:</div>
+                  <div class="field-value">${buyer.fullName || "N/A"}</div>
+                  <div class="field-label">Address:</div>
+                  <div class="field-value">${buyer.address || "N/A"}</div>
+                  <div class="field-label">NIC/Passport:</div>
+                  <div class="field-value">${buyer.nic || "N/A"}</div>
+                  <div class="field-label">Contact Number:</div>
+                  <div class="field-value">${buyer.mobile || "N/A"}</div>
+                  <div class="field-label">Email:</div>
+                  <div class="field-value">${buyer.email || "N/A"}</div>
+                </div>
+              </div>
+
+              <div class="column">
+                <div class="section-header">Property Information</div>
+                <div class="column-content">
+                  <div class="field-label">Deed Number:</div>
+                  <div class="field-value">${site.deedNumber || "1637"}</div>
+                  <div class="field-label">Deed Lawyer:</div>
+                  <div class="field-value">${site.lawyerName || "W P I P Wicramasooriya"}</div>
+                  <div class="field-label">Deed Date:</div>
+                  <div class="field-value">${site.deedDate ? format(new Date(site.deedDate), "dd MMMM yyyy") : "19 March 2023"}</div>
+                  <div class="field-label">Plan Number:</div>
+                  <div class="field-value">${site.planNumber || "9728"}</div>
+                  <div class="field-label">Plan Surveyor:</div>
+                  <div class="field-value">${site.surveyorName || "J A W Carvalho"}</div>
+                  <div class="field-label">Plan Date:</div>
+                  <div class="field-value">${site.planDate ? format(new Date(site.planDate), "dd MMMM yyyy") : "24 March 2023"}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-header-table">Land Value Breakdown</div>
+              <div class="column-box">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Lot Number</th>
+                      <th>Perches</th>
+                      <th>Price per Perch</th>
+                      <th>Land Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>${landValueRowsContent}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-header-table">Land Reservation / Payment Plan Details</div>
+              <div class="column-box">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Description</th>
+                      <th>Date</th>
+                      <th>Monthly Amount</th>
+                      <th>Number of Months</th>
+                      <th>Total Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>${paymentPlanHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div class="footer-content">
+              <span>Sevenseas Residence (Pvt) Ltd</span>
+              <span>•</span>
+              <span>Hotline: +94 117 65 56 66</span>
+              <span>•</span>
+              <span>info@sevenseasland.lk</span>
+            </div>
+            <div class="footer-right">
+              Page 1 of 2
+            </div>
+          </div>
+        </div>
+      `;
+
+      // --- PAGE 2 CONTENT ---
+      const page2Content = `
+        <style>
+          @page { size: A4; margin: 0; }
+          * { margin:0; padding:0; box-sizing:border-box; }
+          body { 
+            font-family: 'Poppins', Arial, sans-serif; 
+            background: white; 
+            line-height: 1.4; 
+            color: #000; 
+          }
+          
+          .page {
+            width: 210mm;
+            height: 297mm;
+            margin: 0 auto;
+            background-image: url('${backgroundImage}');
+            background-size: 102% 102%; 
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 20mm 10mm 60mm 10mm;
+          }
+
+          .page-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 130px;
+            z-index: 5;
+          }
+
+          .logo {
+            position: absolute;
+            top: 10px;
+            left: 70px;
+            width: 150px;
+          }
+
+          .company-header {
+            position: absolute;
+            top: 120px;
+            left: 70px;
+            z-index: 10;
+          }
+
+          .company-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: #000;
+          }
+
+          .company-info {
+            font-size: 7px;
+            color: #333;
+            line-height: 1.4;
+          }
+
+          .agreement-header {
+            position: absolute;
+            top: 100px;
+            right: 70px;
+            text-align: right;
+            z-index: 10;
+          }
+
+          .agreement-number {
+            font-size: 9px;
+            color: #555;
+          }
+
+          .agreement-date {
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+          }
+
+          .agreement-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: black;
+          }
+
+          .project-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #000;
+          }
+
+          .content-area {
+            position: relative;
+            margin-top: 100px;
+            padding: 10px 30px;
+            z-index: 10;
+          }
+
+          .divider {
+            width: 100%;
+            height: 1px;
+            background: #c0c0c0;
+            margin: 8px 0;
+          }
+
+          .section {
+            margin-bottom: 10px;
+          }
+
+          .section-header {
+            background: #d4a843;
+            color: white;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            border-radius: 6px 6px 6px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+          }
+
+          .terms-section {
+            background: white;
+            border: 1px solid #c0c0c0;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 10px;
+          }
+
+          .terms-content {
+            padding: 10px 12px;
+          }
+
+          .terms-list {
+            list-style: decimal;
+            padding-left: 18px;      /* use padding instead of margin for proper bullet alignment */
+            margin: 0;               /* remove margin to prevent layout shifts */
+            font-size: 8px;
+            color: #333;
+            line-height: 1.6;
+            counter-reset: item;     /* ensures clean numbering */
+          }
+          
+          .terms-list li {
+            position: relative;
+            padding-left: 4px;       /* small gap between number and text */
+            margin-bottom: 4px;
+            padding-top: 4px;
+          }
+          
+          /* Optional: for pixel-perfect alignment and consistent spacing of numbers */
+          .terms-list li::marker {
+            font-weight: 600;
+            font-size: 8px;
+            color: #000;
+          }          
+
+          .bank-details {
+            background: white;
+            border: 1px solid #c0c0c0;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+          }
+
+          .bank-content {
+            padding: 10px 12px;
+          }
+
+          .bank-info {
+            font-size: 8px;
+            color: #333;
+            line-height: 1.6;
+          }
+
+          .bank-info strong {
+            color: #000;
+            font-weight: 600;
+          }
+
+          .signature-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+          }
+
+          .signature-box {
+            flex: 1;
+            border: 1.5px dashed #999;
+            padding: 20px 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 8px;
+            color: #999;
+            font-style: italic;
+            background: white;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+          }
+
+          .signature-label {
+            font-weight: 600;
+            margin-bottom: 10px;
+          }
+
+          .signature-line {
+            border-top: 1px solid #666;
+            margin: 0 10px;
+            padding-top: 5px;
+            font-size: 7px;
+          }
+
+          .company-seal-section {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+          }
+
+          .seal-box {
+            border: 1.5px dashed #999;
+            padding: 30px 40px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 10px;
+            color: #999;
+            font-style: italic;
+            background: white;
+          }
+
+          .notes {
+            text-align: center;
+          }
+
+          .notes-content {
+            font-size: 8px;
+            color: #555;
+            padding: 8px;
+            border-top: 1px solid #c0c0c0;
+          }
+
+          .footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            height: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 1000;
+          }
+
+          .footer-content {
+            display: flex;
+            gap: 8px;
+            color: white;
+            font-size: 7.5px;
+          }
+
+          .footer-right {
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            padding-right: 12px;
+            font-size: 7px;
+            color: white;
+          }
+        </style>
+
+        <div class="page">
+          <div class="page-header">
+            <img src="${logo}" alt="Sevenseas Logo" class="logo">
+            
+            <div class="agreement-header">
+              <div class="agreement-number">#${agreement.id ? agreement.id.slice(-6) : "N/A"}</div>
+              <div class="agreement-date">${format(new Date(agreement.createdAt || Date.now()), "dd MMMM yyyy")}</div>
+              <div class="agreement-title">SALES AGREEMENT</div>
+              <div class="project-name">${site.name || "N/A"}</div>
+            </div>
+            
+            <div class="company-header">
+              <div class="company-name">SEVENSEAS RESIDENCE (PVT) LTD</div>
+              <div class="company-info">
+                No. 387, Ground Floor, Athurugiriya Road,<br>
+                Hokandara, Malabe<br>
+                Tel: +94 117 65 56 66 | Email: info@sevenseasland.lk<br>
+                Web: www.sevenseaslands.lk
+              </div>
+            </div>
+          </div>
+
+          <div class="content-area">
+            <div class="divider"></div>
+
+            <div class="terms-section">
+              <div class="section-header">Terms & Conditions</div>
+              <div class="terms-content">
+                <ol class="terms-list">
+                  <li>This sales agreement is binding upon execution and payment of the advance/down payment.</li>
+                  <li>All payments must be made to the company's designated bank account as mentioned below.</li>
+                  <li>The advance payment/down payment is non-refundable once the agreement is signed.</li>
+                  <li>Monthly installments must be paid on or before the due date mentioned in the payment plan.</li>
+                  <li>Late payment charges of 2% per month will be applied on overdue installments.</li>
+                  <li>The property will be registered in the buyer's name only after full payment is received.</li>
+                  <li>The company reserves the right to cancel this agreement if payments are not made as per schedule.</li>
+                  <li>Transfer of land will be done through a mutually agreed licensed surveyor and attorney-at-law.</li>
+                  <li>All legal fees, survey fees, and stamp duties related to the deed transfer shall be borne by the buyer.</li>
+                  <li>Any disputes arising from this agreement will be subject to the jurisdiction of courts in Colombo, Sri Lanka.</li>
+                  <li>The buyer agrees to all terms and conditions stated in this agreement by signing below.</li>
+                  <li>This agreement supersedes all prior negotiations and understandings between the parties.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="bank-details">
+            <div class="section-header">Bank Account Details</div>
+            <div class="bank-content">
+              <div class="bank-info">
+                <strong>Bank Name:</strong> Commercial Bank of Ceylon PLC<br>
+                <strong>Branch:</strong> Nugegoda<br>
+                <strong>Account Name:</strong> Sevenseas Residence (Pvt) Ltd<br>
+                <strong>Account Number:</strong> 1234567890<br><br>
+                  <em>Please use the agreement number (#${agreement.id ? agreement.id.slice(-6) : "N/A"}) as the payment reference when making bank transfers.</em>
+                </div>
+              </div>
+            </div>
+
+            <div class="signature-section">
+              <div class="signature-box">
+                <div class="signature-label">Prepared By</div>
+                <div class="signature-line">${preparedBy || '_________________'}</div>
+              </div>
+              <div class="signature-box">
+                <div class="signature-label">Approved By</div>
+                <div class="signature-line">_________________</div>
+              </div>
+              <div class="signature-box">
+                <div class="signature-label">Customer Signature</div>
+                <div class="signature-line">_________________</div>
+              </div>
+            </div>
+
+            <div class="company-seal-section">
+              <div class="seal-box">
+                <span>Company Seal</span>
+              </div>
+            </div>
+
+            <div class="notes">
+              <div class="notes-content">
+                © ${new Date().getFullYear()} Sevenseas Residence (Pvt) Ltd. All rights reserved.<br>
+                This is a legally binding document. Please read all terms carefully before signing.
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div class="footer-content">
+              <span>Sevenseas Residence (Pvt) Ltd</span>
+              <span>•</span>
+              <span>Hotline: +94 117 65 56 66</span>
+              <span>•</span>
+              <span>info@sevenseasland.lk</span>
+            </div>
+            <div class="footer-right">
+              Page 2 of 2
+            </div>
+          </div>
+        </div>
+      `;
+
+      // --- Generate PDF using html2canvas and jsPDF ---
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const a4Width = 210;
+      const a4Height = 297;
+
+      // Generate Page 1
+      const container1 = document.createElement('div');
+      container1.style.position = 'absolute';
+      container1.style.left = '-9999px';
+      container1.style.width = '210mm';
+      container1.innerHTML = page1Content;
+      document.body.appendChild(container1);
+
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      const canvas1 = await html2canvas(container1, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      } as any);
+
+      document.body.removeChild(container1);
+
+      const imageData1 = canvas1.toDataURL('image/png', 0.95);
+      pdf.addImage(imageData1, 'PNG', 0, 0, a4Width, a4Height);
+
+      // Generate Page 2
+      pdf.addPage();
+
+      const container2 = document.createElement('div');
+      container2.style.position = 'absolute';
+      container2.style.left = '-9999px';
+      container2.style.width = '210mm';
+      container2.innerHTML = page2Content;
+      document.body.appendChild(container2);
+
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      const canvas2 = await html2canvas(container2, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      } as any);
+
+      document.body.removeChild(container2);
+
+      const imageData2 = canvas2.toDataURL('image/png', 0.95);
+      pdf.addImage(imageData2, 'PNG', 0, 0, a4Width, a4Height);
+
+      const filename = `Agreement_${agreement.id ? agreement.id.slice(-6) : "N_A"}_${buyer.fullName?.replace(/[^a-zA-Z0-9]/g,"_") || "Unknown"}.pdf`;
+      pdf.save(filename);
+  
+      toast(`Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`);
+    } catch (err) {
+      console.error("PDF generation failed:", err);
+      toast("Failed to generate PDF. Please try again.");
     }
-
-    // load html2pdf if needed
-    if (!(window as any).html2pdf) {
-      await new Promise<void>((resolve, reject) => {
-        const s = document.createElement("script")
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
-        s.onload = () => resolve()
-        s.onerror = () => reject(new Error("Failed to load html2pdf"))
-        document.head.appendChild(s)
-      })
-    }
-
-    // let layout settle (fonts/images)
-    await new Promise(requestAnimationFrame)
-    await new Promise(res => setTimeout(res, 50))
-
-    const filename = `Agreement_${agreement.id ? agreement.id.slice(-6) : "N_A"}_${buyer.fullName?.replace(/[^a-zA-Z0-9]/g,"_") || "Unknown"}.pdf`
-
-    const opt = {
-      margin: [15, 15, 15, 15],
-      filename,
-      image: { type: "jpeg", quality: 0.98 },
-      // ⚠️ DO NOT set width/height — let html2canvas compute it
-      html2canvas: { scale: 2, useCORS: true, allowTaint: true, letterRendering: true, backgroundColor: "#ffffff" },
-      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["css", "legacy"], before: ".page-break-before", avoid: [".avoid-break","table","tr"] }
-    } as const
-
-    // @ts-ignore
-    await (window as any).html2pdf().set(opt).from(content).save()
-
-    // cleanup
-    host.remove()
-
-    toast(`Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`)
-  } catch (err) {
-    console.error("PDF generation failed:", err)
-    toast("Failed to generate PDF. Please try again.")
-  }
-}
-
+  };
 
   const viewAgreementDetails = (agreement: Agreement) => {
     setSelectedAgreement(agreement)
@@ -1733,7 +2428,7 @@ const handleDownload = async (agreementId: string) => {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Sevenseas Real Estate - Feasibility Report</title>
+        <title>Sevenseas Residencies - Sales Agreement</title>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <style>
           @page {
@@ -1876,7 +2571,10 @@ const handleDownload = async (agreementId: string) => {
           .section-title {
             background-color: #c2e0b2;
             text-align: center;
-            padding: 8px 10px;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            padding-right: 12px;
             margin: 10px 0 6px 0;
             font-weight: bold;
             font-size: 12px;
@@ -1885,6 +2583,7 @@ const handleDownload = async (agreementId: string) => {
       
           /* Tables */
           table {
+            padding-top: 10px;
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
@@ -1972,7 +2671,10 @@ const handleDownload = async (agreementId: string) => {
           .contact-bar {
             background-color: #4a7c39;
             color: white;
-            padding: 8px 10px;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            padding-right: 12px;
             text-align: center;
             border-radius: 5px;
             margin: 10px 0;
@@ -2046,9 +2748,6 @@ const handleDownload = async (agreementId: string) => {
                 <p><em>Feasibility Report</em></p>
               </div>
             </div>
-      
-            <!-- Title -->
-            <div class="title">Feasibility Report - {{ProjectName}}</div>
       
             <!-- Project Details -->
             <div class="section-title">Project Details</div>

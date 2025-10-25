@@ -173,13 +173,15 @@ exports.createAgreement = asyncHandler(async (req, res, next) => {
 
 
 
+    
+
+
+    }
+
       res.status(201).json({
         success: true,
         data: agreement
       });
-
-
-    }
   } catch (error) {
 
     console.log(error);

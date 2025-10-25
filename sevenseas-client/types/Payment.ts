@@ -1,6 +1,6 @@
 export interface Payment {
   _id: string
-  paymentType: "installment" | "downpayment" | "advance"
+  paymentType: "installment" | "downpayment" | "advance" | "regular" | "overduepayment" | "advancedpayment"
   installmentId: string
   agreementId: string
   paymentMethod: "cheque" | "cash" | "online_transfer" | "cash_deposit"
