@@ -253,12 +253,16 @@ export default function DiscountRequestsPage() {
         }
     }
 
-    const handleOpenAgreementForm = async (request: DiscountRequest) => {
 
+
+    // New: open agreement form after ensuring full agreement is loaded
+    const openAgreementForm = async (request: DiscountRequest) => {
         setSelectedRequest(request)
+        setSelectedAgreementLoading(true)
+        const agr = await fetchAgreementIfNeeded((request as any).agreementId)
+        setSelectedAgreement(agr)
+        setSelectedAgreementLoading(false)
         setShowAgreementForm(true)
-
-
     }
 
     const getFilteredRequests = (status: string) => {
@@ -330,6 +334,26 @@ export default function DiscountRequestsPage() {
                         <p className="text-sm text-gray-600 mt-1 break-words">
                             Agreement: {formatAgreementIdentifier((request as any).agreementId)}
                         </p>
+                        {/* If a rejected request has an agreement that was adjusted (status changed to Pending), show a notice and approved extra discount */}
+                        {request.status === 'Rejected' &&  (
+                            <div className="mt-2">
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-green-100 text-green-800">Payment plan adjusted</Badge>
+                                </div>
+                                <div className="text-sm text-gray-700 mt-1">
+                                    Approved Extra Discount: Rs. {((request as any).agreementId?.extraDiscount ?? (request as any).agreementId?.approvedExtraDiscount ?? 0).toLocaleString()}
+                                </div>
+                            </div>
+                        )}
+
+                          {request.status === 'Rejected' &&  (
+                            <div className="mt-2">
+                               
+                                <div className="text-sm text-gray-700 mt-1">
+                                    Total Discount: Rs. {((request as any).agreementId?.totalBeforeDiscount  - (request as any).agreementId?.totalPayment).toLocaleString()}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <div className="flex-shrink-0 sm:ml-4">
                         {getStatusBadge(request.status)}
@@ -413,12 +437,12 @@ export default function DiscountRequestsPage() {
                     {shouldShowAgreementButton(request) && (
                         <Button
                             variant="outline"
-                            onClick={() => handleOpenAgreementForm(request)}
+                            onClick={() => openAgreementForm(request)}
                             className="flex-1 sm:flex-none"
                             size="sm"
                         >
                             <FileText className="h-4 w-4 mr-2" />
-                            View Agreement
+                            {request.status === 'Rejected' ? 'Adjust Payment Plan' : 'View Agreement'}
                         </Button>
                     )}
                     </RoleGuard>
@@ -621,16 +645,15 @@ export default function DiscountRequestsPage() {
                 >
                     {selectedRequest && !loadingLots && (
                         <AgreementFormEdit
-
-
-
-
-                            onClose={() => setShowAgreementForm(false)}
-
-                            agreement={selectedRequest.agreementId as any}
-
+                            onClose={async () => {
+                                setShowAgreementForm(false)
+                                // clear selection and refresh requests so button visibility/status updates
+                                setSelectedRequest(null)
+                                setSelectedAgreement(null)
+                                await fetchDiscountRequests()
+                            }}
+                            agreement={selectedAgreement || (selectedRequest.agreementId as any)}
                             selectedUser
-
                         />
                     )}
                     </RoleGuard>
