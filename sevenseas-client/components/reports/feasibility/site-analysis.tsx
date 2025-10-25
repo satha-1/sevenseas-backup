@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Download } from "lucide-react";
-import { useProjectFeasibilityCalculations, type ProjectFeasibilityInputs } from "@/hooks/use-project-feasibility-calculations";
+import { useProjectFeasibilityCalculations, type ProjectFeasibilityInputs, type ProjectFeasibilityResults } from "@/hooks/use-project-feasibility-calculations";
 import { useSiteCosts } from "@/hooks/use-site-costs";
 import type { Site } from "@/types/Site";
 import React, { useEffect, useState } from "react";
@@ -35,245 +35,342 @@ function getReportTemplate(mode: "estimation" | "feasibility" | "comparison") {
   };
 
   return `
-  <!DOCTYPE html>
+<!DOCTYPE html>
   <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sevenseas Real Estate - Report</title>
-    <style>
-      @page { size: A4; margin: 0; }
-      * { box-sizing: border-box; margin: 5; padding: 5; }
-      body { font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif; color: #1a1a1a; background-color: #f0f4f8; line-height: 1.4; }
-      .page-container { width: 210mm; height: 297mm; margin: 0 auto; background: white; padding: 8mm 8mm 8mm 8mm; box-shadow: 0 2px 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
-      .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 8px; }
-      .logo-container { display: flex; align-items: center; gap: 8px; }
-      .logo { width: 85px; height: 60px; object-fit: contain; }
-      .company-name { color: #1e40af; }
-      .company-name h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.5px; }
-      .company-name p { margin: 1px 0 0 0; font-size: 10px; color: #64748b; font-weight: 500; }
-      .header-badge { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 8px 12px; border-radius: 4px; text-align: center; box-shadow: 0 2px 8px rgba(30, 64, 175, 0.2); }
-      .header-badge p { margin: 0; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
-      .header-badge em { font-style: normal; font-size: 9px; opacity: 0.9; display: block; margin-top: 1px; }
-      .title { text-align: center; background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 10px 12px; margin: 8px 0 6px 0; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; border-radius: 2px; box-shadow: 0 2px 8px rgba(30, 64, 175, 0.15); }
-      .report-meta { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 8px; color: #64748b; border-bottom: 1px solid #e2e8f0; margin-bottom: 5px; }
-      .report-id { font-family: 'Consolas', monospace; font-weight: 600; color: #475569; }
-      .section-title { background: linear-gradient(to right, #e0e7ff 0%, #f8fafc 100%); text-align: center; padding: 6px 8px; margin: 6px 0 4px 0; font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: #1e40af; border-left: 4px solid #2563eb; }
-      table { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 8.5px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 2px; overflow: hidden; }
-      table, th, td { border: 1px solid #e2e8f0; }
-      th, td { padding: 5px 8px; vertical-align: middle; }
-      th { background: linear-gradient(to bottom, #dbeafe 0%, #e0e7ff 100%); text-align: center; font-weight: 600; font-size: 8px; color: #1e40af; text-transform: uppercase; letter-spacing: 0.3px; }
-      td { font-size: 8px; color: #334155; }
-      td:first-child { font-weight: 500; color: #1e293b; }
-      td strong { font-weight: 600; color: #1e293b; }
-      .num { text-align: right; font-family: 'Consolas', 'Courier New', monospace; font-weight: 500; color: #1e293b; }
-      .category-row { background: linear-gradient(to right, #3b82f6 0%, #60a5fa 100%); color: white; font-weight: 600; text-align: left; page-break-inside: avoid; }
-      .category-row td { vertical-align: middle; padding: 5px 8px; color: white; font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-      .subtotal-row { background: linear-gradient(to right, #1e40af 0%, #2563eb 100%); color: white; font-weight: 700; page-break-inside: avoid; }
-      .subtotal-row td { vertical-align: middle; padding: 5px 8px; color: white; font-size: 8px; }
-      .highlight-row { background-color: #eff6ff; page-break-inside: avoid; }
-      .footer { margin-top: auto; padding-top: 8px; page-break-inside: avoid; }
-      .date-section { text-align: right; margin: 5px 0 6px 0; font-size: 8px; }
-      .date-section p { margin: 1px 0; color: #1e293b; font-weight: 600; }
-      .date-section small { font-size: 7px; color: #64748b; font-weight: 500; }
-      .contact-bar { background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); color: white; padding: 6px 8px; text-align: center; border-radius: 2px; margin: 6px 0; font-size: 7px; line-height: 1.4; page-break-inside: avoid; }
-      .contact-bar strong { font-weight: 600; color: #dbeafe; }
-      .disclaimer { font-size: 7px; margin-top: 5px; margin-bottom: 5px; border-top: 2px solid #e2e8f0; padding-top: 5px; padding-bottom: 5px;  display: flex; justify-content: space-between; align-items: center; color: #64748b; page-break-inside: avoid; }
-      .disclaimer div:last-child { font-family: 'Consolas', monospace; font-weight: 600; color: #475569; }
-      table { page-break-inside: avoid; }
-      tbody { page-break-inside: avoid; }
-      thead { display: table-header-group; }
-      @media print { body { margin: 0; padding: 0; background-color: #ffffff; } .page-container { width: 210mm; height: 297mm; margin: 0; box-shadow: none; page-break-after: always; } }
-    </style>
-  </head>
-  <body>
-    <div class="page-container">
-      <div class="header">
-        <div class="logo-container">
-          <img class="logo" src="data:image/png;base64,LOGO_BASE64" alt="Seven Seas Logo" />
-          <div class="company-name">
-            <h1>sevenseas</h1>
-            <p>Residence (Pvt) Ltd</p>
-          </div>
-        </div>
-        <div class="header-badge">
-          <p>Sevenseas Real Estate</p>
-          <em>${typeMap[mode]}</em>
-        </div>
-      </div>
-      <div class="report-meta">
-        <div class="report-id">Report ID: {{ReportID}}</div>
-        <div><strong>Issue Date:</strong> {{ReportDate}}</div>
-      </div>
-      <div class="title">${titleMap[mode]} - {{ProjectName}}</div>
-      <div class="section-title">Project Information</div>
-      <table>
-        <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
-        <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
-        <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
-        <tr class="highlight-row"><td><strong>Land Perch Purchasing Price</strong></td><td class="num"><strong>{{LandPerchPurchasingPrice}}</strong></td></tr>
-        <tr class="highlight-row"><td><strong>Total Land Purchasing Value</strong></td><td class="num"><strong>{{TotalLandPurchasingValue}}</strong></td></tr>
-      </table>
-      <div class="section-title">Land Allocation Breakdown</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="text-align: left;">Description</th>
-            <th style="width: 30%;">Area (Perch)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>Total Land Extent</strong></td><td class="num">{{TotalLandExtent}}</td></tr>
-          <tr><td>Non-Salable Area</td><td class="num">{{NonSalableArea}}</td></tr>
-          <tr><td>Common Reserve Area</td><td class="num">{{CommonReserveArea}}</td></tr>
-          <tr class="highlight-row"><td><strong>Salable Area</strong></td><td class="num"><strong>{{SalableArea}}</strong></td></tr>
-        </tbody>
-      </table>
-      <div class="section-title">Comprehensive Cost Structure</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="text-align: left;">Category / Item</th>
-            <th style="width: 18%;">Type</th>
-            <th style="width: 22%;">Amount (LKR)</th>
-            <th style="width: 12%;">% Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{CostBreakdownRows}}
-          <tr class="subtotal-row">
-            <td colspan="2"><strong>TOTAL PROJECT COST</strong></td>
-            <td class="num"><strong>{{TotalProjectCost}}</strong></td>
-            <td class="num"><strong>100%</strong></td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="section-title">Cost Breakdown Details</div>
-      <table>
-        <tbody>
-          <tr><td><strong>Cost of Purchase</strong></td><td class="num">{{CostOfPurchaseAmount}}</td></tr>
-          <tr><td><strong>Development Cost</strong></td><td class="num">{{DevelopmentCostAmount}}</td></tr>
-          <tr><td><strong>Approval & Survey Cost</strong></td><td class="num">{{ApprovalSurveyCostAmount}}</td></tr>
-          <tr><td><strong>Utilities Cost</strong></td><td class="num">{{UtilitiesCostAmount}}</td></tr>
-          <tr><td><strong>Travelling Cost</strong></td><td class="num">{{TravellingCostAmount}}</td></tr>
-          <tr><td><strong>Sales & Advertising Cost</strong></td><td class="num">{{SalesAdvertisingCostAmount}}</td></tr>
-          <tr><td><strong>Admin Cost</strong></td><td class="num">{{AdminCostAmount}}</td></tr>
-          <tr><td><strong>Government Tax & Levy</strong></td><td class="num">{{GovernmentTaxLevyCostAmount}}</td></tr>
-          <tr class="highlight-row"><td><strong>Total Land Development Expenses</strong></td><td class="num"><strong>{{TotalLandDevelopmentExpenses}}</strong></td></tr>
-        </tbody>
-      </table>
-      <div class="section-title">Financial Performance Analysis</div>
-      <table>
-        <tbody>
-          <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
-          <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">({{DiscountAmount}})</td></tr>
-          <tr class="highlight-row"><td><strong>Net Sale Income (After Discount)</strong></td><td class="num"><strong>{{AfterDiscountSaleIncome}}</strong></td></tr>
-          <tr class="highlight-row"><td><strong>Total Net Profit</strong></td><td class="num"><strong>{{TotalNetProfit}}</strong></td></tr>
-        </tbody>
-      </table>
-      <table style="margin-top: 8px;">
-        <thead>
-          <tr>
-            <th style="text-align: left;">Key Performance Indicator</th>
-            <th style="width: 30%;">Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="highlight-row"><td><strong>Return on Investment (ROI)</strong></td><td class="num"><strong>{{ROI}}%</strong></td></tr>
-          <tr class="highlight-row"><td><strong>Profit Margin</strong></td><td class="num"><strong>{{ProfitMargin}}%</strong></td></tr>
-          <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
-        </tbody>
-      </table>
-      ${mode === "feasibility" ? `
-      <div class="section-title">Feasibility Analysis Summary</div>
-      <table>
-        <tbody>
-          <tr><td><strong>Development Period</strong></td><td>{{DevelopmentPeriod}} months</td></tr>
-          <tr><td><strong>Sales Period</strong></td><td>{{SalesPeriod}} months</td></tr>
-          <tr><td><strong>Total Project Duration</strong></td><td>{{TotalProjectDuration}} months</td></tr>
-          <tr class="highlight-row"><td><strong>Feasibility Status</strong></td><td><strong>{{FeasibilityStatus}}</strong></td></tr>
-        </tbody>
-      </table>
-      ` : mode === "estimation" ? `
-      <div class="section-title">Estimation Details</div>
-      <table>
-        <tbody>
-          <tr><td><strong>Cost of Purchase Per Unit</strong></td><td class="num">{{CostOfPurchasePerUnit}}</td></tr>
-          <tr><td><strong>Average Development Cost Per Perch</strong></td><td class="num">{{AvgDevCostPerPerch}}</td></tr>
-          <tr><td><strong>Estimated Timeline</strong></td><td>{{EstimatedTimeline}} months</td></tr>
-          <tr class="highlight-row"><td><strong>Estimation Confidence Level</strong></td><td><strong>{{ConfidenceLevel}}</strong></td></tr>
-        </tbody>
-      </table>
-      ` : `
-      <div class="section-title">Comparison Analysis - Cost Breakdown</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="text-align: left;">Cost Item</th>
-            <th style="width: 22%;">Feasibility</th>
-            <th style="width: 22%;">Estimation</th>
-            <th style="width: 18%;">Difference</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Cost of Purchase</td><td class="num">{{FeasCostOfPurchase}}</td><td class="num">{{EstCostOfPurchase}}</td><td class="num">{{DiffCostOfPurchase}}</td></tr>
-          <tr><td>Development Cost</td><td class="num">{{FeasDevelopmentCost}}</td><td class="num">{{EstDevelopmentCost}}</td><td class="num">{{DiffDevelopmentCost}}</td></tr>
-          <tr><td>Approval & Survey Cost</td><td class="num">{{FeasApprovalCost}}</td><td class="num">{{EstApprovalCost}}</td><td class="num">{{DiffApprovalCost}}</td></tr>
-          <tr><td>Utilities Cost</td><td class="num">{{FeasUtilitiesCost}}</td><td class="num">{{EstUtilitiesCost}}</td><td class="num">{{DiffUtilitiesCost}}</td></tr>
-          <tr><td>Travelling Cost</td><td class="num">{{FeasTravellingCost}}</td><td class="num">{{EstTravellingCost}}</td><td class="num">{{DiffTravellingCost}}</td></tr>
-          <tr><td>Sales & Advertising Cost</td><td class="num">{{FeasSalesAdvCost}}</td><td class="num">{{EstSalesAdvCost}}</td><td class="num">{{DiffSalesAdvCost}}</td></tr>
-          <tr><td>Admin Cost</td><td class="num">{{FeasAdminCost}}</td><td class="num">{{EstAdminCost}}</td><td class="num">{{DiffAdminCost}}</td></tr>
-          <tr><td>Government Tax & Levy</td><td class="num">{{FeasTaxLevy}}</td><td class="num">{{EstTaxLevy}}</td><td class="num">{{DiffTaxLevy}}</td></tr>
-          <tr class="subtotal-row"><td>Total Project Cost</td><td class="num">{{FeasTotalCost}}</td><td class="num">{{EstTotalCost}}</td><td class="num">{{DiffTotalCost}}</td></tr>
-        </tbody>
-      </table>
-      <div class="section-title">Comparison Analysis - Financial Metrics</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="text-align: left;">Metric</th>
-            <th style="width: 22%;">Feasibility</th>
-            <th style="width: 22%;">Estimation</th>
-            <th style="width: 18%;">Difference</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Selling Price Total</td><td class="num">{{FeasSellingPrice}}</td><td class="num">{{EstSellingPrice}}</td><td class="num">{{DiffSellingPrice}}</td></tr>
-          <tr><td>After Discount Sale Income</td><td class="num">{{FeasAfterDiscount}}</td><td class="num">{{EstAfterDiscount}}</td><td class="num">{{DiffAfterDiscount}}</td></tr>
-          <tr><td>Total Net Profit</td><td class="num">{{FeasNetProfit}}</td><td class="num">{{EstNetProfit}}</td><td class="num">{{DiffNetProfit}}</td></tr>
-          <tr><td>Return on Investment (ROI)</td><td class="num">{{FeasROI}}%</td><td class="num">{{EstROI}}%</td><td class="num">{{DiffROI}}%</td></tr>
-          <tr class="highlight-row"><td>Profit Margin</td><td class="num">{{FeasProfitMargin}}%</td><td class="num">{{EstProfitMargin}}%</td><td class="num">{{DiffProfitMargin}}%</td></tr>
-        </tbody>
-      </table>
-      <div class="section-title">Comparison Summary</div>
-      <table>
-        <tbody>
-          <tr><td><strong>Overall Variance Percentage</strong></td><td class="num"><strong>{{VariancePercentage}}%</strong></td></tr>
-          <tr><td><strong>Total Cost Difference</strong></td><td class="num"><strong>{{CostDifference}}</strong></td></tr>
-          <tr><td><strong>ROI Difference</strong></td><td class="num"><strong>{{ROIDifference}}%</strong></td></tr>
-          <tr class="highlight-row"><td><strong>Recommended Approach</strong></td><td><strong>{{RecommendedApproach}}</strong></td></tr>
-        </tbody>
-      </table>
-      `}
-      <div class="footer">
-        <div class="date-section">
-          <p>{{ReportDate}}</p>
-          <small>Date of Issue</small>
-        </div>
-        <div class="contact-bar">
-          <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
-          <strong>BRANCH OFFICE:</strong> No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
-          <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
-          <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
-        </div>
-        <div class="disclaimer">
-          <div>This is a computer-generated report for internal assessment purposes only</div>
-          <div>Report ID: {{ReportID}}</div>
-        </div>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sevenseas Real Estate - ${typeMap[mode]}</title>
+<style>
+  @page { size: A4; margin: 20mm 12mm 15mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    font-family: Arial, sans-serif;
+    background-color: #FFFFFF;
+    color: #343434;
+    padding-top: 10mm;
+    padding-bottom: 10mm;
+    padding-left: 12mm;
+    padding-right: 12mm;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 15px;
+    background-color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(52, 52, 52, 0.1);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #E6B31E;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    vertical-align: middle;
+  }
+  .logo-container { display: flex; align-items: center; }
+  .logo { width: 88px; height: 60px; margin-right: 10px; object-fit: contain; }
+  .company-name h1 { margin: 0; font-size: 22px; font-weight: bold; vertical-align: middle; }
+  .company-name p { margin: 0; font-size: 13px; color: #E6B31E; vertical-align: middle; }
+  .slogan {
+    background-color: #343434; 
+    color: #FCFAF1;
+    padding: 8px 14px; 
+    border-radius: 5px; 
+    text-align: center;
+    border: 1px solid #E6B31E;
+    vertical-align: middle;
+  }
+  .title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border: 2px solid #E6B31E;
+    background-color: #343434;
+    color: #FCFAF1;
+    padding: 15px;
+    margin: 20px 0;
+    font-weight: bold;
+    font-size: 18px;
+    border-radius: 3px;
+    min-height: 50px;
+    line-height: 1.2;
+  }
+
+  .section-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background-color: #E6B31E;
+    color: #343434;
+    padding: 12px 10px;
+    margin: 15px 0;
+    font-weight: bold;
+    border-radius: 3px;
+    min-height: 40px;
+    line-height: 1.2;
+  }
+  table {
+    width: 100%; 
+    border-collapse: collapse; 
+    margin-bottom: 15px;
+    background-color: #FCFAF1;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  table, th, td { border: 1px solid #CACACA; }
+  th, td {
+    padding: 8px; 
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  th { 
+    background: #343434; 
+    color: #FCFAF1;
+    text-align: center; 
+    font-weight: bold;
+  }
+  td.num { 
+    text-align: left; 
+    font-family: "Consolas", monospace; 
+  }
+  .category-row {
+    background-color: #E6B31E;
+    color: #343434;
+    font-weight: bold;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .subtotal-row {
+    background-color: #CACACA;
+    color: #343434;
+    font-weight: bold;
+    vertical-align: middle;
+  }
+  .footer {
+    margin-top: 25px; 
+    font-size: 12px;
+    vertical-align: middle;
+  }
+  .contact-bar {
+    background-color: #343434; 
+    color: #FCFAF1;
+    padding: 10px; 
+    text-align: center;
+    border-radius: 5px; 
+    margin: 15px 0; 
+    font-size: 12px;
+    border: 2px solid #E6B31E;
+    vertical-align: middle;
+  }
+  .disclaimer {
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 5px;
+    color: #343434;
+    vertical-align: middle;
+  }
+  .date-section {
+    text-align: right; 
+    margin: 20px 0; 
+    font-size: 12px;
+    color: #343434;
+    vertical-align: middle;
+  }
+  .important-note {
+    font-size: 12px; 
+    font-style: italic; 
+    margin: 10px 0;
+    color: #343434;
+    padding: 8px;
+    background-color: rgba(230, 179, 30, 0.1);
+    border-left: 3px solid #E6B31E;
+    vertical-align: middle;
+  }
+  .page-break { 
+    page-break-before: always; 
+    break-before: page;
+    margin-top: 20px;
+  }
+  .two-column { 
+    display: flex; 
+    gap: 12px; 
+    margin-bottom: 12px; 
+    page-break-inside: avoid; 
+    break-inside: avoid; 
+  }
+  .two-column > table { flex: 1; }
+  .highlight-row { 
+    background-color: #E6B31E; 
+    color: #343434; 
+    font-weight: bold;
+  }
+  .section-container {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  .section-title + table,
+  .section-title + .two-column {
+    page-break-before: avoid;
+    break-before: avoid;
+  }
+  @media print { 
+    body { background-color: #FCFAF1; } 
+    .page-break { page-break-before: always; }
+    tr:hover:not(.category-row):not(.subtotal-row) { background-color: transparent; }
+    table { page-break-inside: avoid; }
+    .section-title { page-break-after: avoid; }
+    .two-column { page-break-inside: avoid; }
+    .section-container { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-container">
+      <img src="/New-Logo.png" alt="Sevenseas Logo" class="logo" />
+      <div class="company-name">
+        <h1>sevenseas</h1>
+        <p>Residence (Pvt) Ltd</p>
       </div>
     </div>
-  </body>
-  </html>`;
+    <div class="slogan">
+      <p>Sevenseas Real Estate</p>
+      <p><em>${typeMap[mode]}</em></p>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <div class="title">${titleMap[mode]} - {{ProjectName}}</div>
+
+  <!-- Project Details -->
+  <div class="section-container">
+    <div class="section-title">Project Details</div>
+    <div class="two-column">
+      <table>
+        <tbody>
+          <tr><td><strong>Project Name</strong></td><td>{{ProjectName}}</td></tr>
+          <tr><td><strong>Location</strong></td><td>{{ProjectLocation}}</td></tr>
+          <tr><td><strong>Category</strong></td><td>{{ProjectCategory}}</td></tr>
+          <tr><td><strong>Land Perch Purchasing Price</strong></td><td class="num">{{LandPerchPurchasingPrice}}</td></tr>
+          <tr><td><strong>Total Land Purchasing Value</strong></td><td class="num">{{TotalLandPurchasingValue}}</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <tbody>
+          <tr><td><strong>Total Land Extent</strong></td><td class="num">{{TotalLandExtent}}</td></tr>
+          <tr><td><strong>Non-Salable Area</td><td class="num">{{NonSalableArea}}</td></tr>
+          <tr><td><strong>Common Reserve Area</td><td class="num">{{CommonReserveArea}}</td></tr>
+          <tr><td><strong>Salable Area</strong></td><td class="num">{{SalableArea}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Cost Breakdown -->
+  <div class="section-container">
+    <div class="section-title">Cost Breakdown</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Category / Item</th>
+          <th>Amount (LKR)</th>
+          <th>% of Total</th>
+          <th>Cumulative</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{CostBreakdownRows}}
+        <tr class="subtotal-row">
+          <td><strong>Total Project Cost</strong></td><td class="num">{{TotalProjectCost}}</td><td class="num">100%</td><td class="num">{{TotalProjectCost}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Sales & Profitability -->
+  <div class="section-container">
+    <div class="section-title">Sales & Profitability</div>
+    <table>
+      <tbody>
+        <tr><td><strong>Total Sale Value</strong></td><td class="num">{{TotalSaleValue}}</td></tr>
+        <tr><td><strong>Discount ({{DiscountPercentage}}%)</strong></td><td class="num">({{DiscountAmount}})</td></tr>
+        <tr><td><strong>Total Sales Proceeds</strong></td><td class="num">{{AfterDiscountSaleIncome}}</td></tr>
+        <tr><td><strong>Net Profit</strong></td><td class="num">{{TotalNetProfit}}</td></tr>
+        <tr><td><strong>GP Ratio</strong></td><td class="num">{{ProfitMargin}}%</td></tr>
+        <tr><td><strong>NP Ratio</strong></td><td class="num">{{ROI}}%</td></tr>
+        <tr><td><strong>Cost per Perch Developed</strong></td><td class="num">{{CostPerPerchDeveloped}}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  ${mode === "feasibility" ? `
+        <div class="section-container">
+          <div class="section-title">Feasibility Analysis Summary</div>
+          <table>
+            <tbody>
+              <tr><td><strong>Development Period</strong></td><td>{{DevelopmentPeriod}} months</td></tr>
+              <tr><td><strong>Sales Period</strong></td><td>{{SalesPeriod}} months</td></tr>
+              <tr><td><strong>Total Project Duration</strong></td><td>{{TotalProjectDuration}} months</td></tr>
+              <tr><td><strong>Feasibility Status</strong></td><td>{{FeasibilityStatus}}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      ` : mode === "estimation" ? `
+        <div class="section-container">
+          <div class="section-title">Estimation Details</div>
+          <table>
+            <tbody>
+              <tr><td><strong>Cost of Purchase Per Unit</strong></td><td class="num">{{CostOfPurchasePerUnit}}</td></tr>
+              <tr><td><strong>Average Development Cost Per Perch</strong></td><td class="num">{{AvgDevCostPerPerch}}</td></tr>
+              <tr><td><strong>Estimated Timeline</strong></td><td>{{EstimatedTimeline}} months</td></tr>
+              <tr><td><strong>Estimation Confidence Level</strong></td><td>{{ConfidenceLevel}}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      ` : `
+        <div class="section-container">
+          <div class="section-title">Comparison Summary</div>
+          <table>
+            <tbody>
+              <tr><td><strong>Overall Variance Percentage</strong></td><td class="num">{{VariancePercentage}}%</td></tr>
+              <tr><td><strong>Total Cost Difference</strong></td><td class="num">{{CostDifference}}</td></tr>
+              <tr><td><strong>ROI Difference</strong></td><td class="num">{{ROIDifference}}%</td></tr>
+              <tr><td><strong>Recommended Approach</strong></td><td>{{RecommendedApproach}}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `}
+  
+  <div class="footer">
+    <div class="important-note">
+      <p>Note: This report is prepared for internal use only.</p>
+    </div>
+    <div class="contact-bar">
+      <strong>HEAD OFFICE:</strong> No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
+      <strong>BRANCH OFFICE:</strong> No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+      <strong>Contact:</strong> 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+      <strong>Email:</strong> sevenseasresidence@outlook.com | info@sevenseasislands.lk | <strong>Web:</strong> www.sevenseasislands.lk
+    </div>
+    <div class="disclaimer">
+      <div>Report ID: {{ReportID}}</div>
+      <div>Date of Issue: {{ReportDate}}</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
+  `;
 }
 
 function generateReportHTML(template: string, data: Record<string, string | number>) {
@@ -283,45 +380,18 @@ function generateReportHTML(template: string, data: Record<string, string | numb
         html = html.replace(regex, `${data[key]}`);
     }
     return html;
-}
-
-const getImageAsBase64 = (src: string): Promise<string> => {
-  return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0);
-          const dataURL = canvas.toDataURL('image/png');
-          resolve(dataURL.split(',')[1]);
-      };
-      img.onerror = reject;
-      img.src = src;
-  });
 };
 
 async function downloadPDFReport(html: string, filename: string) {
   try {
-      let logoBase64 = '';
-      try {
-          logoBase64 = await getImageAsBase64('/New-Logo.png');
-      } catch (error) {
-          console.warn('Could not load logo:', error);
-      }
-
-      html = html.replace('LOGO_BASE64', logoBase64);
-
       const container = document.createElement('div');
       container.innerHTML = html;
       container.style.position = 'absolute';
       container.style.left = '-9999px';
       container.style.top = '-9999px';
-      container.style.width = '210mm'; // Full A4 width (no reduction)
+      container.style.width = '210mm';
       container.style.background = 'white';
-      container.style.padding = '0 0 20mm 0'; // 20mm bottom padding to prevent content reaching page end
+      container.style.padding = '10mm 10mm 20mm 10mm';
       container.style.boxSizing = 'border-box';
       document.body.appendChild(container);
 
@@ -329,6 +399,31 @@ async function downloadPDFReport(html: string, filename: string) {
           import('jspdf'),
           import('html2canvas')
       ]);
+
+      // Get all section containers to check their positions
+      const sections = container.querySelectorAll('.section-container');
+      const pageHeight = 297; // A4 height in mm
+      const pageHeightPx = (pageHeight - 20) * 3.7795; // Convert to pixels (accounting for margins)
+      
+      // Add page breaks before sections that would be cut off
+      sections.forEach((section: Element) => {
+        const rect = section.getBoundingClientRect();
+        const sectionHeight = rect.height;
+        const sectionTop = (section as HTMLElement).offsetTop;
+        
+        // Calculate which page this section starts on
+        const pageNumber = Math.floor(sectionTop / pageHeightPx);
+        const positionInPage = sectionTop % pageHeightPx;
+        
+        // If section would overflow to next page, add page break before it
+        if (positionInPage + sectionHeight > pageHeightPx && positionInPage > 0) {
+          const pageBreak = document.createElement('div');
+          pageBreak.style.pageBreakBefore = 'always';
+          pageBreak.style.breakBefore = 'page';
+          pageBreak.style.height = '20mm';
+          section.parentNode?.insertBefore(pageBreak, section);
+        }
+      });
 
       const canvas = await html2canvas(container, {
           useCORS: true,
@@ -342,25 +437,23 @@ async function downloadPDFReport(html: string, filename: string) {
 
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidth = 210;
-      const pageHeight = 297;
-      const footerHeight = 20; // mm
+      const footerHeight = 8;
       const footerY = pageHeight - footerHeight;
 
       const imgWidth = pageWidth;
       const imgHeight = (canvas.height * pageWidth) / canvas.width;
       const imgData = canvas.toDataURL('image/png');
 
-      // Add footer to all pages
       const addFooter = (pageNum: number) => {
-          pdf.setFontSize(7);
-          pdf.setDrawColor(200, 200, 200);
-          pdf.line(10, footerY + 2, 200, footerY + 2); // Line separator
-          
-          pdf.setTextColor(100, 100, 100);
-          pdf.text(`Page ${pageNum}`, 10, footerY + 6);
-          pdf.text(`${new Date().toLocaleDateString('en-GB')}`, 100, footerY + 6, { align: 'center' });
-          pdf.text(`Sevenseas Residence (Pvt) Ltd`, 200, footerY + 6, { align: 'right' });
-      };
+        pdf.setFontSize(7);
+        pdf.setDrawColor(200, 200, 200);
+        pdf.line(7.5, footerY + 1, 202.5, footerY + 1);
+    
+        pdf.setTextColor(100, 100, 100);
+        pdf.text(`Page ${pageNum}`, 7.5, footerY + 5);
+        pdf.text(`${new Date().toLocaleDateString('en-GB')}`, 102.5, footerY + 5, { align: 'center' });
+        pdf.text(`Sevenseas Residence (Pvt) Ltd`, 202.5, footerY + 5, { align: 'right' });
+      };    
 
       if (imgHeight <= pageHeight - footerHeight) {
           pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
@@ -418,7 +511,6 @@ async function downloadPDFReport(html: string, filename: string) {
                       sectionHeightMM
                   );
 
-                  // Add footer to each page
                   addFooter(pageNumber + 1);
 
                   yPosition += pageHeight - footerHeight;
@@ -444,6 +536,36 @@ async function downloadPDFReport(html: string, filename: string) {
   }
 }
 
+
+const reportData = {
+  ProjectName: "Sample Project",
+  ProjectLocation: "Colombo",
+  ProjectCategory: "Residential",
+  LandPerchPurchasingPrice: "LKR 1,000,000.00",
+  TotalLandPurchasingValue: "LKR 10,000,000.00",
+  TotalLandExtent: "10.00",
+  NonSalableArea: "2.00",
+  CommonReserveArea: "1.00",
+  SalableArea: "7.00",
+  CostBreakdownRows: "<tr><td>Item 1</td><td class='num'>LKR 500,000.00</td><td class='num'>5%</td><td class='num'>LKR 500,000.00</td></tr>",
+  TotalProjectCost: "LKR 10,000,000.00",
+  TotalSaleValue: "LKR 15,000,000.00",
+  DiscountPercentage: "5.0",
+  DiscountAmount: "LKR 750,000.00",
+  AfterDiscountSaleIncome: "LKR 14,250,000.00",
+  TotalNetProfit: "LKR 4,250,000.00",
+  ROI: "42.50",
+  ProfitMargin: "28.33",
+  CostPerPerchDeveloped: "LKR 1,428,571.43",
+  ReportDate: new Date().toLocaleDateString('en-GB'),
+  ReportID: `SFR-${Date.now()}`,
+  // Mode-specific fields
+  DevelopmentPeriod: "12",
+  SalesPeriod: "6",
+  TotalProjectDuration: "18",
+  FeasibilityStatus: "FEASIBLE"
+};
+
 const formatCurrencyPlain = (amount: number) => {
     return amount.toLocaleString('en-LK', {
         style: 'currency',
@@ -452,6 +574,8 @@ const formatCurrencyPlain = (amount: number) => {
         maximumFractionDigits: 2,
     });
 };
+
+const num = (v: any) => (typeof v === "number" ? v : Number(v) || 0);
 
 export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
     const { costs, loading: costsLoading } = useSiteCosts(site.id);
@@ -539,7 +663,6 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
     const estimationResults = useProjectEstimationCalculations(inputs);
 
     const handleCalculate = () => {
-        const num = (v: any) => (typeof v === "number" ? v : Number(v) || 0);
 
         const zero = {
             costOfPurchase: 0,
@@ -570,8 +693,8 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
         }, { ...zero });
 
         const estimationTotals = (site?.developmentCost ?? []).reduce((acc, c) => {
-            const key = FEAS_MAP[c?.category as string];
-            if (key) acc[key] += num(c?.amount);
+            const key = FEAS_MAP[(c as any)?.category as string];
+            if (key) acc[key] += num((c as any)?.amount);
             return acc;
         }, { ...zero });
 
@@ -590,58 +713,96 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
         setShowResults(true);
     };
 
-    const handleDownloadFeasibilityReport = () => {
-    // Generate dynamic cost breakdown rows from actual costs data
-    let costBreakdownRows = '';
-    let currentCategory = '';
-
-    if (costs.length > 0) {
-        costs.forEach(cost => {
-            // Add category header if it's a new category
-            if (cost.costCategory !== currentCategory) {
-                costBreakdownRows += `<tr class="category-row"><td colspan="4">${cost.costCategory}</td></tr>`;
-                currentCategory = cost.costCategory;
-            }
-
-            // Calculate percentage of total cost
-            const percentage = feasibilityResults.totalProjectCost > 0 ? (cost.amount / feasibilityResults.totalProjectCost) * 100 : 0;
-
-            // Add cost row
-            costBreakdownRows += `
-                <tr>
-                    <td>${cost.costCategory}</td>
-                    <td>${cost.costType || 'N/A'}</td>
-                    <td class="num">${formatCurrencyPlain(cost.amount)}</td>
-                    <td class="num">${percentage.toFixed(2)}%</td>
-                </tr>`;
+    const handleDownloadReport = () => {
+      let costBreakdownRows = '';
+      let comparisonCostRows = '';
+      let comparisonFinancialRows = '';
+      let currentCategory = '';
+      let cumulative = 0;
+    
+      // --- FEASIBILITY / ESTIMATION ---
+      if (mode !== "comparison") {
+        const devCosts = mode === "feasibility" ? costs ?? [] : site.developmentCost ?? [];
+    
+        cumulative = 0;
+        devCosts.forEach((cost: any) => {
+          if (cost.category !== currentCategory) {
+            currentCategory = cost.category;
+            costBreakdownRows += `<tr class="category-row"><td colspan="4">${currentCategory}</td></tr>`;
+          }
+          cumulative += Number(cost.amount) || 0;
+          const percentage = feasibilityResults.totalProjectCost > 0
+            ? ((Number(cost.amount) || 0) / feasibilityResults.totalProjectCost) * 100
+            : 0;
+    
+          costBreakdownRows += `
+            <tr>
+              <td>${cost.type || cost.subCategory || "Item"}</td>
+              <td class="num">${formatCurrencyPlain(Number(cost.amount) || 0)}</td>
+              <td class="num">${percentage.toFixed(1)}%</td>
+              <td class="num">${formatCurrencyPlain(cumulative)}</td>
+            </tr>`;
         });
-    } else {
-        // Fallback to calculated totals if no individual cost items
-        const costItems = [
-            { name: 'Cost of Purchase', amount: feasibilityResults.costOfPurchaseAmount, percentage: feasibilityResults.costOfPurchasePercentage },
-            { name: 'Development Cost', amount: feasibilityResults.developmentCostAmount, percentage: feasibilityResults.developmentCostPercentage },
-            { name: 'Approval and Survey Cost', amount: feasibilityResults.approvalSurveyCostAmount, percentage: feasibilityResults.approvalSurveyCostPercentage },
-            { name: 'Utilities Cost', amount: feasibilityResults.utilitiesCostAmount, percentage: feasibilityResults.utilitiesCostPercentage },
-            { name: 'Travelling Cost', amount: feasibilityResults.travellingCostAmount, percentage: feasibilityResults.travellingCostPercentage },
-            { name: 'Sales & Advertising Cost', amount: feasibilityResults.salesAdvertisingCostAmount, percentage: feasibilityResults.salesAdvertisingCostPercentage },
-            { name: 'Admin Cost', amount: feasibilityResults.adminCostAmount, percentage: feasibilityResults.adminCostPercentage },
-            { name: 'Government Tax & Levy', amount: feasibilityResults.governmentTaxLevyCostAmount, percentage: feasibilityResults.governmentTaxLevyCostPercentage }
+      }
+    
+      // --- COMPARISON ---
+      if (mode === "comparison") {
+        const FEAS_MAP: Record<string, keyof ProjectFeasibilityResults> = {
+          "Cost of Purchase": "costOfPurchaseAmount",
+          "Development Cost": "developmentCostAmount",
+          "Approval & Survey Cost": "approvalSurveyCostAmount",
+          "Utilities": "utilitiesCostAmount",
+          "Travelling": "travellingCostAmount",
+          "Sales & Advertising": "salesAdvertisingCostAmount",
+          "Admin": "adminCostAmount",
+          "Government Tax & Levy": "governmentTaxLevyCostAmount",
+        };
+    
+        const categories = Object.keys(FEAS_MAP);
+    
+        const getRawAmount = (results: ProjectFeasibilityResults, cat: string) => {
+          const key = FEAS_MAP[cat];
+          return key ? results[key] : 0;
+        };
+    
+        categories.forEach(cat => {
+          const feasAmount = getRawAmount(feasibilityResults, cat);
+          const estAmount = getRawAmount(estimationResults, cat);
+          const diff = feasAmount - estAmount;
+    
+          comparisonCostRows += `
+            <tr>
+              <td>${cat}</td>
+              <td class="num">${formatCurrencyPlain(feasAmount)}</td>
+              <td class="num">${formatCurrencyPlain(estAmount)}</td>
+              <td class="num">${diff >= 0 ? '+' : ''}${formatCurrencyPlain(diff)}</td>
+            </tr>`;
+        });
+    
+        // Financial Metrics
+        const metrics = [
+          { name: "Total Project Cost", feas: feasibilityResults.totalProjectCost, est: estimationResults.totalProjectCost },
+          { name: "Total Sale Value", feas: feasibilityResults.totalSellingPrice, est: estimationResults.totalSellingPrice },
+          { name: "Net Profit", feas: feasibilityResults.totalNetProfit, est: estimationResults.totalNetProfit },
+          { name: "ROI (%)", feas: feasibilityResults.returnOnInvestment, est: estimationResults.returnOnInvestment },
+          { name: "Profit Margin (%)", feas: feasibilityResults.profitMargin, est: estimationResults.profitMargin },
+          { name: "Cost per Perch Developed", feas: feasibilityResults.costPerPerchDeveloped, est: estimationResults.costPerPerchDeveloped },
         ];
-
-        costItems.forEach(item => {
-            if (item.amount > 0) {
-                costBreakdownRows += `
-                    <tr>
-                        <td>${item.name}</td>
-                        <td>Calculated Total</td>
-                        <td class="num">${formatCurrencyPlain(item.amount)}</td>
-                        <td class="num">${item.percentage.toFixed(2)}%</td>
-                    </tr>`;
-            }
+    
+        metrics.forEach(metric => {
+          const diff = metric.feas - metric.est;
+          comparisonFinancialRows += `
+            <tr>
+              <td>${metric.name}</td>
+              <td class="num">${formatCurrencyPlain(metric.feas)}</td>
+              <td class="num">${formatCurrencyPlain(metric.est)}</td>
+              <td class="num">${diff >= 0 ? '+' : ''}${formatCurrencyPlain(diff)}</td>
+            </tr>`;
         });
-    }
-
-    const reportData: Record<string, string | number> = {
+      }
+    
+      // --- Assemble Report Data ---
+      const reportData: Record<string, string | number> = {
         ProjectName: inputs.projectName || "Site Project",
         ProjectLocation: inputs.projectLocation || "N/A",
         ProjectCategory: inputs.category || "Site Development",
@@ -652,6 +813,8 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
         CommonReserveArea: feasibilityResults.commonReserveArea.toFixed(2),
         SalableArea: feasibilityResults.sellableExtent.toFixed(2),
         CostBreakdownRows: costBreakdownRows,
+        ComparisonCostRows: comparisonCostRows,
+        ComparisonFinancialRows: comparisonFinancialRows,
         TotalProjectCost: formatCurrencyPlain(feasibilityResults.totalProjectCost),
         TotalSaleValue: formatCurrencyPlain(feasibilityResults.totalSellingPrice),
         DiscountPercentage: inputs.discountPercentage.toFixed(1),
@@ -663,119 +826,43 @@ export const SiteAnalysis: React.FC<SiteAnalysisProps> = ({ site, mode }) => {
         CostPerPerchDeveloped: formatCurrencyPlain(feasibilityResults.costPerPerchDeveloped),
         ReportDate: new Date().toLocaleDateString('en-GB'),
         ReportID: `SFR-${Date.now()}`,
-        // Add detailed cost breakdown data
-        CostOfPurchaseAmount: formatCurrencyPlain(feasibilityResults.costOfPurchaseAmount),
-        DevelopmentCostAmount: formatCurrencyPlain(feasibilityResults.developmentCostAmount),
-        ApprovalSurveyCostAmount: formatCurrencyPlain(feasibilityResults.approvalSurveyCostAmount),
-        UtilitiesCostAmount: formatCurrencyPlain(feasibilityResults.utilitiesCostAmount),
-        TravellingCostAmount: formatCurrencyPlain(feasibilityResults.travellingCostAmount),
-        SalesAdvertisingCostAmount: formatCurrencyPlain(feasibilityResults.salesAdvertisingCostAmount),
-        AdminCostAmount: formatCurrencyPlain(feasibilityResults.adminCostAmount),
-        GovernmentTaxLevyCostAmount: formatCurrencyPlain(feasibilityResults.governmentTaxLevyCostAmount),
-        TotalLandDevelopmentExpenses: formatCurrencyPlain(feasibilityResults.totalLandDevelopmentExpenses),
-    };
-
-    // Add mode-specific data to reportData
-    if (mode === "feasibility") {
+      };
+    
+      // Mode-specific fields
+      if (mode === "feasibility") {
         Object.assign(reportData, {
-            DevelopmentPeriod: inputs.developmentPeriod,
-            SalesPeriod: inputs.salesPeriod,
-            TotalProjectDuration: inputs.developmentPeriod + inputs.salesPeriod,
-            FeasibilityStatus: feasibilityResults.totalNetProfit > 0 ? "FEASIBLE" : "NOT FEASIBLE",
+          DevelopmentPeriod: inputs.developmentPeriod,
+          SalesPeriod: inputs.salesPeriod,
+          TotalProjectDuration: inputs.developmentPeriod + inputs.salesPeriod,
+          FeasibilityStatus: feasibilityResults.totalNetProfit > 0 ? "FEASIBLE" : "NOT FEASIBLE"
         });
-    } else if (mode === "estimation") {
+      } else if (mode === "estimation") {
         Object.assign(reportData, {
-            CostOfPurchasePerUnit: formatCurrencyPlain(feasibilityResults.costOfPurchaseAmount / (inputs.landExtent || 1)),
-            AvgDevCostPerPerch: formatCurrencyPlain(feasibilityResults.developmentCostAmount / (inputs.landExtent || 1)),
-            EstimatedTimeline: inputs.developmentPeriod + inputs.salesPeriod,
-            ConfidenceLevel: "High",
+          CostOfPurchasePerUnit: formatCurrencyPlain(feasibilityResults.costOfPurchaseAmount / (inputs.landExtent || 1)),
+          AvgDevCostPerPerch: formatCurrencyPlain(feasibilityResults.developmentCostAmount / (inputs.landExtent || 1)),
+          EstimatedTimeline: inputs.developmentPeriod + inputs.salesPeriod,
+          ConfidenceLevel: "High"
         });
-    } else if (mode === "comparison") {
+      } else if (mode === "comparison") {
         const costDiff = feasibilityResults.totalProjectCost - estimationResults.totalProjectCost;
-        
-        // Cost differences
-        const diffCostOfPurchase = feasibilityResults.costOfPurchaseAmount - estimationResults.costOfPurchaseAmount;
-        const diffDevelopmentCost = feasibilityResults.developmentCostAmount - estimationResults.developmentCostAmount;
-        const diffApprovalCost = feasibilityResults.approvalSurveyCostAmount - estimationResults.approvalSurveyCostAmount;
-        const diffUtilitiesCost = feasibilityResults.utilitiesCostAmount - estimationResults.utilitiesCostAmount;
-        const diffTravellingCost = feasibilityResults.travellingCostAmount - estimationResults.travellingCostAmount;
-        const diffSalesAdvCost = feasibilityResults.salesAdvertisingCostAmount - estimationResults.salesAdvertisingCostAmount;
-        const diffAdminCost = feasibilityResults.adminCostAmount - estimationResults.adminCostAmount;
-        const diffTaxLevy = feasibilityResults.governmentTaxLevyCostAmount - estimationResults.governmentTaxLevyCostAmount;
-        
-        // Financial differences
-        const diffSellingPrice = feasibilityResults.totalSellingPrice - estimationResults.totalSellingPrice;
-        const diffAfterDiscount = feasibilityResults.afterDiscountSaleIncome - estimationResults.afterDiscountSaleIncome;
-        const diffNetProfit = feasibilityResults.totalNetProfit - estimationResults.totalNetProfit;
-        const diffROI = feasibilityResults.returnOnInvestment - estimationResults.returnOnInvestment;
-        const diffProfitMargin = feasibilityResults.profitMargin - estimationResults.profitMargin;
-        
+        const roiDiff = feasibilityResults.returnOnInvestment - estimationResults.returnOnInvestment;
+        const variance = (Math.abs(costDiff) / ((feasibilityResults.totalProjectCost + estimationResults.totalProjectCost) / 2)) * 100;
         Object.assign(reportData, {
-            // Feasibility costs
-            FeasCostOfPurchase: formatCurrencyPlain(feasibilityResults.costOfPurchaseAmount),
-            FeasDevelopmentCost: formatCurrencyPlain(feasibilityResults.developmentCostAmount),
-            FeasApprovalCost: formatCurrencyPlain(feasibilityResults.approvalSurveyCostAmount),
-            FeasUtilitiesCost: formatCurrencyPlain(feasibilityResults.utilitiesCostAmount),
-            FeasTravellingCost: formatCurrencyPlain(feasibilityResults.travellingCostAmount),
-            FeasSalesAdvCost: formatCurrencyPlain(feasibilityResults.salesAdvertisingCostAmount),
-            FeasAdminCost: formatCurrencyPlain(feasibilityResults.adminCostAmount),
-            FeasTaxLevy: formatCurrencyPlain(feasibilityResults.governmentTaxLevyCostAmount),
-            FeasTotalCost: formatCurrencyPlain(feasibilityResults.totalProjectCost),
-            
-            // Estimation costs
-            EstCostOfPurchase: formatCurrencyPlain(estimationResults.costOfPurchaseAmount),
-            EstDevelopmentCost: formatCurrencyPlain(estimationResults.developmentCostAmount),
-            EstApprovalCost: formatCurrencyPlain(estimationResults.approvalSurveyCostAmount),
-            EstUtilitiesCost: formatCurrencyPlain(estimationResults.utilitiesCostAmount),
-            EstTravellingCost: formatCurrencyPlain(estimationResults.travellingCostAmount),
-            EstSalesAdvCost: formatCurrencyPlain(estimationResults.salesAdvertisingCostAmount),
-            EstAdminCost: formatCurrencyPlain(estimationResults.adminCostAmount),
-            EstTaxLevy: formatCurrencyPlain(estimationResults.governmentTaxLevyCostAmount),
-            EstTotalCost: formatCurrencyPlain(estimationResults.totalProjectCost),
-            
-            // Cost differences
-            DiffCostOfPurchase: formatCurrencyPlain(diffCostOfPurchase),
-            DiffDevelopmentCost: formatCurrencyPlain(diffDevelopmentCost),
-            DiffApprovalCost: formatCurrencyPlain(diffApprovalCost),
-            DiffUtilitiesCost: formatCurrencyPlain(diffUtilitiesCost),
-            DiffTravellingCost: formatCurrencyPlain(diffTravellingCost),
-            DiffSalesAdvCost: formatCurrencyPlain(diffSalesAdvCost),
-            DiffAdminCost: formatCurrencyPlain(diffAdminCost),
-            DiffTaxLevy: formatCurrencyPlain(diffTaxLevy),
-            DiffTotalCost: formatCurrencyPlain(costDiff),
-            
-            // Financial metrics - Feasibility
-            FeasSellingPrice: formatCurrencyPlain(feasibilityResults.totalSellingPrice),
-            FeasAfterDiscount: formatCurrencyPlain(feasibilityResults.afterDiscountSaleIncome),
-            FeasNetProfit: formatCurrencyPlain(feasibilityResults.totalNetProfit),
-            FeasROI: feasibilityResults.returnOnInvestment.toFixed(2),
-            FeasProfitMargin: feasibilityResults.profitMargin.toFixed(2),
-            
-            // Financial metrics - Estimation
-            EstSellingPrice: formatCurrencyPlain(estimationResults.totalSellingPrice),
-            EstAfterDiscount: formatCurrencyPlain(estimationResults.afterDiscountSaleIncome),
-            EstNetProfit: formatCurrencyPlain(estimationResults.totalNetProfit),
-            EstROI: estimationResults.returnOnInvestment.toFixed(2),
-            EstProfitMargin: estimationResults.profitMargin.toFixed(2),
-            
-            // Financial differences
-            DiffSellingPrice: formatCurrencyPlain(diffSellingPrice),
-            DiffAfterDiscount: formatCurrencyPlain(diffAfterDiscount),
-            DiffNetProfit: formatCurrencyPlain(diffNetProfit),
-            DiffROI: diffROI.toFixed(2),
-            DiffProfitMargin: diffProfitMargin.toFixed(2),
-            
-            // Comparison summary
-            VariancePercentage: ((costDiff / (estimationResults.totalProjectCost || 1)) * 100).toFixed(2),
-            CostDifference: formatCurrencyPlain(costDiff),
-            ROIDifference: (feasibilityResults.returnOnInvestment - estimationResults.returnOnInvestment).toFixed(2),
-            RecommendedApproach: Math.abs(costDiff) < (estimationResults.totalProjectCost || 1) * 0.1 ? "Both approaches are similar" : costDiff < 0 ? "Feasibility approach recommended" : "Estimation approach recommended",
+          VariancePercentage: variance.toFixed(2),
+          CostDifference: formatCurrencyPlain(costDiff),
+          ROIDifference: roiDiff.toFixed(2),
+          RecommendedApproach: costDiff > 0 ? "Use Estimation (Lower Cost)" : "Use Feasibility (Higher Cost)"
         });
-    }
-
-    const html = generateReportHTML(getReportTemplate(mode), reportData);
-    downloadPDFReport(html, `Site-${mode.charAt(0).toUpperCase() + mode.slice(1)}-Report-${site.name}-${Date.now()}.pdf`);
-};
+      }
+    
+      const html = generateReportHTML(getReportTemplate(mode), reportData);
+      downloadPDFReport(
+        html,
+        `Site-${mode.charAt(0).toUpperCase() + mode.slice(1)}-Report-${site.name}-${Date.now()}.pdf`
+      );
+    };
+       
+     
 
 const resultsRef = useRef<HTMLDivElement | null>(null);
 
@@ -789,46 +876,37 @@ useEffect(() => {
         <div className="h-full w-full p-6">
             <ScrollArea className="h-full">
                 <div className="space-y-6">
-                    {/* Header */}
                     <div className="text-center space-y-2">
-                        <h2 className="text-2xl font-bold">{mode === "feasibility" ? `Project Feasibility Calculator` : mode === "estimation" ? `Project Development Calculator` : `Cost Comparisan`}</h2>
+                        <h2 className="text-2xl font-bold">{mode === "feasibility" ? `Project Feasibility Calculator` : mode === "estimation" ? `Project Development Calculator` : `Cost Comparison`}</h2>
                         <p className="text-muted-foreground">{site.name} - {site.city}</p>
                     </div>
 
-                    {/* Project Information */}
                     <ProjectInformationDisplay inputs={inputs} site={site} mode={mode} />
 
-                    {/* Calculate Button */}
                     <div className="flex justify-center gap-4">
                         <Button onClick={handleCalculate} size="lg">
                             {mode === "feasibility" ? `Calculate Project Feasibility` : mode === "estimation" ? `Calculate Project Estimation` : `Calculate Cost Comparison`}
                         </Button>
                     </div>
 
-                    {/* Results */}
                     {showResults && (
-  <div ref={resultsRef} className="space-y-6 mt-5 ">
-    {/* Project Information Results */}
-    <CommonResultsDisplay inputs={inputs} results={feasibilityResults} />
+                      <div ref={resultsRef} className="space-y-6 mt-5">
+                        <CommonResultsDisplay inputs={inputs} results={feasibilityResults} />
 
-    {/* Cost Breakdown Results */}
-    {mode === "estimation" && <ResultsDisplaySpecific results={estimationResults} type="Estimation" />}
+                        {mode === "estimation" && <ResultsDisplaySpecific results={estimationResults} type="Estimation" />}
 
-    {/* Financial Results */}
-    {mode === "feasibility" && <ResultsDisplaySpecific results={feasibilityResults} type="Feasibility" />}
+                        {mode === "feasibility" && <ResultsDisplaySpecific results={feasibilityResults} type="Feasibility" />}
 
-    {/* Comparison Results */}
-    {mode === "comparison" && <CalculationComparison feasibilityResults={feasibilityResults} estimationResults={estimationResults} />}
+                        {mode === "comparison" && <CalculationComparison feasibilityResults={feasibilityResults} estimationResults={estimationResults} />}
 
-    {/* Download Button */}
-    <div className="flex justify-center">
-        <Button onClick={handleDownloadFeasibilityReport} variant="outline" size="lg">
-            <Download className="w-full h-4 mr-2" />
-            Download PDF Report
-        </Button>
-    </div>
-  </div>
-)}
+                        <div className="flex justify-center">
+                            <Button onClick={handleDownloadReport} variant="outline" size="lg">
+                                <Download className="w-full h-4 mr-2" />
+                                Download PDF Report
+                            </Button>
+                        </div>
+                      </div>
+                    )}
                 </div>
             </ScrollArea>
         </div>

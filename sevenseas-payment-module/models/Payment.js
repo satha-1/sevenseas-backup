@@ -35,6 +35,10 @@ const PaymentSchema = new mongoose.Schema(
       type: Date,
       required: true
     },
+    referenceNumber: {
+      type: String,
+      default: null
+    },
     notes: {
       type: String,
       default: null
@@ -48,6 +52,10 @@ const PaymentSchema = new mongoose.Schema(
       enum: ['pending', 'approved', 'rejected'],
       default: 'pending',
       required: false
+    },
+    refernce: {
+      type: String,
+      default: null
     }
   },
   { timestamps: true }

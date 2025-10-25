@@ -8,10 +8,13 @@ export interface Payment {
   date: string
   notes?: string
   filePath?: string // Backend returns filePath instead of receiptImage
+  referenceNumber?: string | null
   status?: "pending" | "approved" | "rejected"
   createdAt?: string
   updatedAt?: string
   createdBy?: string
+  installmentValue?: number
+  reference?: string
 }
 
 export interface CreatePaymentRequest {
@@ -23,5 +26,7 @@ export interface CreatePaymentRequest {
   date: string
   notes?: string
   file?: File // Updated to match backend field name
+  referenceNumber?: string | null
   status?: "pending" | "approved" | "rejected"
+  reference?: string
 }

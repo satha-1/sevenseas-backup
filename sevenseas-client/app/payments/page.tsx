@@ -49,6 +49,9 @@ import { RoleGuard } from "@/components/role-guard"
 import { downloadReceiptAsImage, downloadReceiptAsImageCanvas, generateReceiptNumber } from "@/utils/downpayment-receipt-generator"
 import { downloadInstallmentReceiptCanvas, } from "@/utils/installment-receipt-generator"
 import { downloadRegularReceiptCanvas } from "@/utils/regular-receipt-generator"
+import html2pdf from "html2pdf.js";
+import { Download } from "lucide-react";
+
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
 type PaymentType = "installment" | "downpayment" | "advance"
@@ -417,7 +420,20 @@ const PaymentHistoryCard = ({
               <p className="text-sm text-muted-foreground capitalize font-medium">
                 {payment.paymentMethod.replace("_", " ")} • {payment.paymentType}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Agreement: {payment.agreementId ? `#${payment.agreementId.slice(-6).toUpperCase()}` : payment.installmentId ? `#${payment.installmentId.slice(-6).toUpperCase()}` : "-"}</p>
+              <div className="space-y-1 mt-2">
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium">Payment ID:</span> {payment._id}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium">Installment ID:</span> {payment.installmentId || "N/A"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium">Installment Amount:</span> LKR {payment.installmentValue ? payment.installmentValue.toLocaleString() : "N/A"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium">Agreement ID:</span> {payment.agreementId || "N/A"}
+                </p>
+              </div>
             </div>
           </div>
           <div className="text-right">
@@ -563,14 +579,15 @@ export default function PaymentsPage() {
   const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
 
-  console.log(payments, "all payments");
+
 
 
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
-  const [sortBy, setSortBy] = useState<"name" | "site" | "status" | "pending">("pending")
+  const [sortBy, setSortBy] = useState<"name" | "site" | "status" | "pending" | "createdAt">("createdAt")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [cashReference, setCashReference] = useState("");
   const itemsPerPage = 12
 
   // Pagination states for each tab
@@ -617,6 +634,7 @@ export default function PaymentsPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash")
   const [paymentAmount, setPaymentAmount] = useState("")
   const [paymentDate, setPaymentDate] = useState<Date>(new Date())
+  const [referenceNumber, setReferenceNumber] = useState("")
   const [specialNotes, setSpecialNotes] = useState("")
   const [uploadedImage, setUploadedImage] = useState<File | null>(null)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
@@ -626,23 +644,28 @@ export default function PaymentsPage() {
   const filteredAndSortedAgreements = useMemo(() => {
     if (!agreements) return []
 
-    const filtered = agreements.filter((agreement) => {
-      // Exclude agreements with "Waiting" status
-      if (agreement.status?.toLowerCase() === "waiting") {
-        return false
-      }
+const filtered = agreements.filter((agreement) => {
+  // Exclude agreements with "Waiting" status
+  if (agreement.status?.toLowerCase() === "waiting") {
+    return false
+  }
 
-      const matchesSearch =
-        agreement.buyerId.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        getSiteName(agreement.siteId).toLowerCase().includes(searchTerm.toLowerCase()) ||
-        agreement.id.toLowerCase().includes(searchTerm.toLowerCase())
+  // Exclude agreements with "Cancelled" status
+  if (agreement.status?.toLowerCase() === "cancelled") {
+    return false
+  }
 
-      const matchesStatus = statusFilter === "all" || agreement.status === statusFilter
+  const matchesSearch =
+    agreement.buyerId.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    getSiteName(agreement.siteId).toLowerCase().includes(searchTerm.toLowerCase()) ||
+    agreement.id.toLowerCase().includes(searchTerm.toLowerCase())
 
-      return matchesSearch && matchesStatus
-    })
+  const matchesStatus = statusFilter === "all" || agreement.status === statusFilter
 
-    filtered.sort((a, b) => {
+  return matchesSearch && matchesStatus
+})
+
+const sortedFiltered = [...filtered].sort((a, b) => {
       let aValue: any, bValue: any
 
       switch (sortBy) {
@@ -654,7 +677,6 @@ export default function PaymentsPage() {
           aValue = getSiteName(a.siteId).toLowerCase()
           bValue = getSiteName(b.siteId).toLowerCase()
           break
-          break
         case "status":
           aValue = a.status.toLowerCase()
           bValue = b.status.toLowerCase()
@@ -662,6 +684,10 @@ export default function PaymentsPage() {
         case "pending":
           aValue = a.installments.filter((inst) => !inst.paid).length
           bValue = b.installments.filter((inst) => !inst.paid).length
+          break
+        case "createdAt":
+          aValue = new Date(a.createdAt || 0).getTime()
+          bValue = new Date(b.createdAt || 0).getTime()
           break
         default:
           return 0
@@ -672,7 +698,7 @@ export default function PaymentsPage() {
       return 0
     })
 
-    return filtered
+    return sortedFiltered
   }, [agreements, searchTerm, sortBy, sortOrder, statusFilter])
 
   const totalPages = Math.ceil(filteredAndSortedAgreements.length / itemsPerPage)
@@ -740,43 +766,43 @@ export default function PaymentsPage() {
       await updatePayment(confirmationPayment._id, { status: confirmationAction })
 
       // If payment is approved, update installment status
-      if (confirmationAction === "approved") {
-        if (confirmationPayment.paymentType === "installment") {
-          const agreement = agreements?.find(a => a.id === (confirmationPayment.agreementId || confirmationPayment.installmentId))
-          if (agreement) {
-            try {
-              // Mark installments as paid based on payment amount
-              const unpaidInstallments = agreement.installments.filter(inst => !inst.paid)
-              let remainingAmount = confirmationPayment.paymentAmount
-              const updatedInstallments = [...agreement.installments]
+      // if (confirmationAction === "approved") {
+      //   if (confirmationPayment.paymentType === "installment") {
+      //     const agreement = agreements?.find(a => a.id === (confirmationPayment.agreementId || confirmationPayment.installmentId))
+      //     if (agreement) {
+      //       try {
+      //         // Mark installments as paid based on payment amount
+      //         const unpaidInstallments = agreement.installments.filter(inst => !inst.paid)
+      //         let remainingAmount = confirmationPayment.paymentAmount
+      //         const updatedInstallments = [...agreement.installments]
 
-              for (let i = 0; i < unpaidInstallments.length && remainingAmount > 0; i++) {
-                const installment = unpaidInstallments[i]
-                const installmentIndex = agreement.installments.indexOf(installment)
+      //         for (let i = 0; i < unpaidInstallments.length && remainingAmount > 0; i++) {
+      //           const installment = unpaidInstallments[i]
+      //           const installmentIndex = agreement.installments.indexOf(installment)
 
-                if (remainingAmount >= installment.amount) {
-                  updatedInstallments[installmentIndex] = { ...installment, paid: true }
-                  remainingAmount -= installment.amount
-                }
-              }
+      //           if (remainingAmount >= installment.amount) {
+      //             updatedInstallments[installmentIndex] = { ...installment, paid: true }
+      //             remainingAmount -= installment.amount
+      //           }
+      //         }
 
-              // Check if all installments are now paid
-              const allPaid = updatedInstallments.every(inst => inst.paid)
-              const updates: Partial<Agreement> = {
-                installments: updatedInstallments,
-              }
+      //         // Check if all installments are now paid
+      //         const allPaid = updatedInstallments.every(inst => inst.paid)
+      //         const updates: Partial<Agreement> = {
+      //           installments: updatedInstallments,
+      //         }
 
-              if (allPaid) {
-                updates.status = "Completed"
-              }
+      //         if (allPaid) {
+      //           updates.status = "Completed"
+      //         }
 
-              await updateAgreement(agreement.id, updates)
-            } catch (agreementError) {
-              console.error("Failed to update agreement:", agreementError)
-            }
-          }
-        }
-      }
+      //         await updateAgreement(agreement.id, updates)
+      //       } catch (agreementError) {
+      //         console.error("Failed to update agreement:", agreementError)
+      //       }
+      //     }
+      //   }
+      // }
 
       toast.success(`Payment has been ${confirmationAction}`)
       refreshPayments()
@@ -805,7 +831,7 @@ export default function PaymentsPage() {
       toast.error("Could not find agreement for this payment.")
       return
     }
-    console.log("=== Starting receipt generation ===", payment);
+
 
 
     const receiptData = {
@@ -838,11 +864,7 @@ export default function PaymentsPage() {
       agreementStatus: agreement.status,
       status: payment.status || "pending",
     }
-    console.log("Payment:", payment);
-    console.log("Agreements:", agreements);
-    console.log("Selected Installment:", selectedInstallment);
 
-    console.log("Generated receipt data:", receiptData)
 
     try {
       switch (payment.paymentType) {
@@ -864,18 +886,21 @@ export default function PaymentsPage() {
   }
 
   const handleSubmitPayment = async () => {
-    if (!selectedAgreement) return
-
+    if (!selectedAgreement) return;
+  
     if (paymentType === "installment" && !selectedInstallment) {
-      toast.error
-      return
+      toast.error("Please select an installment to pay");
+      return;
     }
-
+  
     if (!paymentAmount || Number.parseFloat(paymentAmount) <= 0) {
-      toast.error("Please enter a valid payment amount")
-      return
+      toast.error("Please enter a valid payment amount");
+      return;
     }
-
+  
+    // If cash payment, status is automatically approved
+    const paymentStatus: PaymentStatus = paymentMethod === "cash" ? "approved" : "pending";
+  
     try {
 
       const formData = new FormData()
@@ -897,23 +922,23 @@ export default function PaymentsPage() {
         formData.append("file", uploadedImage)
       }
 
-      console.log("=== PAYMENT FORM SUBMISSION ===")
-      console.log("Payment Type:", paymentType)
-      console.log("Selected Agreement:", selectedAgreement)
-      console.log("Payment Method:", paymentMethod)
-      console.log("Payment Amount:", paymentAmount)
-      console.log("Payment Date:", paymentDate)
-      console.log("Special Notes:", specialNotes)
-      console.log("Uploaded Image:", uploadedImage)
-      console.log("Selected Installment:", selectedInstallment)
-
-      // Log FormData contents (FormData doesn't show contents in console.log directly)
-      console.log("=== FORM DATA CONTENTS ===")
-      for (const [key, value] of formData.entries()) {
-        console.log(`${key}:`, value)
+      if (paymentMethod === 'cheque') {
+        formData.append('referenceNumber', referenceNumber)
       }
 
-      await createPayment(formData)
+ 
+
+      // Log FormData contents (FormData doesn't show contents in console.log directly)
+   
+
+      const response = await createPayment(formData)
+      if(response.data.paymentMethod==="cash"){ 
+
+          await updatePayment(response.data._id, { status: "approved" })
+        
+      }
+      
+      
 
       // Generate receipt data for download
       const receiptData = {
@@ -930,62 +955,213 @@ export default function PaymentsPage() {
         installmentNumber: selectedInstallment ? selectedAgreement.installments.indexOf(selectedInstallment) + 1 : undefined,
         notes: specialNotes,
       }
-
-      // Automatically download receipt
-      try {
-        await downloadReceiptAsImageCanvas(receiptData, `receipt-${receiptData.receiptNumber}`)
-      } catch (error) {
-        console.error("Canvas receipt failed, trying HTML method:", error)
-        try {
-          await downloadReceiptAsImage(receiptData, `receipt-${receiptData.receiptNumber}`)
-        } catch (fallbackError) {
-          console.error("Both receipt methods failed:", fallbackError)
-          toast.error("Payment recorded but failed to generate receipt. Please try downloading it from the payment history.")
+  
+      await createPayment(formData);
+  
+      // If cash, mark installment as paid immediately
+      if (paymentStatus === "approved" && selectedInstallment) {
+        const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment);
+        if (installmentIndex >= 0) {
+          const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
+            idx === installmentIndex ? { ...inst, paid: true } : inst
+          );
+          await updateAgreement(selectedAgreement.id, { installments: updatedInstallments });
         }
       }
+  
+      toast.success("Payment recorded successfully");
+  
+      // Reset form
+      setSelectedAgreement(null);
+      setSelectedInstallment(null);
+      setPaymentAmount("");
+      setSpecialNotes("");
+      setUploadedImage(null);
+      setCashReference("");
+      setShowPaymentForm(false);
+  
+      refreshPayments();
+      refresh();
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to record payment");
+    }
+  };  
+// Utility: Build the HTML content for the PDF
+const generatePaymentHistoryHTML = (
+  buyer: string,
+  siteName: string,
+  payments: Payment[],
+  logoBase64: string 
+): string => {
+  return `
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sevenseas Real Estate - Payment History</title>
+<style>
+@page { size: A4; margin: 20mm 12mm 15mm 12mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background-color: #FFFFFF; color: #343434; padding: 10mm 12mm; font-size: 12px; line-height: 1.3; }
+.container { max-width: 900px; margin: 0 auto; padding: 12px; background-color: #FFFFFF; box-shadow: 0 2px 6px rgba(52,52,52,0.1); }
+.header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E6B31E; padding-bottom: 8px; margin-bottom: 15px; }
+.logo-container { display: flex; align-items: center; gap: 8px; }
+.logo { width: 75px; height: 50px; object-fit: contain; }
+.company-name h1 { margin: 0; font-size: 18px; font-weight: bold; }
+.company-name p { margin: 0; font-size: 11px; color: #E6B31E; }
+.header-badge { background-color: #343434; color: #FCFAF1; padding: 6px 12px; border-radius: 4px; border: 1px solid #E6B31E; text-align: center; font-size: 11px; }
+.header-badge p { margin: 0; font-weight: bold; }
+.header-badge em { font-style: normal; font-size: 10px; display: block; margin-top: 1px; opacity: 0.9; }
+.title { text-align: center; background-color: #343434; color: #FCFAF1; padding: 10px; margin: 12px 0; font-weight: bold; font-size: 14px; border-radius: 3px; border: 2px solid #E6B31E; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 12px; background-color: #FCFAF1; font-size: 11px; }
+table, th, td { border: 1px solid #CACACA; }
+th { background-color: #E6B31E; color: #FCFAF1; font-weight: bold; text-align: center; padding: 6px; font-size: 11px; }
+td { padding: 6px; font-size: 10.5px; vertical-align: middle; }
+td.num { text-align: right; font-family: "Consolas", monospace; }
+.footer { margin-top: 20px; font-size: 11px; }
+.contact-bar { background-color: #343434; color: #FCFAF1; padding: 8px; text-align: center; border-radius: 4px; margin: 12px 0; font-size: 11px; border: 2px solid #E6B31E; line-height: 1.2; }
+.disclaimer { font-size: 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 5px; color: #343434; }
+.page-break { page-break-before: always; break-before: page; margin-top: 15px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-container">
+      <img src="${logoBase64}" alt="Sevenseas Logo" class="logo" />
+      <div class="company-name">
+        <h1>Sevenseas</h1>
+        <p>Residence (Pvt) Ltd</p>
+      </div>
+    </div>
+    <div class="header-badge">
+      <p>Payment History Report</p>
+      <em>${new Date().toLocaleDateString()}</em>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <div class="title">Payment History for ${buyer} - ${siteName}</div>
+
+  <!-- Payment Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Installment</th>
+        <th>Amount (LKR)</th>
+        <th>Method</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Agreement ID</th>
+        <th>Reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${payments.map((p: Payment) => `
+        <tr>
+          <td>${new Date(p.date).toLocaleString()}</td>
+          <td>${p.installmentId ? `#${p.installmentId.toString().slice(-6)}` : '-'}</td>
+          <td class="num">${p.paymentAmount.toLocaleString()}</td>
+          <td>${p.paymentMethod.replace('_', ' ')}</td>
+          <td>${p.paymentType}</td>
+          <td>${p.status || 'Pending'}</td>
+          <td>${p.agreementId ? `#${p.agreementId.toString().slice(-6)}` : '-'}</td>
+          <td>${p.reference || '-'}</td>
+        </tr>`).join('')}
+    </tbody>
+  </table>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="contact-bar">
+      HEAD OFFICE: No 387B, Vipulasara Mawatha, Hokandara South, Hokandara<br>
+      BRANCH OFFICE: No 387, Athurugiriya Road, Hokandara North, Hokandara, Malabe<br>
+      Contact: 0777 877 666 | 0777 15 555 | 070 3777 000 | 070 3777 666 | 0117 655 566<br>
+      Email: sevenseasresidence@outlook.com | info@sevenseasislands.lk | Web: www.sevenseasislands.lk
+    </div>
+    <div class="disclaimer">
+      <div>This is a computer-generated report for internal purposes only</div>
+      <div>Report ID: ${Math.random().toString(36).substring(2, 10).toUpperCase()}</div>
+    </div>
+  </div>
 
       // Mark installment as paid if it's an installment payment
-      if (selectedInstallment) {
-        try {
-          const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment)
-          if (installmentIndex >= 0) {
-            const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
-              idx === installmentIndex ? { ...inst, paid: true } : inst
-            )
+      // if (selectedInstallment) {
+      //   try {
+      //     const installmentIndex = selectedAgreement.installments.indexOf(selectedInstallment)
+      //     if (installmentIndex >= 0) {
+      //       const updatedInstallments = selectedAgreement.installments.map((inst, idx) =>
+      //         idx === installmentIndex ? { ...inst, paid: true } : inst
+      //       )
 
 
-            const updates: Partial<Agreement> = {
-              installments: updatedInstallments,
-            }
+      //       const updates: Partial<Agreement> = {
+      //         installments: updatedInstallments,
+      //       }
 
 
 
-            await updateAgreement(selectedAgreement.id, updates)
+      //       await updateAgreement(selectedAgreement.id, updates)
 
-            toast.success("Installment marked as paid")
-          }
-        } catch (error) {
-          console.error("Failed to mark installment as paid:", error)
-          toast.error("Payment recorded but failed to update installment status. Please check the agreement details.")
-        }
-      }
+      //       toast.success("Installment marked as paid")
+      //     }
+      //   } catch (error) {
+      //     console.error("Failed to mark installment as paid:", error)
+      //     toast.error("Payment recorded but failed to update installment status. Please check the agreement details.")
+      //   }
+      // }
+</div>
+</body>
+</html>
+`
+}
 
-      toast.success("Payment recorded successfully")
+const downloadPaymentHistoryPDF = async () => {
+  if (!selectedAgreementHistory) return
 
-      setSelectedAgreement(null)
-      setSelectedInstallment(null)
-      setPaymentAmount("")
-      setSpecialNotes("")
-      setUploadedImage(null)
-      setShowPaymentForm(false)
+  const logo = new window.Image()
+logo.src = '/New-Logo.png'
+await new Promise((resolve) => (logo.onload = resolve))
+  const canvasLogo = document.createElement('canvas')
+  canvasLogo.width = logo.width
+  canvasLogo.height = logo.height
+  const ctx = canvasLogo.getContext('2d')
+  if (ctx) ctx.drawImage(logo, 0, 0)
+  const logoBase64 = canvasLogo.toDataURL('image/png')
 
-      // Refresh both payments and agreements
-      refreshPayments()
-      refresh()
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to record payment")
-    }
+  const paymentsForAgreement = payments.filter(
+    (p) =>
+      p.agreementId === selectedAgreementHistory.id ||
+      p.installmentId === selectedAgreementHistory.id
+  )
+
+  const htmlContent = generatePaymentHistoryHTML(
+    selectedAgreementHistory.buyerId.fullName,
+    getSiteName(selectedAgreementHistory.siteId),
+    paymentsForAgreement,
+    logoBase64
+  )
+
+  const element = document.createElement('div')
+  element.innerHTML = htmlContent
+  document.body.appendChild(element)
+
+  const opt = {
+    margin: 0,
+    filename: `Payment_History_${selectedAgreementHistory.buyerId.fullName.replace(/\s+/g, "_")}.pdf`,
+    image: { type: 'jpeg' as const, quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" as const },
   }
+
+  html2pdf().set(opt).from(element).save().then(() => {
+    document.body.removeChild(element)
+  })
+}
 
   if (isLoading) {
     return (
@@ -1014,7 +1190,6 @@ export default function PaymentsPage() {
       </div>
     )
   }
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -1134,6 +1309,7 @@ export default function PaymentsPage() {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
+                                <SelectItem value="createdAt">Latest Created</SelectItem>
                                 <SelectItem value="pending">Pending Payments</SelectItem>
                                 <SelectItem value="name">Customer Name</SelectItem>
                                 <SelectItem value="site">Site Name</SelectItem>
@@ -1272,18 +1448,44 @@ export default function PaymentsPage() {
                                   </SelectContent>
                                 </Select>
                               </div>
-
+                              {paymentMethod === "cash" && (
+  <div className="space-y-2">
+    <Label className="text-sm font-medium">Cash Reference</Label>
+    <Input
+      type="text"
+      placeholder="Enter cash reference"
+      value={cashReference}
+      onChange={(e) => setCashReference(e.target.value)}
+    />
+  </div>
+)}
                               <div className="space-y-2">
                                 <Label className="text-sm font-medium">Payment Amount (LKR)</Label>
                                 <Input
-                                  type="number"
+                                  type="text"
                                   placeholder="Enter amount"
-                                  value={paymentAmount}
-                                  onChange={(e) => setPaymentAmount(e.target.value)}
+                                  value={paymentAmount ? Number(paymentAmount).toLocaleString() : ""}
+                                  onChange={(e) => {
+                                    // Remove commas and non-numeric characters except decimal point
+                                    const rawValue = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, '')
+                                    setPaymentAmount(rawValue)
+                                  }}
                                   className="text-lg font-semibold"
                                 />
                               </div>
                             </div>
+
+                            {paymentMethod === 'cheque' && (
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Reference Number</Label>
+                                <Input
+                                  type="text"
+                                  placeholder="Enter cheque reference number"
+                                  value={referenceNumber}
+                                  onChange={(e) => setReferenceNumber(e.target.value)}
+                                />
+                              </div>
+                            )}
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                               <div className="space-y-2">
@@ -1647,6 +1849,7 @@ export default function PaymentsPage() {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
+                                <SelectItem value="createdAt">Latest Created</SelectItem>
                                 <SelectItem value="pending">Pending Payments</SelectItem>
                                 <SelectItem value="name">Customer Name</SelectItem>
                                 <SelectItem value="site">Site Name</SelectItem>
@@ -1718,6 +1921,16 @@ export default function PaymentsPage() {
                               <CardTitle className="text-xl font-semibold">Payment History</CardTitle>
                               <p className="text-sm text-muted-foreground mt-1">History for {selectedAgreementHistory.buyerId.fullName} — {getSiteName(selectedAgreementHistory.siteId)}</p>
                             </div>
+                            <div className=" pt-4">
+                            <Button
+  variant="outline"
+  onClick={() => downloadPaymentHistoryPDF()}
+  className="mb-4"
+>
+  <Download className="h-4 w-4 mr-2" />
+  Download PDF
+</Button>
+</div>
                             <Button variant="outline" onClick={refreshPayments}>
                               <History className="h-4 w-4 mr-2" />
                               Refresh
@@ -1806,7 +2019,8 @@ export default function PaymentsPage() {
                                           <div className="col-span-2 min-w-[140px] capitalize">{payment.paymentMethod.replace("_", " ")}</div>
                                           <div className="col-span-1 min-w-[120px] capitalize">{payment.paymentType}</div>
                                           <div className="col-span-1 min-w-[120px]"><PaymentStatusBadge status={payment.status || "pending"} /></div>
-                                          <div className="col-span-1 min-w-[120px]">#{(payment.agreementId || selectedAgreementHistory.id).toString().slice(-6)}</div>
+                                          <div className="col-span-1 min-w-[120px]">{payment.agreementId || selectedAgreementHistory.id}</div>
+                                          <div className="col-span-1 min-w-[140px] text-sm text-muted-foreground">{payment.paymentMethod === 'cheque' && payment.referenceNumber ? `Ref: ${payment.referenceNumber}` : ''}</div>
                                           <div className="col-span-1 min-w-[120px] flex items-center justify-end gap-2">
                                             {/* Inline view button removed; keep download action for approved payments */}
 
@@ -1908,11 +2122,23 @@ export default function PaymentsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
                     <Label className="text-xs text-muted-foreground">Payment ID</Label>
-                    <p className="font-medium">{confirmationPayment._id.slice(-8).toUpperCase()}</p>
+                    <p className="font-medium">{confirmationPayment._id}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Amount</Label>
                     <p className="font-semibold">LKR {confirmationPayment.paymentAmount.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Installment ID</Label>
+                    <p className="font-medium">{confirmationPayment.installmentId || "N/A"}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Installment Amount</Label>
+                    <p className="font-medium">LKR {confirmationPayment.installmentValue ? confirmationPayment.installmentValue.toLocaleString() : "N/A"}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Agreement ID</Label>
+                    <p className="font-medium">{confirmationPayment.agreementId || "N/A"}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Method</Label>
@@ -1925,6 +2151,12 @@ export default function PaymentsPage() {
                     <Label className="text-xs text-muted-foreground">Type</Label>
                     <p className="font-medium capitalize">{confirmationPayment.paymentType}</p>
                   </div>
+                  {paymentMethod === "cash" && confirmationPayment.reference && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Cash Reference</Label>
+                      <p className="font-medium">{confirmationPayment.reference}</p>
+                    </div>
+                  )}
                   <div>
                     <Label className="text-xs text-muted-foreground">Date</Label>
                     <p className="font-medium">{format(new Date(confirmationPayment.date), "MMM d, yyyy hh:mm a")}</p>
@@ -1933,6 +2165,12 @@ export default function PaymentsPage() {
                     <Label className="text-xs text-muted-foreground">Status</Label>
                     <PaymentStatusBadge status={confirmationPayment.status || "pending"} />
                   </div>
+                  {confirmationPayment.paymentMethod === 'cheque' && confirmationPayment.referenceNumber && (
+                    <div className="col-span-2">
+                      <Label className="text-xs text-muted-foreground">Reference No.</Label>
+                      <p className="font-medium">{confirmationPayment.referenceNumber}</p>
+                    </div>
+                  )}
                 </div>
 
                 {confirmationPayment.notes && (
