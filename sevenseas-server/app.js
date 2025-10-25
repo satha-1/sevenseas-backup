@@ -32,8 +32,15 @@ if (env === 'development') {
   app.use(morgan('dev'));
 }
 
-// Enable CORS
-app.use(cors());
+
+
+const allowedOrigin = 'https://sevenseas-client.onrender.com'
+app.use(cors({
+  origin: allowedOrigin,
+  credentials: true,
+}));
+
+
 
 // Mount routers
 app.use('/api/auth', authRoutes);
