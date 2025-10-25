@@ -1381,7 +1381,7 @@ const handleDownload = async (agreementId: string) => {
       let totalSumLandValue = 0;
   
       lots.forEach((lot) => {
-        const perch = Number.parseFloat(lot.size.toString() || "0") / 272.25;
+        const perch = Number.parseFloat(lot.size.toString() || "0");
         const pricePerPerch = lot.listingPrice / (perch || 1);
         const landValue = Number.parseFloat(lot.listingPrice.toString() || (perch * pricePerPerch).toFixed(2));
         totalPerches += perch;
@@ -1580,10 +1580,23 @@ const handleDownload = async (agreementId: string) => {
             padding-top: 6px;
             padding-bottom: 16px;
             padding-left: 12px;
-            border-radius: 6px 6px 0 0;
+            border-radius: 6px 6px 6px 6px;
             font-size: 12px;
             font-weight: 600;
             line-height: 1.3;
+          }
+
+          .section-header-table {
+            color: black;
+            padding-top: 6px;
+            padding-bottom: 16px;
+            padding-left: 12px;
+            border: 1px solid #d4a843;
+            border-radius: 6px 6px 6px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 6px;
           }
 
           .column-content {
@@ -1612,6 +1625,7 @@ const handleDownload = async (agreementId: string) => {
           }
 
           table {
+            padding-top: 5px;
             width: 100%;
             border-collapse: collapse;
             background: white;
@@ -1757,7 +1771,7 @@ const handleDownload = async (agreementId: string) => {
             </div>
 
             <div class="section">
-              <div class="section-header">Land Value Breakdown</div>
+              <div class="section-header-table">Land Value Breakdown</div>
               <div class="column-box">
                 <table>
                   <thead>
@@ -1774,7 +1788,7 @@ const handleDownload = async (agreementId: string) => {
             </div>
 
             <div class="section">
-              <div class="section-header">Land Reservation / Payment Plan Details</div>
+              <div class="section-header-table">Land Reservation / Payment Plan Details</div>
               <div class="column-box">
                 <table>
                   <thead>
@@ -1921,7 +1935,7 @@ const handleDownload = async (agreementId: string) => {
             padding-top: 6px;
             padding-bottom: 16px;
             padding-left: 12px;
-            border-radius: 6px 6px 0 0;
+            border-radius: 6px 6px 6px 6px;
             font-size: 12px;
             font-weight: 600;
             line-height: 1.3;
@@ -2569,6 +2583,7 @@ const handleDownload = async (agreementId: string) => {
       
           /* Tables */
           table {
+            padding-top: 10px;
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
