@@ -664,11 +664,24 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       }
 
       console.log("Creating agreement with data:", agreementData)
-      await createAgreement(agreementData)
+      const result = await createAgreement(agreementData)
+      console.log("agreementData", agreementData);
       
+
+      // Forward created agreement to caller (page) so it can show the created-agreement dialog
+      try {
+        // some APIs return { data: agreement } while others return agreement directly
+        // prefer result.data if available
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const payload: any = (result as any)?.data ?? result
+        onSubmit(payload)
+      } catch (e) {
+        // ignore if parent doesn't handle the result
+      }
+
       // Clear quotation data after successful agreement creation
       clearData()
-      
+
       onClose()
       // router.push('/agreements')
     } catch (error) {

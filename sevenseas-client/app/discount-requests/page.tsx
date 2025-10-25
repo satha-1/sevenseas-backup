@@ -334,8 +334,8 @@ export default function DiscountRequestsPage() {
                         <p className="text-sm text-gray-600 mt-1 break-words">
                             Agreement: {formatAgreementIdentifier((request as any).agreementId)}
                         </p>
-                        {/* If a rejected request has an agreement that was adjusted (status changed to Pending), show a notice and approved extra discount */}
-                        {request.status === 'Rejected' &&  (
+                        {/* Show 'Payment plan adjusted' and approved/total discount only for customPlan payment type when request is still Pending */}
+                        {request.paymentType === 'customPlan' && request.status === 'Pending' && (
                             <div className="mt-2">
                                 <div className="flex items-center gap-2">
                                     <Badge className="bg-green-100 text-green-800">Payment plan adjusted</Badge>
@@ -343,12 +343,6 @@ export default function DiscountRequestsPage() {
                                 <div className="text-sm text-gray-700 mt-1">
                                     Approved Extra Discount: Rs. {((request as any).agreementId?.extraDiscount ?? (request as any).agreementId?.approvedExtraDiscount ?? 0).toLocaleString()}
                                 </div>
-                            </div>
-                        )}
-
-                          {request.status === 'Rejected' &&  (
-                            <div className="mt-2">
-                               
                                 <div className="text-sm text-gray-700 mt-1">
                                     Total Discount: Rs. {((request as any).agreementId?.totalBeforeDiscount  - (request as any).agreementId?.totalPayment).toLocaleString()}
                                 </div>
