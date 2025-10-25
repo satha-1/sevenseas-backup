@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams } from "next/navigation"
-import { ArrowLeft, Building2, Calendar, MapPin, Users } from "lucide-react"
+import { ArrowLeft, Building2, Calendar, MapPin, Users, Copy } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { useState, useEffect } from "react"
@@ -422,6 +422,29 @@ export default function SiteDetailsPage() {
   const [selectedLots, setSelectedLots] = useState<Lot[]>([])
   const [selectedLotsDetails, setSelectedLotsDetails] = useState<any[]>([])
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState<boolean>(false)
+  const [createdAgreement, setCreatedAgreement] = useState<any | null>(null)
+  const [isCreatedDialogOpen, setIsCreatedDialogOpen] = useState<boolean>(false)
+  
+  const handleCopyAgreementId = async (id?: string) => {
+    if (!id) return
+    try {
+      if (navigator && typeof navigator.clipboard?.writeText === "function") {
+        await navigator.clipboard.writeText(id)
+      } else {
+        // fallback
+        const ta = document.createElement("textarea")
+        ta.value = id
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand("copy")
+        document.body.removeChild(ta)
+      }
+      toast.success("Agreement ID copied to clipboard")
+    } catch (e) {
+      console.error("Copy failed", e)
+      toast.error("Failed to copy ID")
+    }
+  }
 
   
 
@@ -477,8 +500,17 @@ export default function SiteDetailsPage() {
   }
 
   const handleAgreementSubmit = (agreementData: any) => {
+    // agreementData is expected to be the created agreement (server response)
     setIsAgreementModalOpen(false)
     setSelectedLots([])
+
+    if (agreementData) {
+      setCreatedAgreement(agreementData)
+      setIsCreatedDialogOpen(true)
+      toast.success("Agreement created")
+    } else {
+      toast.success("Agreement created")
+    }
   }
 
   // Combine loading states
@@ -556,6 +588,52 @@ export default function SiteDetailsPage() {
                 onClose={() => setIsAgreementModalOpen(false)}
                 onSubmit={handleAgreementSubmit}
               />
+            </DialogContent>
+          </Dialog>
+
+          {/* Created Agreement Dialog — shows details of the newly created agreement */}
+          <Dialog open={isCreatedDialogOpen} onOpenChange={setIsCreatedDialogOpen}>
+            <DialogContent className="max-w-2xl w-[95vw]">
+              <DialogHeader>
+                <DialogTitle>Agreement Created</DialogTitle>
+                <DialogDescription>The agreement has been created successfully. See details below.</DialogDescription>
+              </DialogHeader>
+
+              {createdAgreement ? (
+                <div className="space-y-4 py-2">
+                  <div className="grid grid-cols-1 gap-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Agreement ID</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{createdAgreement.id || createdAgreement._id}</span>
+                        <Button size="sm" variant="outline" onClick={() => handleCopyAgreementId(createdAgreement.id || createdAgreement._id)}>
+                          <Copy className="h-4 w-4 mr-1" /> Copy
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">Status</span>
+                      <span className="font-medium">{createdAgreement.status}</span>
+                    </div>
+                   
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">Total</span>
+                      <span className="font-medium">LKR {createdAgreement.totalPayment ?? createdAgreement.totalPayment}</span>
+                    </div>
+                  </div>
+
+                  
+
+                  <div className="flex gap-2 justify-end">
+                    <Button variant="outline" onClick={() => setIsCreatedDialogOpen(false)}>Close</Button>
+                    <Button asChild>
+                      <Link href={`/agreements/${createdAgreement.id || createdAgreement._id}`}>View Agreement</Link>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-4">No agreement data available.</div>
+              )}
             </DialogContent>
           </Dialog>
         </div>
