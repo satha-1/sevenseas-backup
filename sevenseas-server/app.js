@@ -34,9 +34,12 @@ if (env === 'development') {
 
 
 
-const allowedOrigin = 'https://sevenseas-client.onrender.com'
+// Allow CORS for all origins by reflecting the request origin.
+// Note: when `credentials: true` you cannot use '*' for Access-Control-Allow-Origin.
+// Using `origin: true` tells the CORS middleware to echo the request Origin header
+// back in the response which enables credentialed requests from any origin.
 app.use(cors({
-  origin: allowedOrigin,
+  origin: true,
   credentials: true,
 }));
 
