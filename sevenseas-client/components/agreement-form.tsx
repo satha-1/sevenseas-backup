@@ -936,7 +936,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                             date: parseISO(e.target.value),
                           }))
                         }
-                        min={today}
+                        //min={today}
                       />
                     </div>
                     <div>
@@ -1086,7 +1086,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                     } px-3 py-2 text-sm mt-1`}
                     value={format(planStartDate, "yyyy-MM-dd")}
                     onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                    min={today}
+                    //min={today}
                   />
                 </div>
                 <div>
@@ -1154,7 +1154,7 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
                   } px-3 py-2 text-sm mt-1`}
                   value={format(planStartDate, "yyyy-MM-dd")}
                   onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                  min={today}
+                  //min={today}
                 />
               </div>
 
