@@ -626,9 +626,7 @@ export default function SiteDetailsPage() {
 
                   <div className="flex gap-2 justify-end">
                     <Button variant="outline" onClick={() => setIsCreatedDialogOpen(false)}>Close</Button>
-                    <Button asChild>
-                      <Link href={`/agreements/${createdAgreement.id || createdAgreement._id}`}>View Agreement</Link>
-                    </Button>
+                   
                   </div>
                 </div>
               ) : (

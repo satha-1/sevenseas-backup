@@ -36,7 +36,7 @@ if (env === 'development') {
 
 const allowedOrigin = 'http://localhost:3001'
 app.use(cors({
-  origin: allowedOrigin,
+  origin: true,
   credentials: true,
 }));
 
