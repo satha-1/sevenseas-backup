@@ -1376,43 +1376,44 @@ const handleDownload = async (agreementId: string) => {
       const installments = agreement.installments;
   
       // --- LAND VALUE ROWS ---
-      let lotsHtml = "";
-      let totalPerches = 0;
-      let totalSumLandValue = 0;
+let lotsHtml = "";
+let totalPerches = 0;
+let totalSumLandValue = 0;
+
+lots.forEach((lot) => {
+  const perch = Number.parseFloat(lot.size.toString() || "0");
+  const pricePerPerch = lot.pricePerPerch || (lot.listingPrice / (perch || 1));
+  const landValue = lot.listingPrice;
   
-      lots.forEach((lot) => {
-        const perch = Number.parseFloat(lot.size.toString() || "0");
-        const pricePerPerch = lot.listingPrice / (perch || 1);
-        const landValue = Number.parseFloat(lot.listingPrice.toString() || (perch * pricePerPerch).toFixed(2));
-        totalPerches += perch;
-        totalSumLandValue += landValue;
-  
-        lotsHtml += `
-          <tr class="lot-row">
-            <td>Lot ${lot.lotNumber || "N/A"}</td>
-            <td>${perch.toFixed(1)}</td>
-            <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          </tr>`;
-      });
-  
-      const averagePricePerPerch = totalPerches > 0 ? totalSumLandValue / totalPerches : 0;
-      const discountAmount = agreement.discountAmount;
-  
-      const landValueRowsContent = `
-        ${lotsHtml}
-        <tr>
-          <td>Discount (${agreement.discountPercentage}%)</td>
-          <td></td><td></td>
-          <td>- LKR ${discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        </tr>
-        <tr class="total-row">
-          <td>Total Lands Value</td>
-          <td>${totalPerches.toFixed(1)}</td>
-          <td>LKR ${averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td>LKR ${(totalPerches * averagePricePerPerch - discountAmount).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        </tr>`;
-  
+  totalPerches += perch;
+  totalSumLandValue += landValue;
+
+  lotsHtml += `
+    <tr class="lot-row">
+      <td>Lot ${lot.lotNumber || "N/A"}</td>
+      <td>${perch.toFixed(1)}</td>
+      <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    </tr>`;
+});
+
+const averagePricePerPerch = totalPerches > 0 ? totalSumLandValue / totalPerches : 0;
+const discountAmount = agreement.discountAmount || 0;
+const totalAfterDiscount = (totalSumLandValue - discountAmount) || agreement.totalPayment;
+
+const landValueRowsContent = `
+  ${lotsHtml}
+  <tr>
+    <td>Discount (${agreement.discountPercentage || 0}%)</td>
+    <td></td><td></td>
+    <td>- LKR ${discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+  </tr>
+  <tr class="total-row">
+    <td>Total Lands Value</td>
+    <td>${totalPerches.toFixed(1)}</td>
+    <td>LKR ${averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    <td>LKR ${totalAfterDiscount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+  </tr>`;
       // --- PAYMENT PLAN ROWS ---
       let paymentPlanHtml = "";
       const regularInstallments = installments.filter((i) => i.type?.toLowerCase().includes("regular"));
@@ -2122,18 +2123,18 @@ const handleDownload = async (agreementId: string) => {
               <div class="section-header">Terms & Conditions</div>
               <div class="terms-content">
                 <ol class="terms-list">
-                  <li>This sales agreement is binding upon execution and payment of the advance/down payment.</li>
-                  <li>All payments must be made to the company's designated bank account as mentioned below.</li>
-                  <li>The advance payment/down payment is non-refundable once the agreement is signed.</li>
-                  <li>Monthly installments must be paid on or before the due date mentioned in the payment plan.</li>
-                  <li>Late payment charges of 2% per month will be applied on overdue installments.</li>
-                  <li>The property will be registered in the buyer's name only after full payment is received.</li>
-                  <li>The company reserves the right to cancel this agreement if payments are not made as per schedule.</li>
-                  <li>Transfer of land will be done through a mutually agreed licensed surveyor and attorney-at-law.</li>
-                  <li>All legal fees, survey fees, and stamp duties related to the deed transfer shall be borne by the buyer.</li>
-                  <li>Any disputes arising from this agreement will be subject to the jurisdiction of courts in Colombo, Sri Lanka.</li>
-                  <li>The buyer agrees to all terms and conditions stated in this agreement by signing below.</li>
-                  <li>This agreement supersedes all prior negotiations and understandings between the parties.</li>
+                <li>This Sales Agreement becomes binding upon execution and payment of the advance or down payment.</li>
+                <li>All payments must be made only to the official bank account of Sevenseas Residence (Pvt) Ltd, and company-issued receipts shall serve as official proof.</li>
+                <li>The advance or down payment is non-refundable once the agreement is signed.</li>
+                <li>Monthly installments must be paid on or before the due date specified in the approved payment plan.</li>
+                <li>Late payment charges of 2% per month will be applied to any overdue installment amount.</li>
+                <li>The property will be registered in the buyer’s name only after full payment is received and verified by the company.</li>
+                <li>Sevenseas Residence (Pvt) Ltd reserves the right to cancel this agreement and forfeit prior payments if the buyer fails to meet the agreed payment schedule.</li>
+                <li>If the buyer decides to cancel this agreement voluntarily, the company will release the paid amount only after the resale of the respective block, subject to deduction of administrative and resale costs.</li>
+                <li>Transfer of land and deed will be carried out through a licensed surveyor and attorney-at-law mutually agreed upon by both parties.</li>
+                <li>All legal fees, survey fees, and stamp duties related to the transfer of ownership shall be borne by the buyer.</li>
+                <li>Any disputes arising from this agreement shall be governed by the laws of Sri Lanka and subject to the jurisdiction of the Colombo courts.</li>
+                <li>This Agreement supersedes all prior quotations, discussions, or understandings between the buyer and Sevenseas Residence (Pvt) Ltd, and represents the final binding terms between the parties.</li>                
                 </ol>
               </div>
             </div>
@@ -2142,10 +2143,20 @@ const handleDownload = async (agreementId: string) => {
             <div class="section-header">Bank Account Details</div>
             <div class="bank-content">
               <div class="bank-info">
-                <strong>Bank Name:</strong> Commercial Bank of Ceylon PLC<br>
-                <strong>Branch:</strong> Nugegoda<br>
-                <strong>Account Name:</strong> Sevenseas Residence (Pvt) Ltd<br>
-                <strong>Account Number:</strong> 1234567890<br><br>
+              <strong>Bank Name:</strong> Sampath Bank<br>
+              <strong>Branch:</strong> Thalawathugoda<br>
+              <strong>Account Name:</strong> Sevenseas Residence (Private) Limited<br>
+              <strong>Account Number:</strong> 017810008369<br><br>
+              
+              <strong>Bank Name:</strong> DFCC Bank<br>
+              <strong>Branch:</strong> Lake House<br>
+              <strong>Account Name:</strong> Sevenseas Residence (Private) Limited<br>
+              <strong>Account Number:</strong> 101001155726<br><br>
+              
+              <strong>Bank Name:</strong> BOC<br>
+              <strong>Branch:</strong> Kadawatha<br>
+              <strong>Account Name:</strong> Sevenseas Residence (Private) Limited<br>
+              <strong>Account Number:</strong> 92795768<br><br>              
                   <em>Please use the agreement number (#${agreement.id ? agreement.id.slice(-6) : "N/A"}) as the payment reference when making bank transfers.</em>
                 </div>
               </div>
@@ -2168,7 +2179,6 @@ const handleDownload = async (agreementId: string) => {
 
             <div class="company-seal-section">
               <div class="seal-box">
-                <span>Company Seal</span>
               </div>
             </div>
 

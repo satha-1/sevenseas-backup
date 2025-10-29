@@ -15,6 +15,7 @@ export interface Payment {
   createdBy?: string
   installmentValue?: number
   reference?: string
+  approvedBy?: string
 }
 
 export interface CreatePaymentRequest {

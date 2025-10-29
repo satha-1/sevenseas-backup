@@ -56,7 +56,9 @@ const PaymentSchema = new mongoose.Schema(
     refernce: {
       type: String,
       default: null
-    }
+    },
+    approvedBy: { type: String, default: null },
+    createdBy: { type: String, required: true }
   },
   { timestamps: true }
 );

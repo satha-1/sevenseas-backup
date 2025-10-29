@@ -21,7 +21,8 @@ exports.createPayment = async (req, res) => {
       type,
       installmentValue,
       lots,
-      reference
+      reference,
+      createdBy
     } = req.body;
 
     if (!paymentType || !agreementId || !paymentMethod || !paymentAmount || !date) {
@@ -44,7 +45,8 @@ exports.createPayment = async (req, res) => {
       notes: notes || null,
       filePath: req.file ? `/uploads/${req.file.filename}` : null,
       status: paymentStatus,
-      reference: reference || null
+      reference: reference || null,
+      createdBy
     };
 
     console.log('Creating payment:', paymentData);
@@ -350,7 +352,7 @@ exports.updatePayment = async (req, res) => {
 
                   if (allPaid) {
 
-                    console.log("all painddddddddddddddddddddddddddd");
+                    console.log("all paid");
                     
                     console.log(`All installments paid for agreement ${payment.agreementId}`);
                     await Agreement.findByIdAndUpdate(payment.agreementId,
@@ -449,11 +451,16 @@ exports.updatePayment = async (req, res) => {
 
 
     // Update the payment
-    const updatedPayment = await Payment.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    );
+if (updateData.status === 'approved' || updateData.status === 'rejected') {
+  // Add who approved or rejected it
+  updateData.approvedBy = updateData.approvedBy || 'system';
+}
+
+const updatedPayment = await Payment.findByIdAndUpdate(
+  id,
+  updateData,
+  { new: true, runValidators: true }
+);
 
     res.status(200).json({
       message: 'Payment updated successfully',

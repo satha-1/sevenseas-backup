@@ -40,6 +40,10 @@ export interface PaymentData {
   propertyTotalValue?: number;
   totalDiscountAmount?: number;
   agreementId?: string;
+  approvedBy?: string;
+  referenceNumber?: string | null;
+  surveyorName?: string;
+  createdDate?: string | Date;
 }
 
 const formatCurrency = (amount?: number | null): string =>
@@ -122,7 +126,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         <td>${formatCurrency(paymentData.totalContractValue)}</td>
       </tr>
       <tr>
-        <td>Total Amount Paid</td>
+        <td>Total Amount Paid( last payment on :${formatDate(paymentData.createdDate)} )</td>
         <td>${formatCurrency(paymentData.totalReceived)}</td>
       </tr>
       <tr>
@@ -157,7 +161,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         <td>${formatCurrency(paymentData.totalContractValue)}</td>
       </tr>
       <tr>
-        <td>Advance Received (Non-Refundable):</td>
+        <td>Advance Received (Non-Refundable)( paid on :${formatDate(paymentData.createdDate)} ):</td>
         <td>${formatCurrency(paymentData.paymentAmount)}</td>
       </tr>
       <tr>
@@ -181,11 +185,11 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         <td>${formatCurrency(paymentData.totalContractValue)}</td>
       </tr>
       <tr>
-        <td>Total Amount Paid</td>
+        <td>Total Amount Paid ( paid up to : ${formatDate(paymentData.issueDate)})</td>
         <td>${formatCurrency(paymentData.totalReceived)}</td>
       </tr>
       <tr>
-        <td>Paid Amount</td>
+        <td>Paid Amount ( paid on :${formatDate(paymentData.createdDate)})</td>
         <td style="background-color: #fff9c4;">${formatCurrency(paymentData.amountPaid)}</td>
       </tr>
       <tr>
@@ -193,8 +197,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         <td>${formatCurrency(paymentData.balancePayable)}</td>
       </tr>
       <tr>
-        <td>Due/Overpaid</td>
-        <td style="background-color: ${arrears > 0 ? '#d0f0c0' : arrears < 0 ? '#ffcccc' : 'transparent'};">
+        <td>${arrears > 0 ? 'Due Amount' : arrears < 0 ? 'Over payment' : 'No Due/Overpaid Amount'}</td>
+        <td style="background-color: ${arrears < 0 ? '#d0f0c0' : arrears > 0 ? '#ffcccc' : 'transparent'};">
           ${formatCurrency(arrears)}
         </td>
       </tr>
@@ -204,15 +208,17 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
   const paymentMethodSection = receiptTitle === 'RESERVATION RECEIPT' && paymentData.paymentMethod ? `
     <div class="reservation-signature-section">
       <div class="reservation-left">
-        <div class="payment-method-box">
-          Payment Method: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>
-        </div>
-        <div class="prepared-by">Prepared By: ________________</div>
-        <div class="approved-by">Approved By: ________________</div>
+      <div class="payment-method-box">
+      Payment Method: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>
+      &nbsp;|&nbsp;
+      Reference: <strong>${paymentData.reference || 'N/A'}</strong>
+    </div>    
+        <div class="prepared-by">Prepared By: ${paymentData.preparedBy}</div>
+        <div class="approved-by">Approved By: ${paymentData.approvedBy}</div>
       </div>
       <div class="reservation-right">
         <div class="seal-box">
-          <span>Company Seal</span>
+          <span> </span>
         </div>
       </div>
     </div>
@@ -220,13 +226,13 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
     <div class="signature-section">
       <div class="signature-left">
         <div class="seal-box">
-          <span>Company Seal</span>
+          <span> </span>
         </div>
       </div>
       <div class="signature-right">
         <div class="signature-lines">
-          <div class="prepared-by">Prepared By: ________________</div>
-          <div class="approved-by">Approved By: ________________</div>
+        <div class="prepared-by">Prepared By: ${paymentData.preparedBy}</div>
+        <div class="approved-by">Approved By: ${paymentData.approvedBy}</div>
         </div>
       </div>
     </div>
@@ -235,24 +241,30 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
       <div class="reservation-left">
         <div class="payment-method-box">
           Payment Method ${paymentData.paymentMethod ? `: <strong>${paymentData.paymentMethod.replace('_', ' ').toUpperCase()}</strong>` : ''}
+          &nbsp;|&nbsp;
+      Reference: <strong>${paymentData.reference || 'N/A'}</strong>
         </div>
-        <div class="prepared-by">Prepared By: ________________</div>
-        <div class="approved-by">Approved By: ________________</div>
+        <div class="prepared-by">Prepared By: ${paymentData.preparedBy}</div>
+        <div class="approved-by">Approved By: ${paymentData.approvedBy}</div>
       </div>
       <div class="reservation-right">
-        <div class="seal-box">
+        <div class="seal-box-installment">
           <img src="${stampImage}" alt="Company Stamp" class="stamp">
         </div>
       </div>
     </div>
   ` : '';
 
-  const datesSection = receiptTitle !== 'FULL PAYMENT RECEIPT' ? `
+  const datesSection = receiptTitle === 'RESERVATION RECEIPT' ? `
     <div class="dates-section">
       ${paymentData.reservationValidTill ? `<div>Reservation Valid Till: <strong>${formatDate(paymentData.reservationValidTill)}</strong></div>` : ''}
       ${paymentData.nextDueDate ? `<div>Next Due Date: <strong>${formatDate(paymentData.nextDueDate)}</strong></div>` : ''}
     </div>
-  ` : '';
+  ` : receiptTitle === 'INSTALLMENT PAYMENT RECEIPT' ? `
+    <div class="dates-section-install">
+      ${paymentData.nextDueDate ? `<div>Next Due Date: <strong>${formatDate(paymentData.nextDueDate)}</strong></div>` : ''}
+      </div>
+      ` : '';
 
   return `
     <!DOCTYPE html>
@@ -443,7 +455,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           border: 1px solid #c0c0c0;
           border-radius: 8px;
           overflow: hidden;
-          margin-bottom: 10px;
+          margin-bottom: 5px;
           background: white;
         }
 
@@ -513,6 +525,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           font-size: 9px;
           text-align: center;
           margin-bottom: 10px;
+          margin-top: 4px;
           line-height: 1.3;
           display: flex;
           align-items: center;
@@ -554,8 +567,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .reservation-signature-section {
           display: flex;
-          gap: 10px;
-          margin: 8px 0;
+          gap: 5px;
+          margin: 5px 0;
         }
 
         .reservation-left,
@@ -566,7 +579,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         .reservation-left {
           display: flex;
           flex-direction: column;
-          gap: 8px;
+          gap: 5px;
         }
 
         .reservation-left .prepared-by,
@@ -575,7 +588,7 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           color: #333;
           padding: 0;
           margin: 0;
-          line-height: 1.3;
+          line-height: 1.1;
         }
 
         .signature-lines {
@@ -604,6 +617,22 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         }
 
         .seal-box {
+          border: 1.5px dashed #999;
+          padding: 20px 10px;
+          border-radius: 4px;
+          text-align: center;
+          font-size: 8px;
+          color: #999;
+          font-style: italic;
+          flex-grow: 1;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          line-height: 1.3;
+        }
+
+        .seal-box-installment {
           padding: 20px 10px;
           border-radius: 4px;
           text-align: center;
@@ -622,9 +651,9 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         .approved-by {
           font-size: 8px;
           color: #333;
-          padding: 0 5px;
-          margin-top: auto;
-          line-height: 1.3;
+          padding: 0 3px;
+          margin-top: 5px;
+          line-height: 1.1;
         }
 
         .dates-section {
@@ -635,6 +664,15 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
           font-weight: 400;
         }
 
+        .dates-section-install {
+          text-align: center;
+          margin-top: 4px;
+          margin-bottom: 8px;
+          font-size: 9px;
+          line-height: 1.3;
+          font-weight: 400;
+        }
+
         .dates-section strong {
           color: #000;
           font-weight: 700;
@@ -642,9 +680,9 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
 
         .notes-bank-container {
           position: absolute;
-          bottom: 50px;
-          left: 20px;
-          right: 30px;
+          bottom: 38px;
+          left: 10px;
+          right: 20px;
           display: flex;
           gap: 8px;
         }
@@ -652,10 +690,10 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         .notes {
           flex: 1;
           font-size: 5px;
-          line-height: 1.3;
+          line-height: 1.1;
           color: #333;
           text-align: left;
-          padding: 0 5px;
+          padding: 0 0px;
           font-weight: 400;
         }
         
@@ -672,26 +710,49 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         .notes-list {
           margin: 0;
           padding-left: 12px;
+          padding-top: 1px;
+          padding-bottom: 8px;
           list-style-type: disc;
+        }
+        
+        .bank-accounts-row {
+          display: flex;
+          gap: 5px;
+          align-items: stretch;
+        }
+        
+        .bank-account-column {
+          flex: 1;
+          min-width: 0;
+        }
+        
+        .bank-divider-vertical {
+          width: 0.5px;
+          background: #b0b0b0;
+          align-self: stretch;
         }
         
         .bank-details {
           flex: 0 0 auto;
           width: auto;
-          max-width: max-content;
+          max-width: 100%;
           background: #f8f8f8;
           border: 1px solid #c0c0c0;
           border-radius: 3px;
-          padding: 5px 5px;
-        }        
+          padding-top: 6px;
+          padding-bottom: 10px;
+          padding-left: 5px;
+          padding-right: 5px;
+        }
         
         .bank-details-title {
           font-size: 6.5px;
           font-weight: 700;
           color: #000;
-          margin-bottom: 3px;
+          margin-bottom: 4px;
           text-align: center;
           line-height: 1.3;
+          text-transform: uppercase;
         }
         
         .bank-details-content {
@@ -702,17 +763,19 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         
         .bank-row {
           display: flex;
-          margin-bottom: 2px;
+          margin-bottom: 1.5px;
         }
         
         .bank-label {
           font-weight: 600;
-          min-width: 55px;
+          min-width: 35px;
+          font-size: 5px;
         }
         
         .bank-value {
           font-weight: 400;
-        }
+          font-size: 5px;
+        }      
 
         .footer {
           position: absolute;
@@ -795,6 +858,8 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
                 <div class="field-label">Plan No:</div>
                 <div class="field-value">${paymentData.planNo}</div>
                 ` : ''}
+                <div class="field-label">Surveyor Name:</div>
+                <div class="field-value">${paymentData.surveyorName}</div>
               </div>
             </div>
 
@@ -803,18 +868,12 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
               <div class="column-content">
                 <div class="field-label">Customer Name:</div>
                 <div class="field-value">${paymentData.buyerName}</div>
-                ${paymentData.buyerAddress ? `
                 <div class="field-label">Address:</div>
                 <div class="field-value">${paymentData.buyerAddress}</div>
-                ` : ''}
-                ${paymentData.buyerNIC ? `
                 <div class="field-label">NIC/Passport:</div>
                 <div class="field-value">${paymentData.buyerNIC}</div>
-                ` : ''}
-                ${paymentData.mobile ? `
                 <div class="field-label">Contact No:</div>
                 <div class="field-value">${paymentData.mobile}</div>
-                ` : ''}
               </div>
             </div>
           </div>
@@ -825,47 +884,118 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
               ${paymentRows}
             </table>
           </div>
-
+          ${receiptTitle === 'INSTALLMENT PAYMENT RECEIPT' ? datesSection : ''}
           ${paymentMethodSection}
-          ${datesSection}
+          ${receiptTitle === 'RESERVATION RECEIPT' ? datesSection : ''}          
         </div>
 
-        ${receiptTitle !== 'FULL PAYMENT RECEIPT' ? `
-        <div class="notes-bank-container">
-          <div class="notes">
-            <div class="notes-title">Terms & Conditions</div>
-            <ul class="notes-list">
-              <li>This receipt acknowledges the reservation payment for the above property.</li>
-              <li>The reservation is valid for 14 days or the date mentioned under "Reservation Valid Till."</li>
-              <li>Failure to complete the full payment within this period may result in cancellation.</li>
-              <li>All payments must be made to the official company bank account.</li>
-              <li>Please keep this receipt for future reference.</li>
-            </ul>
+        
+<div class="notes-bank-container">
+  <div class="notes">
+    <div class="notes-title">Terms & Conditions</div>
+    <ul class="notes-list">
+    ${receiptTitle === 'RESERVATION RECEIPT' ? `
+  <li>This receipt acknowledges the reservation payment made for the property described above.</li>
+  <li>The reservation is valid for 14 days from the payment date or until the agreed validity period stated on this receipt.</li>
+  <li>The reservation payment is non-refundable and non-transferable under any circumstance.</li>
+  <li>Failure to complete the Down Payment or Full Payment within the given period will result in automatic cancellation of the reservation.</li>
+  <li>All payments must be made only to the official bank account of Sevenseas Residence (Pvt) Ltd.</li>
+` : receiptTitle === 'INSTALLMENT PAYMENT RECEIPT' ? `
+  <li>This receipt confirms the installment payment made towards the property purchase as per the agreed payment plan.</li>
+  <li>Payments made through cheques will be valid only after clearance by the bank.</li>
+  <li>The installment payment is non-refundable once credited to the property account.</li>
+  <li>The customer must keep this receipt as official proof of payment until the final deed transfer is completed.</li>
+  <li>Any bank transfer charges or service fees must be borne by the customer.</li>
+` : receiptTitle === 'FULL PAYMENT RECEIPT' ? `
+  <li>This receipt acknowledges the final payment settlement for the property described above.</li>
+  <li>Upon confirmation of the final payment, the company will proceed with deed transfer and ownership documentation in accordance with the Sales Agreement.</li>
+  <li>The title deed and related documents will be released only after full payment verification and internal approval.</li>
+  <li>The company shall not be liable for any delays in deed registration or notary processes due to client-side documentation delays.</li>
+  <li>Once the final payment is made, no refunds or cancellations will be accepted.</li>
+  <li>All future rates, taxes, and maintenance costs associated with the property will be the responsibility of the purchaser.</li>
+  <li>This receipt serves as the final proof of full settlement between the buyer and Sevenseas Residence (Pvt) Ltd.</li>
+  <li>All disputes, if any, will be subject to Sri Lankan law and the jurisdiction of the courts in Colombo.</li>
+` : ``}
+    </ul>
+  </div>
+  ${receiptTitle !== 'FULL PAYMENT RECEIPT' ? `
+  <div class="bank-details">
+    <div class="bank-details-title">Bank Account Details</div>
+    
+    <div class="bank-accounts-row">
+      <!-- Sampath Bank -->
+      <div class="bank-account-column">
+        <div class="bank-details-content">
+          <div class="bank-row">
+            <span class="bank-label">Bank:</span>
+            <span class="bank-value">Sampath Bank</span>
           </div>
-          
-          <div class="bank-details">
-            <div class="bank-details-title">Bank Account Details</div>
-            <div class="bank-details-content">
-              <div class="bank-row">
-                <span class="bank-label">Bank Name:</span>
-                <span class="bank-value">Commercial Bank of Ceylon PLC</span>
-              </div>
-              <div class="bank-row">
-                <span class="bank-label">Account Name:</span>
-                <span class="bank-value">Sevenseas Residence (Pvt) Ltd</span>
-              </div>
-              <div class="bank-row">
-                <span class="bank-label">Account Number:</span>
-                <span class="bank-value">1234567890</span>
-              </div>
-              <div class="bank-row">
-                <span class="bank-label">Branch:</span>
-                <span class="bank-value">Nugegoda</span>
-              </div>
-            </div>
+          <div class="bank-row">
+            <span class="bank-label">Acc No:</span>
+            <span class="bank-value">017810008369</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Branch:</span>
+            <span class="bank-value">Thalawathugoda</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Acc Name:</span>
+            <span class="bank-value">Sevenseas Residence (Pvt) Ltd</span>
           </div>
         </div>
-        ` : ''}
+      </div>
+
+      <div class="bank-divider-vertical"></div>
+
+      <!-- DFCC Bank -->
+      <div class="bank-account-column">
+        <div class="bank-details-content">
+          <div class="bank-row">
+            <span class="bank-label">Bank:</span>
+            <span class="bank-value">DFCC Bank</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Acc No:</span>
+            <span class="bank-value">101001155726</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Branch:</span>
+            <span class="bank-value">Lake House</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Acc Name:</span>
+            <span class="bank-value">Sevenseas Residence (Pvt) Ltd</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bank-divider-vertical"></div>
+
+      <!-- BOC -->
+      <div class="bank-account-column">
+        <div class="bank-details-content">
+          <div class="bank-row">
+            <span class="bank-label">Bank:</span>
+            <span class="bank-value">BOC</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Acc No:</span>
+            <span class="bank-value">92795768</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Branch:</span>
+            <span class="bank-value">Kadawatha</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Acc Name:</span>
+            <span class="bank-value">Sevenseas Residence (Pvt) Ltd</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div> 
+  ` : ''}       
+</div>
 
         <div class="footer">
           <div class="footer-content">

@@ -34,7 +34,7 @@ if (env === 'development') {
 
 
 
-const allowedOrigin = 'https://sevenseas-client.onrender.com'
+const allowedOrigin = 'http://localhost:3001'
 app.use(cors({
   origin: allowedOrigin,
   credentials: true,

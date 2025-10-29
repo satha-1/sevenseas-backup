@@ -38,40 +38,49 @@ const prepareQuotationData = (agreement: any) => {
 }
 
 // Generate HTML for a single page
-const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pageType: 'first' | 'payment-plan' | 'last', paymentPlanRows?: string) => {
+const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pageType: 'first' | 'payment-plan' | 'terms', paymentPlanRows?: string) => {
   const formatCurrency = (amount: number) => `LKR ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const formatDate = (date: Date | string) => new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-  const totalPerches = data.lots.reduce((sum: number, lot: any) => {
-    const perches = Number(lot.perches || lot.size || 0);
-    return sum + perches;
-  }, 0);
+  // Calculate land value breakdown
+  let totalPerches = 0;
+  let totalSumLandValue = 0;
+
+  const lotsHtml = data.lots.map((lot: any) => {
+    const perch = Number.parseFloat(lot.size?.toString() || "0");
+    const pricePerPerch = lot.pricePerPerch || (lot.listingPrice / (perch || 1));
+    const landValue = lot.listingPrice;
+    
+    totalPerches += perch;
+    totalSumLandValue += landValue;
+
+    return `<tr class="lot-row">
+      <td>Lot ${lot.lotNumber || 'N/A'}</td>
+      <td>${perch.toFixed(1)}</td>
+      <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    </tr>`;
+  }).join('');
+
+  const averagePricePerPerch = totalPerches > 0 ? totalSumLandValue / totalPerches : 0;
+  const discountAmount = data.agreement?.discountAmount || 0;
+  const totalAfterDiscount = (totalSumLandValue - discountAmount) || data.agreement?.totalPayment;
 
   const landValueRowsContent = `
-    ${data.lots.map((lot: any) => {
-      const perches = Number(lot.perches || lot.size || 0);
-      const pricePerPerch = Number(lot.pricePerPerch || lot.listingPrice / (perches || 1) || 0);
-      const landValue = perches * pricePerPerch;
-      return `<tr>
-        <td>${lot.lotNumber || 'N/A'}</td>
-        <td>${perches.toFixed(1)}</td>
-        <td>LKR ${pricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        <td>LKR ${landValue.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      </tr>`;
-    }).join('')}
-    ${data.discountAmount > 0 ? `
+    ${lotsHtml}
+    ${discountAmount > 0 ? `
     <tr>
       <td>Discount (${data.agreement?.discountPercentage || 0}%)</td>
       <td></td><td></td>
-      <td>- LKR ${data.discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>- LKR ${discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
     </tr>
     ` : ''}
     <tr class="total-row">
       <td>Total Lands Value</td>
       <td>${totalPerches.toFixed(1)}</td>
-      <td>LKR ${data.averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      <td>LKR ${(totalPerches * data.averagePricePerPerch - data.discountAmount).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>LKR ${averagePricePerPerch.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>LKR ${totalAfterDiscount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
     </tr>
   `;
 
@@ -183,26 +192,32 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pag
         <div class="section-header">Payment Summary</div>
         <table class="summary-table">
           <tr>
-            <td>Total Land Value</td>
-            <td>${formatCurrency(data.totalPayment || 0)}</td>
+            <td>Total Land Value (Before Discount)</td>
+            <td>${formatCurrency(data.agreement?.totalBeforeDiscount || 0)}</td>
           </tr>
           ${data.discountAmount > 0 ? `
           <tr>
-            <td>Discount Amount</td>
+            <td>Discount (${data.agreement?.discountPercentage || 0}%)</td>
             <td>- ${formatCurrency(data.discountAmount || 0)}</td>
           </tr>
           ` : ''}
           <tr>
-            <td>Grand Total</td>
+            <td>Grand Total (After Discount)</td>
             <td>${formatCurrency(data.totalPayment || 0)}</td>
           </tr>
+          ${data.agreement?.advancedPayment > 0 ? `
+          <tr>
+            <td>Advanced Payment</td>
+            <td>${formatCurrency(data.agreement?.advancedPayment || 0)}</td>
+          </tr>
+          ` : ''}
           <tr>
             <td>Down Payment</td>
             <td>${formatCurrency(data.downPayment || 0)}</td>
           </tr>
           <tr>
             <td>Balance Payable</td>
-            <td>${formatCurrency((data.totalPayment || 0) - (data.downPayment || 0))}</td>
+            <td>${formatCurrency((data.totalPayment || 0) - (data.downPayment || 0) - (data.agreement?.advancedPayment || 0))}</td>
           </tr>
         </table>
       </div>
@@ -227,6 +242,7 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pag
       ` : ''}
 
       ${data.notes ? `
+      <div class="divider"></div>
       <div class="notes-box">
         <div class="notes-title">Notes:</div>
         <div>${data.notes}</div>
@@ -253,17 +269,42 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pag
           </table>
         </div>
       </div>
+    `;
+  } else if (pageType === 'terms') {
+    contentHTML = `
       <div class="divider"></div>
+
+      <div class="terms-section">
+        <div class="section-header">Terms & Conditions</div>
+        <div class="terms-content">
+          <ol class="terms-list">
+            <li>This quotation is valid for 7 days from the issue date and is subject to change without prior notice.</li>
+            <li>Prices are quoted in LKR and exclude legal, documentation, and government registration fees.</li>
+            <li>The reservation payment confirms acceptance of this quotation and is non-refundable under any circumstances.</li>
+            <li>Property availability is on a first-come, first-served basis until payment confirmation.</li>
+            <li>All payments must be made only to the official bank account of Sevenseas Residence (Private) Limited and confirmed via an official receipt.</li>
+          </ol>
+        </div>
+      </div>
 
       <div class="bank-details">
         <div class="section-header">Bank Account Details</div>
         <div class="bank-content">
           <div class="bank-info">
-            <strong>Bank Name:</strong> Commercial Bank of Ceylon PLC<br>
-            <strong>Branch:</strong> Nugegoda<br>
-            <strong>Account Name:</strong> Sevenseas Residence (Pvt) Ltd<br>
-            <strong>Account Number:</strong> 1234567890<br><br>
-
+            <strong>Bank Name:</strong> Sampath Bank<br>
+            <strong>Branch:</strong> Thalawathugoda<br>
+            <strong>Account Name:</strong> Sevenseas Residence (Private) Limited<br>
+            <strong>Account Number:</strong> 017810008369<br><br>
+            
+            <strong>Bank Name:</strong> DFCC Bank<br>
+            <strong>Branch:</strong> Lake House<br>
+            <strong>Account Name:</strong> Sevenseas Residence (Private) Limited<br>
+            <strong>Account Number:</strong> 101001155726<br><br>
+            
+            <strong>Bank Name:</strong> BOC<br>
+            <strong>Branch:</strong> Kadawatha<br>
+            <strong>Account Name:</strong> Sevenseas Residence (Private) Limited<br>
+            <strong>Account Number:</strong> 92795768<br><br> 
             <em>Please use the quotation number as the payment reference when making bank transfers.</em>
           </div>
         </div>
@@ -495,8 +536,8 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pag
   }
 
   td {
-    padding-top: 6px;
-    padding-bottom: 12px;
+    padding-top: 3px;
+    padding-bottom: 10px;
     padding-left: 10px;
     padding-right: 10px;
     border-bottom: 1px solid #c0c0c0;
@@ -532,6 +573,41 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pag
     text-align: right;
     color: #000;
     font-weight: 400;
+  }
+
+  .terms-section {
+    background: white;
+    border: 1px solid #c0c0c0;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .terms-content {
+    padding: 10px 12px;
+  }
+
+  .terms-list {
+    list-style: decimal;
+    padding-left: 18px;
+    margin: 0;
+    font-size: 8px;
+    color: #333;
+    line-height: 1.6;
+    counter-reset: item;
+  }
+  
+  .terms-list li {
+    position: relative;
+    padding-left: 4px;
+    margin-bottom: 4px;
+    padding-top: 4px;
+  }
+  
+  .terms-list li::marker {
+    font-weight: 600;
+    font-size: 8px;
+    color: #000;
   }
 
   .notes-box {
@@ -661,60 +737,59 @@ export const handleDownloadQuotation = async (agreement: any) => {
     // Calculate Land Value Breakdown rows
     const lotRows = data.lots.length;
     const discountRow = data.discountAmount > 0 ? 1 : 0;
-    const totalRow = 1; // Always has a total row
+    const totalRow = 1;
     const landValueRowCount = lotRows + discountRow + totalRow;
 
-    // Generate payment plan rows
-    const allPaymentPlanRows = data.installments.map((inst: any, idx: number) => `
+    // Generate all payment plan rows with indices
+    const allPaymentPlanRowsWithIndex = data.installments.map((inst: any, idx: number) => ({
+      html: `
       <tr>
         <td>${inst.type || 'Installment'}</td>
         <td>Installment ${idx + 1}</td>
         <td>${formatCurrency(inst.amount || 0)}</td>
         <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
-      </tr>
-    `).join('');
+      </tr>`,
+      index: idx
+    }));
 
     const installmentCount = data.installments.length;
     
-    // Calculate if we need page break based on combined rows
-    const totalRowsOnFirstPage = landValueRowCount + installmentCount;
-    const needsPageBreak = totalRowsOnFirstPage > 11;
+    // Calculate pagination
+    const ROWS_PER_PAGE_FIRST = 11; // Max rows on first page (including land value breakdown)
+    const ROWS_PER_PAGE_CONTINUATION = 30; // Max payment plan rows per continuation page
 
-    let pages: Array<{type: 'first' | 'payment-plan' | 'last', paymentPlanRows?: string}> = [];
+    let pages: Array<{type: 'first' | 'payment-plan' | 'terms', paymentPlanRows?: string}> = [];
 
-    if (!needsPageBreak) {
-      // All fits on first page
-      pages = [
-        { type: 'first', paymentPlanRows: allPaymentPlanRows }
-      ];
+    // Calculate available space on first page for installments
+    const availableRowsForInstallments = ROWS_PER_PAGE_FIRST - landValueRowCount;
+
+    if (installmentCount <= availableRowsForInstallments) {
+      // All installments fit on first page
+      const allRows = allPaymentPlanRowsWithIndex.map(r => r.html).join('');
+      pages.push({ type: 'first', paymentPlanRows: allRows });
     } else {
-      // Calculate how many installment rows can fit on first page
-      const availableRowsForInstallments = 11 - landValueRowCount;
-      const firstPageInstallmentCount = Math.max(0, availableRowsForInstallments);
+      // Need pagination for payment plan
+      
+      // First page with partial payment plan
+      const firstPageInstallments = allPaymentPlanRowsWithIndex.slice(0, availableRowsForInstallments);
+      const firstPageRows = firstPageInstallments.map(r => r.html).join('');
+      pages.push({ type: 'first', paymentPlanRows: firstPageRows });
 
-      const firstPageRows = data.installments.slice(0, firstPageInstallmentCount).map((inst: any, idx: number) => `
-        <tr>
-          <td>${inst.type || 'Installment'}</td>
-          <td>Installment ${idx + 1}</td>
-          <td>${formatCurrency(inst.amount || 0)}</td>
-          <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
-        </tr>
-      `).join('');
+      // Remaining installments
+      let remainingInstallments = allPaymentPlanRowsWithIndex.slice(availableRowsForInstallments);
 
-      const remainingRows = data.installments.slice(firstPageInstallmentCount).map((inst: any, idx: number) => `
-        <tr>
-          <td>${inst.type || 'Installment'}</td>
-          <td>Installment ${idx + firstPageInstallmentCount + 1}</td>
-          <td>${formatCurrency(inst.amount || 0)}</td>
-          <td>${inst.date ? formatDate(inst.date) : 'N/A'}</td>
-        </tr>
-      `).join('');
-
-      pages = [
-        { type: 'first', paymentPlanRows: firstPageRows },
-        { type: 'payment-plan', paymentPlanRows: remainingRows }
-      ];
+      // Create continuation pages with up to 30 rows each
+      while (remainingInstallments.length > 0) {
+        const pageInstallments = remainingInstallments.slice(0, ROWS_PER_PAGE_CONTINUATION);
+        const pageRows = pageInstallments.map(r => r.html).join('');
+        pages.push({ type: 'payment-plan', paymentPlanRows: pageRows });
+        
+        remainingInstallments = remainingInstallments.slice(ROWS_PER_PAGE_CONTINUATION);
+      }
     }
+
+    // ALWAYS add Terms & Conditions page at the end
+    pages.push({ type: 'terms' });
 
     const totalPages = pages.length;
 
