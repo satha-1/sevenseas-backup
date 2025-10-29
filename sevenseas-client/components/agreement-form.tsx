@@ -54,6 +54,8 @@ interface AgreementFormProps {
       email: string
       mobile: string
       birthdate: string
+      nic?: string
+      address?: string
     }
   }
 }
@@ -180,6 +182,8 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     email: userData?.userFormData?.email || quotationData?.userFormData?.email || quotationData?.selectedUser?.email || userData?.selectedUser?.email || "",
     mobile: userData?.userFormData?.mobile || quotationData?.userFormData?.mobile || quotationData?.selectedUser?.mobile || userData?.selectedUser?.mobile || "",
     birthdate: userData?.userFormData?.birthdate || quotationData?.userFormData?.birthdate || quotationData?.selectedUser?.birthdate || userData?.selectedUser?.birthdate || "",
+    nic: (userData?.userFormData as any)?.nic || (quotationData?.userFormData as any)?.nic || (quotationData?.selectedUser as any)?.nic || (userData?.selectedUser as any)?.nic || "",
+    address: (userData?.userFormData as any)?.address || (quotationData?.userFormData as any)?.address || (quotationData?.selectedUser as any)?.address || (userData?.selectedUser as any)?.address || "",
   })
 
   const [downPaymentInstallments, setDownPaymentInstallments] = useState<Installment[]>(
@@ -597,6 +601,8 @@ if (regularInstallments.length > 0) {
       email: user.email || "",
       mobile: user.mobile || "",
       birthdate: user.birthdate || "",
+      nic: user.nic || "",
+      address: user.address || "",
     })
     setShowSuggestions(false)
   }
@@ -681,7 +687,7 @@ if (regularInstallments.length > 0) {
       ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
       // Create agreement data
-      const agreementData: Omit<Agreement, "id" | "createdAt" | "updatedAt"> = {
+      const agreementData: any = {
         siteId,
         teamId,
         advancedPayment: advancePayment,
@@ -828,14 +834,14 @@ if (regularInstallments.length > 0) {
       </Card>
       
       {/* Customer Information */}
-      <Card className="shadow-sm">
+      <Card className="shadow-sm ">
         <CardContent className="p-4">
           <h3 className="font-medium mb-4 flex items-center gap-2">
             <UserIcon className="h-4 w-4 text-primary" />
             Customer Information
           </h3>
 
-          <div className="space-y-2 relative">
+          <div className="space-y-2 relative ">
             <label htmlFor="customerName" className="text-sm text-muted-foreground">
               Customer Name{" "}
               {formErrors.customerName && <span className="text-red-500 text-xs">({formErrors.customerName})</span>}
@@ -968,6 +974,30 @@ if (regularInstallments.length > 0) {
                   />
                 </div>
                 <div>
+                  <label htmlFor="nic" className="text-sm text-muted-foreground">
+                    NIC
+                  </label>
+                  <input
+                    id="nic"
+                    type="text"
+                    className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1"
+                    value={userFormData.nic}
+                    onChange={(e) => setUserFormData((prev) => ({ ...prev, nic: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="address" className="text-sm text-muted-foreground">
+                    Address
+                  </label>
+                  <input
+                    id="address"
+                    type="text"
+                    className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1"
+                    value={userFormData.address}
+                    onChange={(e) => setUserFormData((prev) => ({ ...prev, address: e.target.value }))}
+                  />
+                </div>
+                <div>
                   <label htmlFor="birthdate" className="text-sm text-muted-foreground">
                     Birthday
                   </label>
@@ -985,6 +1015,68 @@ if (regularInstallments.length > 0) {
               </div>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+                    <h3 className="font-medium mb-4 flex items-center gap-2 pt-4">
+            <DollarSignIcon className="h-4 w-4 text-primary" />
+            Payment Type
+          </h3>
+
+          <div className="grid grid-cols-3 gap-4 ">
+            <label
+              className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${
+                paymentType === "full" ? "border-primary bg-primary/5" : "border-muted"
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentType"
+                value="full"
+                checked={paymentType === "full"}
+                onChange={() => setPaymentType("full")}
+                className="hidden"
+              />
+              <span className="text-sm font-medium">Full Payment</span>
+              <span className="text-xs text-muted-foreground">Pay remaining amount in full</span>
+            </label>
+
+            <label
+              className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${
+                paymentType === "plan" ? "border-primary bg-primary/5" : "border-muted"
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentType"
+                value="plan"
+                checked={paymentType === "plan"}
+                onChange={() => setPaymentType("plan")}
+                className="hidden"
+              />
+              <span className="text-sm font-medium">Payment Plan</span>
+              <span className="text-xs text-muted-foreground">Pay in installments</span>
+            </label>
+
+            <label
+              className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${
+                paymentType === "custom" ? "border-primary bg-primary/5" : "border-muted"
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentType"
+                value="custom"
+                checked={paymentType === "custom"}
+                onChange={() => setPaymentType("custom")}
+                className="hidden"
+              />
+              <span className="text-sm font-medium">Custom Plan</span>
+              <span className="text-xs text-muted-foreground">Flexible payment schedule</span>
+            </label>
+          </div>
         </CardContent>
       </Card>
 
@@ -1249,65 +1341,9 @@ if (regularInstallments.length > 0) {
       </Card>
 
       {/* Payment Type */}
-      <Card className="shadow-sm">
-        <CardContent className="p-4">
-          <h3 className="font-medium mb-4 flex items-center gap-2">
-            <DollarSignIcon className="h-4 w-4 text-primary" />
-            Payment Type
-          </h3>
+      <Card className="shadow-sm ">
+        <CardContent className="p-4 ">
 
-          <div className="grid grid-cols-3 gap-4">
-            <label
-              className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${
-                paymentType === "full" ? "border-primary bg-primary/5" : "border-muted"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentType"
-                value="full"
-                checked={paymentType === "full"}
-                onChange={() => setPaymentType("full")}
-                className="hidden"
-              />
-              <span className="text-sm font-medium">Full Payment</span>
-              <span className="text-xs text-muted-foreground">Pay remaining amount in full</span>
-            </label>
-
-            <label
-              className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${
-                paymentType === "plan" ? "border-primary bg-primary/5" : "border-muted"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentType"
-                value="plan"
-                checked={paymentType === "plan"}
-                onChange={() => setPaymentType("plan")}
-                className="hidden"
-              />
-              <span className="text-sm font-medium">Payment Plan</span>
-              <span className="text-xs text-muted-foreground">Pay in installments</span>
-            </label>
-
-            <label
-              className={`flex flex-col items-center justify-between p-4 border-2 rounded-md cursor-pointer ${
-                paymentType === "custom" ? "border-primary bg-primary/5" : "border-muted"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentType"
-                value="custom"
-                checked={paymentType === "custom"}
-                onChange={() => setPaymentType("custom")}
-                className="hidden"
-              />
-              <span className="text-sm font-medium">Custom Plan</span>
-              <span className="text-xs text-muted-foreground">Flexible payment schedule</span>
-            </label>
-          </div>
 
           {/* Installment Plan */}
           {paymentType === "plan" && (

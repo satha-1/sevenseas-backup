@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { format } from 'date-fns'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 import { Download } from 'lucide-react'
 import { handleDownloadQuotation } from './handleDownload'
@@ -32,6 +33,7 @@ const QuotationPage = () => {
   })
 
   const [openAgreement, setOpenAgreement] = useState<any | null>(null)
+  const router = useRouter()
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -119,6 +121,11 @@ const QuotationPage = () => {
                                 Download Quotation
                               </Button>
                             </div>
+                            <div className="mt-2">
+                              <Button size="sm" variant="secondary" className="w-full md:w-auto" onClick={() => router.push(`/payments?quotationId=${a.id}`)}>
+                                Proceed to Payment
+                              </Button>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -176,12 +183,21 @@ const QuotationPage = () => {
               )}
 
               <DialogFooter>
-                <div className="flex gap-2">
-                  <Button onClick={() => setOpenAgreement(null)}>Close</Button>
-                  <Button variant="outline" onClick={() => openAgreement && handleDownloadQuotation(openAgreement)}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Download Quotation
-                  </Button>
+                <div className="flex flex-col w-full">
+                  <div className="flex gap-2">
+                    <Button onClick={() => setOpenAgreement(null)}>Close</Button>
+                    <Button variant="outline" onClick={() => openAgreement && handleDownloadQuotation(openAgreement)}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Download Quotation
+                    </Button>
+                  </div>
+                  {openAgreement && (((openAgreement as any).stage?.toString?.().toLowerCase?.() === 'pending') || (openAgreement.status?.toString?.().toLowerCase?.() === 'pending')) && (
+                    <div className="mt-2">
+                      <Button variant="secondary" className="w-full md:w-auto" onClick={() => router.push(`/payments?quotationId=${openAgreement.id}`)}>
+                        Proceed to Payment
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </DialogFooter>
             </DialogContent>
