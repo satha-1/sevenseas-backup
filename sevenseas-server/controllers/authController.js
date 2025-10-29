@@ -58,7 +58,7 @@ exports.getUserById = asyncHandler(async (req, res, next) => {
 // @route   POST /api/auth/register
 // @access  Public
 exports.register = asyncHandler(async (req, res, next) => {
-  const { name, email, password, role, avatar, department, assignedSites, contactNumber } = req.body;
+  const { name, email, password, role, avatar, department, assignedSites, contactNumber, nic, address } = req.body;
 
 
   // Validate input
@@ -97,6 +97,8 @@ exports.register = asyncHandler(async (req, res, next) => {
     department: department,
     assignedSites: assignedSites || 'N/A',
     contactNumber: contactNumber,
+    nic: nic || '',
+    address: address || '',
     logged_before: false,
     mustChangePassword: true // Force password change on first login
   });
@@ -119,6 +121,8 @@ exports.register = asyncHandler(async (req, res, next) => {
       lastActive: user.lastActive,
       assignedSites: user.assignedSites,
       contactNumber: user.contactNumber,
+      nic: user.nic,
+      address: user.address,
       permissions: user.permissions,
       logged_before: user.logged_before,
       mustChangePassword: user.mustChangePassword
@@ -386,7 +390,7 @@ exports.saveUserPermissions = asyncHandler(async (req, res, next) => {
 });
 
 exports.createUser = asyncHandler(async (req, res, next) => {
-  const { name, email, password, role, avatar, department, position, contactNumber } = req.body;
+  const { name, email, password, role, avatar, department, position, contactNumber, nic, address } = req.body;
 
   // Validate input
   if (!name || !email || !password) {
@@ -427,6 +431,8 @@ exports.createUser = asyncHandler(async (req, res, next) => {
     department: department || '',
     position: position || '',
     contactNumber: contactNumber || '',
+    nic: nic || '',
+    address: address || '',
   });
 
   res.status(201).json({
@@ -440,6 +446,8 @@ exports.createUser = asyncHandler(async (req, res, next) => {
       department: user.department,
       position: user.position,
       contactNumber: user.contactNumber,
+      nic: user.nic,
+      address: user.address,
       joinDate: user.joinDate,
     },
   });
