@@ -138,8 +138,10 @@ const generateReceiptHTML = (paymentData: PaymentData): string => {
         <td>${formatCurrency(paymentData.outstanding)}</td>
       </tr>
       <tr>
-        <td colspan="2"><strong>Fully Paid</strong></td>
-      </tr>
+  <td colspan="2" style="text-align: center; color: #d4af37; font-style: italic; font-weight: bold;">
+    Fully Paid
+  </td>
+</tr>
     `;
   } else if (receiptTitle === 'RESERVATION RECEIPT') {
     paymentRows = `
