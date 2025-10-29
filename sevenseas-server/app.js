@@ -34,10 +34,7 @@ if (env === 'development') {
 
 
 
-// Allow CORS for all origins by reflecting the request origin.
-// Note: when `credentials: true` you cannot use '*' for Access-Control-Allow-Origin.
-// Using `origin: true` tells the CORS middleware to echo the request Origin header
-// back in the response which enables credentialed requests from any origin.
+const allowedOrigin = 'http://localhost:3001'
 app.use(cors({
   origin: true,
   credentials: true,

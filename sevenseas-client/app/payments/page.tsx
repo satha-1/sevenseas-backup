@@ -59,6 +59,7 @@ import { Download } from "lucide-react";
 import { se } from "date-fns/locale";
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { useAuth } from "@/contexts/auth-context";
 
 
 type PaymentMethod = "cheque" | "cash" | "online_transfer" | "cash_deposit"
@@ -605,9 +606,7 @@ export default function PaymentsPage() {
   const { agreements, isLoading, isError, error, refresh, updateAgreement } = useAgreements()
   const { createPayment, updatePayment, isLoading: isCreatingPayment } = usePayments()
   const { payments, isLoading: isLoadingPayments, refresh: refreshPayments } = usePayments()
-
-
-
+  const { user } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
@@ -820,7 +819,7 @@ const sortedFiltered = [...filtered].sort((a, b) => {
     if (!confirmationPayment || !confirmationAction) return
 
     try {
-      await updatePayment(confirmationPayment._id, { status: confirmationAction })
+      await updatePayment(confirmationPayment._id, { status: confirmationAction , approvedBy: user?.name || "system"})
 
       // If payment is approved, update installment status
       // if (confirmationAction === "approved") {
@@ -1001,12 +1000,14 @@ const receiptNumber = `${receiptPrefix}-${yyyymm}-${randomSeq}`;
       siteName: typeof agreement.siteId === 'string' ? agreement.siteId : agreement.siteId.name,
       lotNumbers: agreement.lotIds.map(lot => lot.lotNumber),
       landExtent: agreement.lotIds.reduce((sum, lot) => sum + (lot.size || 0), 0),
-      planNo: agreement.lotIds.map(lot => lot.id).join(', '),
+      planNo: typeof agreement.siteId === 'string' ? '' : (agreement.siteId.planNumber || ''),
+      surveyorName: typeof agreement.siteId === 'string' ? '' : (agreement.siteId.surveyorName || ''),
       totalContractValue: agreement.totalPayment,
       balancePayable: remainingInstallment,
       reservationValidTill,
       nextDueDate: agreement.nextPaymentDate ? new Date(agreement.nextPaymentDate) : undefined,
-      preparedBy: typeof agreement.createdBy === 'string' ? agreement.createdBy : agreement.createdBy.name || '',
+      preparedBy: payment.createdBy || '',
+      approvedBy: payment.approvedBy || '',
       notes: payment.notes,
       totalReceived,
       outstanding,
@@ -1023,6 +1024,8 @@ const receiptNumber = `${receiptPrefix}-${yyyymm}-${randomSeq}`;
       totalDiscountAmount,
       propertyTotalValue,
       agreementId: agreement.id,
+      referenceNumber: payment.reference || payment.referenceNumber || '',
+      createdDate: new Date(payment.createdAt || ''),
     } as const;
   
    // --- Generate Receipts ---
@@ -1088,9 +1091,7 @@ try {
       formData.append("type", selectedInstallment?.type || "")
       formData.append("lots", selectedAgreement.lotIds.map(lot => lot._id).join(", "))
       formData.append("installmentValue", selectedInstallment ? selectedInstallment.amount.toString() : "")
-
-
-
+      formData.append("createdBy", user?.name || "Unknown User")
 
       if (uploadedImage) {
         formData.append("file", uploadedImage)
@@ -1109,7 +1110,7 @@ try {
 
       if(response.data.paymentMethod==="cash"){ 
 
-          await updatePayment(response.data._id, { status: "approved" })
+          await updatePayment(response.data._id, { status: "approved" , approvedBy: user?.name || "Unknown User" })
         
       }
       

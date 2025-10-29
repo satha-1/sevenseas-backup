@@ -438,13 +438,55 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
     if (paymentType !== "full" && Math.abs(totalRegularInstallments - expectedTotal) > 1) {
       errors.installments = "Installments don't match final amount"
     }
-    if (installments.some((i) => isBefore(i.date, new Date()))) {
-      errors.installments = "Contains past dates"
-    }
-    if (paymentType === "plan") {
-      if (!planStartDate || isBefore(planStartDate, new Date())) {
-        errors.planStartDate = "Invalid start date"
+
+if (regularInstallments.length > 0) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const firstInstallmentDate = regularInstallments[0].date
+  const firstInstallmentDateNormalized = new Date(firstInstallmentDate)
+  firstInstallmentDateNormalized.setHours(0, 0, 0, 0)
+
+  // Allow past dates ONLY if there's an advance payment and first installment is after it
+  if (isBefore(firstInstallmentDateNormalized, today)) {
+    if (advancePayment > 0 && advancePaymentDate) {
+      const advanceDate = new Date(advancePaymentDate)
+      advanceDate.setHours(0, 0, 0, 0)
+      if (isBefore(firstInstallmentDateNormalized, advanceDate)) {
+        errors.installments = "First installment must be after advance payment"
       }
+    }
+  } else if (advancePayment > 0 && advancePaymentDate) {
+    const advanceDate = new Date(advancePaymentDate)
+    advanceDate.setHours(0, 0, 0, 0)
+    if (isBefore(firstInstallmentDateNormalized, advanceDate)) {
+      errors.installments = "First installment must be after advance payment"
+    }
+  }
+}
+    if (paymentType === "plan") {
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+    
+      if (!planStartDate) {
+        errors.planStartDate = "Start date is required"
+      } else if (isBefore(planStartDate, today)) {
+        // Allow past dates ONLY if they are after advance payment date
+        if (advancePayment > 0 && advancePaymentDate) {
+          const advanceDate = new Date(advancePaymentDate)
+          advanceDate.setHours(0, 0, 0, 0)
+          if (isBefore(planStartDate, advanceDate)) {
+            errors.planStartDate = "Must be after advance payment date"
+          }
+        }
+      } else if (advancePayment > 0 && advancePaymentDate) {
+        const advanceDate = new Date(advancePaymentDate)
+        advanceDate.setHours(0, 0, 0, 0)
+        if (isBefore(planStartDate, advanceDate)) {
+          errors.planStartDate = "Must be after advance payment date"
+        }
+      }
+    
       if (planMonths < 1 || planMonths > 240) {
         errors.planMonths = "Must be 1-240 months"
       }
