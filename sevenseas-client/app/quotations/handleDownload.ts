@@ -69,13 +69,11 @@ const generatePageHTML = (pageNumber: number, totalPages: number, data: any, pag
 
   const landValueRowsContent = `
     ${lotsHtml}
-    ${discountAmount > 0 ? `
     <tr>
       <td>Discount (${data.agreement?.discountPercentage || 0}%)</td>
       <td></td><td></td>
       <td>- LKR ${discountAmount.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
     </tr>
-    ` : ''}
     <tr class="total-row">
       <td>Total Lands Value</td>
       <td>${totalPerches.toFixed(1)}</td>
