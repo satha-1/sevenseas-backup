@@ -97,9 +97,59 @@ function dateToLocalISOString(date: Date): string {
 
 // Helper function to parse date input value and create a proper Date object
 function parseDateInput(dateString: string): Date {
-  // Create date at start of day in local timezone
-  const [year, month, day] = dateString.split('-').map(Number)
-  return new Date(year, month - 1, day, 0, 0, 0, 0)
+  // Handle empty or invalid input
+  if (!dateString || dateString.length < 10) {
+    return new Date()
+  }
+  
+  try {
+    // Create date at start of day in local timezone
+    const [year, month, day] = dateString.split('-').map(Number)
+    
+    // Validate the numbers
+    if (isNaN(year) || isNaN(month) || isNaN(day) || 
+        year < 1900 || year > 2100 || 
+        month < 1 || month > 12 || 
+        day < 1 || day > 31) {
+      return new Date()
+    }
+    
+    const date = new Date(year, month - 1, day, 0, 0, 0, 0)
+    
+    // Check if the date is valid
+    if (isNaN(date.getTime())) {
+      return new Date()
+    }
+    
+    return date
+  } catch (error) {
+    return new Date()
+  }
+}
+
+// Safe date formatting function
+function safeFormatDate(date: Date | string | null | undefined, formatString: string): string {
+  if (!date) {
+    return ''
+  }
+  
+  let dateObj: Date
+  
+  if (typeof date === 'string') {
+    dateObj = new Date(date)
+  } else {
+    dateObj = date
+  }
+  
+  if (isNaN(dateObj.getTime())) {
+    return ''
+  }
+  
+  try {
+    return format(dateObj, formatString)
+  } catch (error) {
+    return ''
+  }
 }
 
 function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSubmit, onClose, installments: propInstallments, userData }: AgreementFormProps) {
@@ -443,54 +493,39 @@ function AgreementFormContent({ selectedLots, siteId, projectName, teamId, onSub
       errors.installments = "Installments don't match final amount"
     }
 
-if (regularInstallments.length > 0) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const firstInstallmentDate = regularInstallments[0].date
-  const firstInstallmentDateNormalized = new Date(firstInstallmentDate)
-  firstInstallmentDateNormalized.setHours(0, 0, 0, 0)
-
-  // Allow past dates ONLY if there's an advance payment and first installment is after it
-  if (isBefore(firstInstallmentDateNormalized, today)) {
-    if (advancePayment > 0 && advancePaymentDate) {
-      const advanceDate = new Date(advancePaymentDate)
-      advanceDate.setHours(0, 0, 0, 0)
-      if (isBefore(firstInstallmentDateNormalized, advanceDate)) {
-        errors.installments = "First installment must be after advance payment"
-      }
-    }
-  } else if (advancePayment > 0 && advancePaymentDate) {
-    const advanceDate = new Date(advancePaymentDate)
-    advanceDate.setHours(0, 0, 0, 0)
-    if (isBefore(firstInstallmentDateNormalized, advanceDate)) {
-      errors.installments = "First installment must be after advance payment"
-    }
-  }
-}
+// Removed past date restrictions - allow agreements with past dates
+// if (regularInstallments.length > 0) {
+//   const today = new Date()
+//   today.setHours(0, 0, 0, 0)
+//
+//   const firstInstallmentDate = regularInstallments[0].date
+//   const firstInstallmentDateNormalized = new Date(firstInstallmentDate)
+//   firstInstallmentDateNormalized.setHours(0, 0, 0, 0)
+//
+//   // Allow past dates ONLY if there's an advance payment and first installment is after it
+//   if (isBefore(firstInstallmentDateNormalized, today)) {
+//     if (advancePayment > 0 && advancePaymentDate) {
+//       const advanceDate = new Date(advancePaymentDate)
+//       advanceDate.setHours(0, 0, 0, 0)
+//       if (isBefore(firstInstallmentDateNormalized, advanceDate)) {
+//         errors.installments = "First installment must be after advance payment"
+//       }
+//     }
+//   } else if (advancePayment > 0 && advancePaymentDate) {
+//     const advanceDate = new Date(advancePaymentDate)
+//     advanceDate.setHours(0, 0, 0, 0)
+//     if (isBefore(firstInstallmentDateNormalized, advanceDate)) {
+//       errors.installments = "First installment must be after advance payment"
+//     }
+//   }
+// }
     if (paymentType === "plan") {
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-    
+      // Removed past date restrictions - allow agreements with past dates
       if (!planStartDate) {
         errors.planStartDate = "Start date is required"
-      } else if (isBefore(planStartDate, today)) {
-        // Allow past dates ONLY if they are after advance payment date
-        if (advancePayment > 0 && advancePaymentDate) {
-          const advanceDate = new Date(advancePaymentDate)
-          advanceDate.setHours(0, 0, 0, 0)
-          if (isBefore(planStartDate, advanceDate)) {
-            errors.planStartDate = "Must be after advance payment date"
-          }
-        }
-      } else if (advancePayment > 0 && advancePaymentDate) {
-        const advanceDate = new Date(advancePaymentDate)
-        advanceDate.setHours(0, 0, 0, 0)
-        if (isBefore(planStartDate, advanceDate)) {
-          errors.planStartDate = "Must be after advance payment date"
-        }
       }
-    
+      // Removed validation for past dates to allow historical agreements
+      
       if (planMonths < 1 || planMonths > 240) {
         errors.planMonths = "Must be 1-240 months"
       }
@@ -1127,9 +1162,8 @@ if (regularInstallments.length > 0) {
                   className={`w-full rounded-md border ${
                     formErrors.downPaymentDate ? "border-red-500" : "border-input"
                   } px-3 py-2 text-sm mt-1`}
-                  value={format(downPaymentDate, "yyyy-MM-dd")}
+                  value={safeFormatDate(downPaymentDate, "yyyy-MM-dd")}
                   onChange={(e) => setDownPaymentDate(parseDateInput(e.target.value))}
-                  //min={today}
                 />
               </div>
             )}
@@ -1165,7 +1199,7 @@ if (regularInstallments.length > 0) {
                           key={index}
                           className="flex justify-between items-center text-sm p-2 rounded-md border hover:bg-muted transition-colors"
                         >
-                          <span>{format(installment.date, "MMM d, yyyy")}</span>
+                          <span>{safeFormatDate(installment.date, "MMM d, yyyy") || 'Invalid Date'}</span>
                           <div className="flex items-center gap-2">
                             <span>{formatCurrency(installment.amount)}</span>
                             <button
@@ -1190,14 +1224,13 @@ if (regularInstallments.length > 0) {
                         id="downPaymentInstallmentDate"
                         type="date"
                         className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1"
-                        value={format(newDownPaymentInstallment.date, "yyyy-MM-dd")}
+                        value={safeFormatDate(newDownPaymentInstallment.date, "yyyy-MM-dd")}
                         onChange={(e) =>
                           setNewDownPaymentInstallment((prev) => ({
                             ...prev,
-                            date: parseISO(e.target.value),
+                            date: parseDateInput(e.target.value),
                           }))
                         }
-                        //min={today}
                       />
                     </div>
                     <div>
@@ -1330,9 +1363,8 @@ if (regularInstallments.length > 0) {
                   className={`w-full rounded-md border ${
                     formErrors.advancePaymentDate ? "border-red-500" : "border-input"
                   } px-3 py-2 text-sm mt-1`}
-                  value={format(advancePaymentDate, "yyyy-MM-dd")}
+                  value={safeFormatDate(advancePaymentDate, "yyyy-MM-dd")}
                   onChange={(e) => setAdvancePaymentDate(parseDateInput(e.target.value))}
-                  //min={today}
                 />
               </div>
             )}
@@ -1362,9 +1394,8 @@ if (regularInstallments.length > 0) {
                     className={`w-full rounded-md border ${
                       formErrors.planStartDate ? "border-red-500" : "border-input"
                     } px-3 py-2 text-sm mt-1`}
-                    value={format(planStartDate, "yyyy-MM-dd")}
+                    value={safeFormatDate(planStartDate, "yyyy-MM-dd")}
                     onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                    ////min={today}
                   />
                 </div>
                 <div>
@@ -1398,7 +1429,7 @@ if (regularInstallments.length > 0) {
                       key={index}
                       className="flex justify-between text-sm p-2 rounded-md border hover:bg-muted transition-colors"
                     >
-                      <span>{format(installment.date, "MMM d, yyyy")}</span>
+                      <span>{safeFormatDate(installment.date, "MMM d, yyyy") || 'Invalid Date'}</span>
                       <span>{formatCurrency(installment.amount)}</span>
                     </div>
                   ))}
@@ -1430,9 +1461,8 @@ if (regularInstallments.length > 0) {
                   className={`w-full rounded-md border ${
                     formErrors.planStartDate ? "border-red-500" : "border-input"
                   } px-3 py-2 text-sm mt-1`}
-                  value={format(planStartDate, "yyyy-MM-dd")}
-                  onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                  //min={today}
+                  value={safeFormatDate(planStartDate, "yyyy-MM-dd")}
+                  onChange={(e) => setPlanStartDate(parseDateInput(e.target.value))}
                 />
               </div>
 
@@ -1578,7 +1608,7 @@ if (regularInstallments.length > 0) {
                       key={index}
                       className="flex justify-between text-sm p-2 rounded-md border hover:bg-muted transition-colors"
                     >
-                      <span>{format(installment.date, "MMM d, yyyy")}</span>
+                      <span>{safeFormatDate(installment.date, "MMM d, yyyy") || 'Invalid Date'}</span>
                       <span>{formatCurrency(installment.amount)}</span>
                     </div>
                   ))}
