@@ -97,6 +97,14 @@ const AgreementSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   },
+  notificationSentOnce: {
+    type: Boolean,
+    default: false
+  },
+  notificationSentTwice: {
+    type: Boolean,
+    default: false
+  },    
 }, {
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
