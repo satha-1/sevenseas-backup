@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  agreements-service:
+    build: .
+    container_name: sevenseas-agreements
+    ports:
+      - "5003:5003"
+    environment:
+      - NODE_ENV=production
+      - PORT=5003
+      - MONGO_URI=${MONGO_URI}  # Your cloud MongoDB connection string
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRE=${JWT_EXPIRE}
+    restart: unless-stopped

@@ -1,0 +1,45 @@
+{
+  "family": "sevenseas-client-module-task",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::256108866428:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "client-container",
+      "image": "256108866428.dkr.ecr.us-east-1.amazonaws.com/sevenseas-client-module:latest",
+      "portMappings": [
+        {
+          "containerPort": 5002,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "NODE_ENV",
+          "value": "production"
+        },
+        {
+          "name": "PORT",
+          "value": "5002"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "MONGO_URI",
+          "valueFrom": "arn:aws:ssm:us-east-1:256108866428:parameter/sevenseas/mongo-uri"
+        },
+        {
+          "name": "JWT_SECRET",
+          "valueFrom": "arn:aws:ssm:us-east-1:256108866428:parameter/sevenseas/jwt-secret"
+        },
+        {
+          "name": "JWT_EXPIRE",
+          "valueFrom": "arn:aws:ssm:us-east-1:256108866428:parameter/sevenseas/jwt-expire"
+        }
+      ],
+      "essential": true
+    }
+  ]
+}

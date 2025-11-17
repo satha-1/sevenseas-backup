@@ -15,7 +15,20 @@ if (env === 'development') {
   app.use(morgan('dev'));
 }
 
-app.use(cors());
+app.use(cors({
+  origin: '*',
+  credentials: true
+}));
+
+// Health check endpoint for Docker
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'sevenseas-agreements-module',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
 app.use('/api/sites', siteRoutes);
 app.use('/api/lots', lotRoutes);
 

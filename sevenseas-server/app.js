@@ -34,11 +34,20 @@ if (env === 'development') {
 
 
 
-const allowedOrigin = 'http://localhost:3001'
 app.use(cors({
-  origin: true,
-  credentials: true,
+  origin: '*',
+  credentials: true
 }));
+
+// Health check endpoint for Docker
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'sevenseas-agreements-module',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
 
 
 
