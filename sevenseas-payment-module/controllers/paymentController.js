@@ -290,11 +290,10 @@ exports.updatePayment = async (req, res) => {
                       notes: `Auto-generated payment for installment ${inst._id} via extra payment adjustment.`,
                       filePath: null,
                       status: 'approved',
-
                       date: new Date(),
-
                       referenceNumber: payment.referenceNumber,
                       paymentType: inst.type,
+                      createdBy: payment.createdBy || 'System Auto-Payment'
                     };
                     await Payment.create(paymentRecord);
 

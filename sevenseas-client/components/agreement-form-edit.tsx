@@ -14,6 +14,31 @@ import type { Discount } from "@/types/Discount"
 import { addDays, addMonths, format, isBefore, parseISO } from "date-fns"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+// Safe date formatting function
+function safeFormatDate(date: Date | string | null | undefined, formatString: string): string {
+  if (!date) {
+    return ''
+  }
+  
+  let dateObj: Date
+  
+  if (typeof date === 'string') {
+    dateObj = new Date(date)
+  } else {
+    dateObj = date
+  }
+  
+  if (isNaN(dateObj.getTime())) {
+    return ''
+  }
+  
+  try {
+    return format(dateObj, formatString)
+  } catch (error) {
+    return ''
+  }
+}
+
 import { useDiscounts } from "@/hooks/use-discounts"
 import type { InstallmentWithError as Installment, Agreement } from "@/types/Agreement"
 import {
@@ -525,7 +550,7 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
                                     Payment Date
                                 </span>
                                 <p className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1 bg-muted">
-                                    {downPaymentDate ? format(new Date(downPaymentDate), "MMM d, yyyy") : "Not scheduled"}
+                                    {downPaymentDate ? safeFormatDate(new Date(downPaymentDate), "MMM d, yyyy") || "Invalid Date" : "Not scheduled"}
                                 </p>
                             </div>
                         )}
@@ -599,7 +624,7 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
                                     Payment Date
                                 </span>
                                 <p className="w-full rounded-md border border-input px-3 py-2 text-sm mt-1 bg-muted">
-                                    {advancePaymentDate ? format(new Date(advancePaymentDate), "MMM d, yyyy") : "Not scheduled"}
+                                    {advancePaymentDate ? safeFormatDate(new Date(advancePaymentDate), "MMM d, yyyy") || "Invalid Date" : "Not scheduled"}
                                 </p>
                             </div>
                         )}
@@ -630,9 +655,8 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
                                     type="date"
                                     className={`w-full rounded-md border ${formErrors.planStartDate ? "border-red-500" : "border-input"
                                         } px-3 py-2 text-sm mt-1`}
-                                    value={format(planStartDate, "yyyy-MM-dd")}
+                                    value={safeFormatDate(planStartDate, "yyyy-MM-dd")}
                                     onChange={(e) => setPlanStartDate(parseISO(e.target.value))}
-                                    min={downPaymentDate ? format(addDays(new Date(downPaymentDate), 1), "yyyy-MM-dd") : today}
                                 />
                             </div>
 
@@ -778,7 +802,7 @@ function AgreementFormContent({ agreement, onClose, selectedUser }: AgreementFor
                                             key={index}
                                             className="flex justify-between text-sm p-2 rounded-md border hover:bg-muted transition-colors"
                                         >
-                                            <span>{format(installment.date, "MMM d, yyyy")}</span>
+                                            <span>{safeFormatDate(installment.date, "MMM d, yyyy") || 'Invalid Date'}</span>
                                             <span>{formatCurrency(installment.amount)}</span>
                                         </div>
                                     ))}

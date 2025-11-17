@@ -130,7 +130,7 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold">Agreement #{agreement.id.slice(-6)}</h2>
+          <h2 className="text-lg font-semibold">Agreement #{agreement.id?.slice(-6) || "Unknown"}</h2>
         </div>
         <StatusBadge status={agreement.status} />
       </div>
@@ -146,12 +146,12 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
               <div className="flex items-center gap-2">
                 <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
                   <span className="text-xs font-medium text-primary">
-                    {agreement.buyerId.fullName ? agreement.buyerId.fullName[0] : "U"}
+                    {agreement.buyerId?.fullName ? agreement.buyerId?.fullName[0] : "U"}
                   </span>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{agreement.buyerId.fullName || "Unknown"}</p>
-                  <p className="text-xs text-muted-foreground">{agreement.buyerId.email || "No email"}</p>
+                  <p className="text-sm font-medium">{agreement.buyerId?.fullName || "Unknown"}</p>
+                  <p className="text-xs text-muted-foreground">{agreement.buyerId?.email || "No email"}</p>
                 </div>
               </div>
             </div>
@@ -171,14 +171,14 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
                   </span>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{agreement.siteId.name}</p>
-                  <p className="text-xs text-muted-foreground">{agreement.siteId.address}</p>
+                  <p className="text-sm font-medium">{agreement.siteId?.name || "Unknown Project"}</p>
+                  <p className="text-xs text-muted-foreground">{agreement.siteId?.address || "No address"}</p>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    {agreement.lotIds.map((lot, idx) => (
+                    {agreement.lotIds?.map((lot, idx) => (
                       <Badge key={idx} variant="outline" className="text-xs">
-                        Lot {lot.lotNumber}
+                        Lot {lot?.lotNumber || "N/A"}
                       </Badge>
-                    ))}
+                    )) || []}
                   </div>
                 </div>
               </div>
@@ -196,23 +196,23 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Total Amount</p>
-              <p className="text-lg font-semibold">LKR{agreement.totalPayment.toLocaleString()}</p>
+              <p className="text-lg font-semibold">LKR{agreement.totalPayment?.toLocaleString() || '0'}</p>
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Down Payment</p>
-              <p className="text-lg font-semibold">LKR{agreement.downPayment.toLocaleString()}</p>
+              <p className="text-lg font-semibold">LKR{agreement.downPayment?.toLocaleString() || '0'}</p>
               <p className="text-xs text-muted-foreground mt-1">
                 ({Math.round((agreement.downPayment / agreement.totalPayment) * 100)}% of total)
               </p>
               <p className="text-xs font-medium mt-1">
                 {(() => {
                   // Check if advance payment installments are paid
-                  const advanceInstallments = agreement.installments.filter(
+                  const advanceInstallments = agreement.installments?.filter(
                     (installment) => installment.type?.toLowerCase() === "advancedpayment",
                   )
 
                   // Check if downpayment installments are paid
-                  const downpaymentInstallments = agreement.installments.filter(
+                  const downpaymentInstallments = agreement.installments?.filter(
                     (installment) => installment.type?.toLowerCase() === "downpayment",
                   )
 
@@ -258,13 +258,13 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Installment Schedule</CardTitle>
             <div className="text-xs text-muted-foreground">
-              {agreement.installments.filter((i) => i.paid).length} of {agreement.installments.length} paid
+              {agreement.installments?.filter((i) => i.paid).length || 0} of {agreement.installments?.length || 0} paid
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {agreement.installments.map((installment, index) => (
+            {agreement.installments?.map((installment, index) => (
               <div
                 key={index}
                 className={`flex items-center justify-between p-3 rounded-lg border ${
@@ -316,8 +316,8 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
               <span>Payment Progress</span>
               <span>
                 {Math.round(
-                  (agreement.installments.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) /
-                    agreement.installments.reduce((sum, i) => sum + i.amount, 0)) *
+                  ((agreement.installments?.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) || 0) /
+                    (agreement.installments?.reduce((sum, i) => sum + i.amount, 0) || 1)) *
                     100,
                 )}
                 %
@@ -328,8 +328,8 @@ const AgreementDetail = ({ agreement }: { agreement: Agreement }) => {
                 className="h-full bg-primary rounded-full"
                 style={{
                   width: `${
-                    (agreement.installments.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) /
-                      agreement.installments.reduce((sum, i) => sum + i.amount, 0)) *
+                    ((agreement.installments?.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) || 0) /
+                      (agreement.installments?.reduce((sum, i) => sum + i.amount, 0) || 1)) *
                     100
                   }%`,
                 }}
@@ -376,9 +376,9 @@ const EditableAgreementRow = ({
 }: { agreement: Agreement; onCancel: () => void; onSave: (updatedAgreement: Agreement) => void }) => {
   const [editedAgreement, setEditedAgreement] = useState<Agreement>(() => {
     // Determine initial advancePaid status by checking relevant installments
-    const advanceInstallments = agreement.installments.filter(
+    const advanceInstallments = agreement.installments?.filter(
       (installment) => installment.type?.toLowerCase() === "advancedpayment",
-    )
+    ) || []
 
     let initialAdvancePaid = agreement.advancePaid || false // Default to the agreement's flag
 
@@ -409,9 +409,9 @@ const EditableAgreementRow = ({
       ...agreement,
       advancePaid: (() => {
         // Apply the same logic we used for initial state to the original for fair comparison
-        const advanceInstallments = agreement.installments.filter(
+        const advanceInstallments = agreement.installments?.filter(
           (installment) => installment.type?.toLowerCase() === "advancedpayment",
-        )
+        ) || []
 
         if (advanceInstallments.length > 0) {
           return advanceInstallments.every((inst) => inst.paid)
@@ -508,9 +508,9 @@ const EditableAgreementRow = ({
   // Add this useEffect after the existing useEffect that checks for changes
   useEffect(() => {
     // Check if any down payment installment is paid
-    const downPaymentInstallments = editedAgreement.installments.filter(
+    const downPaymentInstallments = editedAgreement.installments?.filter(
       (installment) => installment.type?.toLowerCase() === "downpayment",
-    )
+    ) || []
 
     if (downPaymentInstallments.length > 0) {
       const anyDownPaymentPaid = downPaymentInstallments.some((installment) => installment.paid)
@@ -529,8 +529,8 @@ const EditableAgreementRow = ({
     setIsSaving(true)
     try {
       // If advance payment status changed to paid, update the lot status to "Reserved"
-      if (editedAgreement.advancePaid && !agreement.advancePaid && agreement.lotIds.length > 0) {
-        const siteIdString = agreement.siteId.id
+      if (editedAgreement.advancePaid && !agreement.advancePaid && (agreement.lotIds?.length || 0) > 0) {
+        const siteIdString = agreement.siteId?.id
 
         if (siteIdString) {
           const lotUpdates = agreement.lotIds
@@ -557,7 +557,7 @@ const EditableAgreementRow = ({
       }
 
       await onSave(editedAgreement)
-      toast.success("Agreement, "+ agreement.id.slice(-6) + ", updated/created successfully.")
+      toast.success("Agreement, "+ (agreement.id?.slice(-6) || "Unknown") + ", updated/created successfully.")
     } catch (error) {
       toast.error("There was a problem saving your changes. Please try again.")
     } finally {
@@ -584,7 +584,7 @@ const EditableAgreementRow = ({
     { module: "main_navigation", submodule: "Agreements", action: "update" }
   ]}
 >
-            <h3 className="text-lg font-semibold">Edit Agreement #{agreement.id.slice(-6)}</h3>
+            <h3 className="text-lg font-semibold">Edit Agreement #{agreement.id?.slice(-6) || "Unknown"}</h3>
             </RoleGuard>
           </div>
           <div className="flex gap-2">
@@ -736,7 +736,7 @@ const EditableAgreementRow = ({
                 <CreditCard className="h-4 w-4 mr-1 text-primary" /> Installment Schedule
               </h4>
               <Badge variant="outline" className="font-normal">
-                {editedAgreement.installments.filter((i) => i.paid).length} of {editedAgreement.installments.length}{" "}
+                {editedAgreement.installments?.filter((i) => i.paid).length || 0} of {editedAgreement.installments?.length || 0}{" "}
                 paid
               </Badge>
             </div>
@@ -751,7 +751,7 @@ const EditableAgreementRow = ({
               </div>
 
               <div className="divide-y max-h-[300px] overflow-y-auto">
-                {editedAgreement.installments.map((installment, index) => (
+                {editedAgreement.installments?.map((installment, index) => (
                   <div
                     key={index}
                     className={cn(
@@ -912,8 +912,8 @@ const EditableAgreementRow = ({
                 <span className="font-medium">Payment Progress</span>
                 <span>
                   {Math.round(
-                    (editedAgreement.installments.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) /
-                      editedAgreement.installments.reduce((sum, i) => sum + i.amount, 0)) *
+                    ((editedAgreement.installments?.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) || 0) /
+                      (editedAgreement.installments?.reduce((sum, i) => sum + i.amount, 0) || 1)) *
                       100,
                   )}
                   %
@@ -924,8 +924,8 @@ const EditableAgreementRow = ({
                   className="h-full bg-primary rounded-full transition-all duration-500"
                   style={{
                     width: `${
-                      (editedAgreement.installments.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) /
-                        editedAgreement.installments.reduce((sum, i) => sum + i.amount, 0)) *
+                      ((editedAgreement.installments?.filter((i) => i.paid).reduce((sum, i) => sum + i.amount, 0) || 0) /
+                        (editedAgreement.installments?.reduce((sum, i) => sum + i.amount, 0) || 1)) *
                       100
                     }%`,
                   }}
@@ -984,7 +984,7 @@ const AgreementCard = ({
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <div>
-            <CardTitle className="text-base">{agreement.buyerId.fullName}</CardTitle>
+            <CardTitle className="text-base">{agreement.buyerId?.fullName || "Unknown Buyer"}</CardTitle>
             <CardDescription>{agreement.id}</CardDescription>
           </div>
           <StatusBadge status={agreement.status} />
@@ -998,9 +998,9 @@ const AgreementCard = ({
           </div>
           <div className="flex items-center">
             <FileText className="mr-2 h-4 w-4 text-muted-foreground" />
-            Site Name: {agreement.siteId.name}
+            Site Name: {agreement.siteId?.name || "Unknown Project"}
           </div>
-          <div className="font-medium">LKR{agreement.totalPayment.toLocaleString()}</div>
+          <div className="font-medium">LKR{agreement.totalPayment?.toLocaleString() || '0'}</div>
         </div>
       </CardContent>
       <CardFooter>
@@ -1301,9 +1301,9 @@ export default function AgreementsPage() {
       const term = searchTerm.toLowerCase()
       result = result.filter(
         (a) =>
-          a.id.toLowerCase().includes(term) ||
-          a.siteId.name.toLowerCase().includes(term) ||
-          a.buyerId.fullName.toLowerCase().includes(term),
+          a.id?.toLowerCase().includes(term) ||
+          a.siteId?.name?.toLowerCase().includes(term) ||
+          a.buyerId?.fullName?.toLowerCase().includes(term),
       )
     }
 
@@ -1317,7 +1317,7 @@ export default function AgreementsPage() {
       if (sortBy === "date") {
         comparison = new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime()
       } else if (sortBy === "buyer") {
-        comparison = a.buyerId.fullName.localeCompare(b.buyerId.fullName)
+        comparison = (a.buyerId?.fullName || "").localeCompare(b.buyerId?.fullName || "")
       } else if (sortBy === "amount") {
         comparison = a.totalPayment - b.totalPayment
       }
@@ -2264,7 +2264,7 @@ const landValueRowsContent = `
       const filename = `Agreement_${agreement.id ? agreement.id.slice(-6) : "N_A"}_${buyer.fullName?.replace(/[^a-zA-Z0-9]/g,"_") || "Unknown"}.pdf`;
       pdf.save(filename);
   
-      toast(`Agreement ${agreement.id.slice(-6)} has been downloaded successfully.`);
+      toast(`Agreement ${agreement.id?.slice(-6) || "Unknown"} has been downloaded successfully.`);
     } catch (err) {
       console.error("PDF generation failed:", err);
       toast("Failed to generate PDF. Please try again.");
@@ -3227,7 +3227,7 @@ const landValueRowsContent = `
                                 className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                               >
                                 <TableCell className="font-medium">{agreement.id}</TableCell>
-                                <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                 <TableCell>
                                   {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                 </TableCell>
@@ -3235,10 +3235,10 @@ const landValueRowsContent = `
                                   Site Name: {agreement?.siteId?.name ?? "Not available"}
                                   <br />
                                   <span className="text-xs text-muted-foreground">
-                                    Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                    Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                   </span>
                                 </TableCell>
-                                <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
+                                <TableCell>LKR{agreement.totalPayment?.toLocaleString() || '0'}</TableCell>
                                 <TableCell>
                                   <StatusBadge status={agreement.status} />
                                 </TableCell>
@@ -3423,15 +3423,15 @@ const landValueRowsContent = `
                                   className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                                 >
                                   <TableCell className="font-medium">{agreement.id}</TableCell>
-                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                   <TableCell>
                                     {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                   </TableCell>
                                   <TableCell>
-                                    Site Name: {agreement.siteId.name}
+                                    Site Name: {agreement?.siteId?.name || "Unknown Project"}
                                     <br />
                                     <span className="text-xs text-muted-foreground">
-                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                      Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                     </span>
                                   </TableCell>
                                   <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
@@ -3619,15 +3619,15 @@ const landValueRowsContent = `
                                   className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                                 >
                                   <TableCell className="font-medium">{agreement.id}</TableCell>
-                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                   <TableCell>
                                     {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                   </TableCell>
                                   <TableCell>
-                                    Site Name: {agreement.siteId.name}
+                                    Site Name: {agreement.siteId?.name || "Unknown Project"}
                                     <br />
                                     <span className="text-xs text-muted-foreground">
-                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                      Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                     </span>
                                   </TableCell>
                                   <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
@@ -3815,15 +3815,15 @@ const landValueRowsContent = `
                                   className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                                 >
                                   <TableCell className="font-medium">{agreement.id}</TableCell>
-                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                   <TableCell>
                                     {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                   </TableCell>
                                   <TableCell>
-                                    Site Name: {agreement.siteId.name}
+                                    Site Name: {agreement.siteId?.name || "Unknown Project"}
                                     <br />
                                     <span className="text-xs text-muted-foreground">
-                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                      Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                     </span>
                                   </TableCell>
                                   <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
@@ -4010,15 +4010,15 @@ const landValueRowsContent = `
                                   className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                                 >
                                   <TableCell className="font-medium">{agreement.id}</TableCell>
-                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                   <TableCell>
                                     {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                   </TableCell>
                                   <TableCell>
-                                    Site Name: {agreement.siteId.name}
+                                    Site Name: {agreement.siteId?.name || "Unknown Project"}
                                     <br />
                                     <span className="text-xs text-muted-foreground">
-                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                      Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                     </span>
                                   </TableCell>
                                   <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
@@ -4213,15 +4213,15 @@ const landValueRowsContent = `
                                   className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                                 >
                                   <TableCell className="font-medium">{agreement.id}</TableCell>
-                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                   <TableCell>
                                     {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                   </TableCell>
                                   <TableCell>
-                                    Site Name: {agreement.siteId.name}
+                                    Site Name: {agreement.siteId?.name || "Unknown Project"}
                                     <br />
                                     <span className="text-xs text-muted-foreground">
-                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                      Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                     </span>
                                   </TableCell>
                                   <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
@@ -4416,7 +4416,7 @@ const landValueRowsContent = `
                                   className={editingAgreementId === agreement.id ? "bg-muted/50" : ""}
                                 >
                                   <TableCell className="font-medium">{agreement.id}</TableCell>
-                                  <TableCell>{agreement.buyerId.fullName || "Unknown"}</TableCell>
+                                  <TableCell>{agreement.buyerId?.fullName || "Unknown"}</TableCell>
                                   <TableCell>
                                     {agreement.createdAt ? format(new Date(agreement.createdAt), "MMM d, yyyy") : "N/A"}
                                   </TableCell>
@@ -4424,7 +4424,7 @@ const landValueRowsContent = `
                                     Site Name: {agreement?.siteId?.name ?? "Not available"}
                                     <br />
                                     <span className="text-xs text-muted-foreground">
-                                      Lots: {agreement.lotIds.map((lot) => lot.lotNumber).join(", ")}
+                                      Lots: {agreement.lotIds?.map((lot) => lot?.lotNumber || "N/A").join(", ") || "No lots"}
                                     </span>
                                   </TableCell>
                                   <TableCell>LKR{agreement.totalPayment.toLocaleString()}</TableCell>
