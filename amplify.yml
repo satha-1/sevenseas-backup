@@ -1,0 +1,15 @@
+version: 1
+frontend:
+  baseDirectory: sevenseas-client  # Treat this as the app root
+  phases:
+    build:
+      commands:
+        - npm install && npm run build
+  artifacts:
+    baseDirectory: .next  # Relative to sevenseas-client
+    files:
+      - '**/*'
+  cache:
+    paths: []
+
+    
