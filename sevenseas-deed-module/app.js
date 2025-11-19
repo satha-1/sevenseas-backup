@@ -14,7 +14,14 @@ if (env === 'development') {
   app.use(morgan('dev'));
 }
 
-app.use(cors());
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'sevenseas-deed-module',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
 app.use('/api/deeds', deedRoute);
 
 app.use(require('./middleware/error'));

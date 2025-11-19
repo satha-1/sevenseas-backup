@@ -24,7 +24,7 @@ app.use(cors({
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'OK',
-    service: 'sevenseas-agreements-module',
+    service: 'sevenseas-site-module',
     timestamp: new Date().toISOString(),
     uptime: process.uptime()
   });

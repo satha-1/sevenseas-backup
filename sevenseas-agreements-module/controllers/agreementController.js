@@ -176,7 +176,7 @@ exports.createAgreement = asyncHandler(async (req, res, next) => {
     
 
 
-    }
+    } 
 
       res.status(201).json({
         success: true,
@@ -475,7 +475,7 @@ exports.getAnnualReportDashboardStats = asyncHandler(async (req, res, next) => {
       const recoard = {
         customerName: agreement.buyerId?.fullName || 'N/A',
         agreementId: agreement._id,
-        projectName: agreement.siteId.name,
+        projectName: agreement.siteId?.name || 'N/A',
         lots: agreement.lotIds.map(l => normalizeLotLabel(l.lotNumber)).filter(lot => lot !== null).join(", "),
         year: yearData.year,
         jannary: yearData.revanue.find(m => m.month === "January")?.amount || 0,
@@ -597,7 +597,7 @@ exports.getMonthlyReportDashboardStats = asyncHandler(async (req, res, next) => 
         customerName: agreement.buyerId?.fullName || 'N/A',
         agreementId: agreement._id,
         nic: agreement.buyerId?.nic || 'N/A',
-        projectName: agreement.siteId.name,
+        projectName: agreement.siteId?.name || 'N/A',
         lots: agreement.lotIds.map(l => normalizeLotLabel(l.lotNumber)).filter(lot => lot !== null).join(", "),
         totalPayment: agreement.totalPayment,
         numberOfPerchases: agreement.lotIds.reduce((sum, lot) => sum + (lot.size || 0), 0),

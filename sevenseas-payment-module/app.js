@@ -14,8 +14,14 @@ app.use(cookieParser());
 if (env === 'development') {
   app.use(morgan('dev'));
 }
-
-app.use(cors());
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'sevenseas-payment-module',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
 app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
 app.use('/api/payments', paymentRoute);
 

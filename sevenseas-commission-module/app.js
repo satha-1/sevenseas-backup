@@ -16,7 +16,14 @@ if (env === 'development') {
   app.use(morgan('dev'));
 }
 
-app.use(cors());
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'sevenseas-commision-module',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
 app.use('/api/commission', commissionRequestRoute);
 app.use('/api/commission-summery', commissionRoute);
 app.use('/api/withdrawals', withdrawalRoute);
